@@ -1,5 +1,11 @@
 // Crisp kid-friendly procedural Canvas illustrations for beginner & school-entrant cards & games
 
+export function safeRadialGradient(ctx, ...args) {
+  if (!args.every(Number.isFinite)) return null;
+  if (args[2] < 0 || args[5] < 0) return null;
+  return ctx.createRadialGradient(...args);
+}
+
 export function hexAlpha(hex, a) {
   const n = parseInt(hex.replace('#', ''), 16);
   const r = (n >> 16) & 255;
@@ -19,11 +25,15 @@ export function drawApple(ctx, x, y, r, time = 0, highlighted = false) {
   }
   // Apple body (two overlapping circles)
   const r0 = Math.max(0.1, r * 0.12), r1 = Math.max(r0 + 0.1, r * 1.15);
-  const g = ctx.createRadialGradient(-r * 0.28, -r * 0.3, r0, 0, 0, r1);
-  g.addColorStop(0, '#ff8f8f');
-  g.addColorStop(0.45, '#e84a5f');
-  g.addColorStop(1, '#9e1c2f');
-  ctx.fillStyle = g;
+  const g = safeRadialGradient(ctx, -r * 0.28, -r * 0.3, r0, 0, 0, r1);
+  if (g) {
+    g.addColorStop(0, '#ff8f8f');
+    g.addColorStop(0.45, '#e84a5f');
+    g.addColorStop(1, '#9e1c2f');
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = '#e84a5f';
+  }
   ctx.beginPath();
   ctx.arc(-r * 0.25, 0, r * 0.78, 0, Math.PI * 2);
   ctx.arc(r * 0.25, 0, r * 0.78, 0, Math.PI * 2);
@@ -80,11 +90,15 @@ export function drawBalloon(ctx, x, y, r, color = '#8fa0ff', label = '', time = 
 
   // Balloon body
   const gr0 = Math.max(0.1, r * 0.1), gr1 = Math.max(gr0 + 0.1, r * 1.25);
-  const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.35, gr0, 0, 0, gr1);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.22, color);
-  grad.addColorStop(1, '#181822');
-  ctx.fillStyle = grad;
+  const grad = safeRadialGradient(ctx, -r * 0.32, -r * 0.35, gr0, 0, 0, gr1);
+  if (grad) {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.22, color);
+    grad.addColorStop(1, '#181822');
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = color;
+  }
   ctx.beginPath();
   ctx.ellipse(0, 0, r * 0.88, r * 1.06, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -384,10 +398,14 @@ export function drawIllustration(ctx, kind, cx, cy, size, time = 0, accent = '#8
       }
       ctx.restore();
       const sr0 = Math.max(0.1, r * 0.1), sr1 = Math.max(sr0 + 0.1, r * 0.55);
-      const sg = ctx.createRadialGradient(-r * 0.15, -r * 0.15, sr0, 0, 0, sr1);
-      sg.addColorStop(0, '#fff4b8');
-      sg.addColorStop(1, '#f3a83b');
-      ctx.fillStyle = sg;
+      const sg = safeRadialGradient(ctx, -r * 0.15, -r * 0.15, sr0, 0, 0, sr1);
+      if (sg) {
+        sg.addColorStop(0, '#fff4b8');
+        sg.addColorStop(1, '#f3a83b');
+        ctx.fillStyle = sg;
+      } else {
+        ctx.fillStyle = '#f3a83b';
+      }
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
       ctx.fill();

@@ -27,7 +27,7 @@ const DEMO = /[?&]demo\b/.test(location.search); // ?demo — taqdimot uçun: 30
 // Qoraqalpoq (kaa) matnlari TEKSHIRILISHI KERAK (ona tili egasi bilan).
 const I18N = {
   uz: {
-    nav_sphere: '3D sfera', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma', nav_contact: 'Boğlanish',
+    nav_sphere: '3D sfera', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma', nav_contact: 'Boğlaniş',
     hint_spin: 'AYLANTIRIB TANLANG', play_arrow: 'Boşlaş →', close: 'Yopiş', scroll: 'SURİŞ',
     menu_intro: 'Bolalar uçun rangli öyinlar',
     gallery_left: 'VESNA · 28 HARF + ʼ', gallery_right: 'ÖYIN · RANG · 3D',
@@ -35,7 +35,7 @@ const I18N = {
     set_every: 'Köz uçun dam oliş eslatmasi', set_rest: 'Dam oliş davomiyligi', min: 'daq', sec: 's',
     rest_now: 'Hozir dam olamiz', eye_now: 'Köz maşqi',
     theme_mode: 'Kungi / Tungi rejim', theme_day: 'Kun', theme_night: 'Tun',
-    guide_btn: 'Yöriqnoma', guide_title: 'VESNA KIDS — Yöriqnoma', guide_sub: 'Boğcha va 1-sinf öquvçilari uçun',
+    guide_btn: 'Yöriqnoma', guide_title: 'VESNA KIDS — Yöriqnoma', guide_sub: 'Boğça va 1-sinf öquvçilari uçun',
     greet: ['Salom! Men Vesna. Meni bosib kör!', 'Birga öynaymizmi?'],
     again: 'Yana salom! Davom etamizmi?',
     prompt_now: 'Hozir dam olamiz', prompt_later: '5 daqiqadan keyin',
@@ -245,6 +245,7 @@ function applyLang() {
   setContentLang(lang);
   document.documentElement.lang = lang === 'kaa' ? 'kk-Latn' : lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   const cur = LANGS.find((l) => l.code === lang);
   const codeEl = $('#lang-code');
   if (codeEl) codeEl.textContent = cur ? cur.short : 'UZ';
@@ -818,9 +819,9 @@ const GUIDE_DATA = normalizeUzCatalog({
     lead: `VESNA KIDS — 28 harf + ʼ, ${KIDS_ITEMS.length} ta rangli öyin. Yiğgan yulduzçalaringiz: ${getKidsProgress().stars} ★`,
     cards: [
       { title: '1. 3D sfera', tag: '3D tanlov', items: ['Şarni aylantirib öyin yoki harf tanlang.', 'Kartani ikki marta bosib «Öynaş →» tugmasini bosing.'] },
-      { title: `2. Öyinlar (${KIDS_ITEMS.length})`, tag: 'Rasm ovi · söz qurish · xotira', items: ['Har bir öyinda yulduzça toplaysiz, progress paneli töladi.', 'Savollar takrorlanmaydi, tugmalar kattalashib yorqin yonadi.'] },
-      { title: '3. PvP duel', tag: '1 vs 1', items: ['«⚔️ PvP» bilan ikki öyinchi bir ekranda bellashadi.', 'Birinchi töğri javob bergan öyinchi yulduzça oladi.'] },
-      { title: '4. Yangi alifbo', tag: '28 harf + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç va ʼ (tutuq belgisi).', 'Harflar jadvalidan ham öyin ochish mumkin.'] }
+      { title: `2. Öyinlar (${KIDS_ITEMS.length})`, tag: 'Rasm ovi · söz quriş · xotira', items: ['Har bir öyinda yulduzça toplaysiz, progress paneli töladi.', 'Savollar takrorlanmaydi, tugmalar kattalaşib yorqin yonadi.'] },
+      { title: '3. PvP duel', tag: '1 vs 1', items: ['«⚔️ PvP» bilan ikki öyinçi bir ekranda bellaşadi.', 'Birinçi töğri javob bergan öyinçi yulduzça oladi.'] },
+      { title: '4. Yangi alifbo', tag: '28 harf + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç va ʼ (tutuq belgisi).', 'Harflar jadvalidan ham öyin oçiş mumkin.'] }
     ],
     footLeft: 'Yopiş: ESC yoki «Yopiş».',
     footRight: st('credit')

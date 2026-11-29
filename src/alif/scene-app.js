@@ -43,6 +43,13 @@ window.gsap = gsap;
 
     // ── 1. Media Data & Helpers ───────────────────────────────────────────
     const ITEMS = EDU_ITEMS;
+    const PALETTE = {
+      night: 0x08031a,
+      violet: 0xa855f7,
+      violetDeep: 0x5b21b6,
+      cyan: 0x22e6ff,
+      magenta: 0xff4fd8
+    };
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isTouchDevice = () => ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -307,7 +314,7 @@ window.gsap = gsap;
 
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !touch && !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.setClearColor(0x0c0c0d, 0);
+      renderer.setClearColor(PALETTE.night, 0);
       renderer.setPixelRatio(getCapDpr());
       renderer.setSize(window.innerWidth, window.innerHeight);
       host.appendChild(renderer.domElement);
@@ -393,7 +400,7 @@ window.gsap = gsap;
             drawEduCardFrame(p.card.ctx, p.card.w, p.card.h, p.item, p.index * 0.55, 0);
             p.texture.needsUpdate = true;
           } else if (p.mat) {
-            p.mat.color.setHex(day ? 0xdbeafe : 0x1b1b1d);
+            p.mat.color.setHex(day ? 0xdbeafe : PALETTE.violetDeep);
           }
         });
       });
@@ -409,7 +416,7 @@ window.gsap = gsap;
         const item = galleryItems[i];
         const unit = fibonacciUnit(i, N);
         const mat = new THREE.MeshBasicMaterial({
-          color: isDayMode() ? 0xdbeafe : 0x1b1b1d,
+          color: isDayMode() ? 0xdbeafe : PALETTE.violetDeep,
           transparent: true,
           opacity: 0,
           side: THREE.DoubleSide,
@@ -1207,7 +1214,7 @@ window.gsap = gsap;
       const touch = isTouchDevice();
 
       const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
-      renderer.setClearColor(isDayMode() ? 0xe4edfa : 0x05070e, 1);
+      renderer.setClearColor(isDayMode() ? 0xe4edfa : PALETTE.night, 1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = isDayMode() ? 1.06 : 1.15;
@@ -1236,7 +1243,7 @@ window.gsap = gsap;
       makeRenderTarget();
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : 0x05070e);
+      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : PALETTE.night);
 
       // Photorealistic Living 3D Quartz Crystal Backdrop + Multi-Depth Dust inside Projects scene
       const projCrystal = createCrystalField({
@@ -1833,7 +1840,7 @@ window.gsap = gsap;
 
       onThemeChange((theme) => {
         const day = theme === 'light';
-        const bgHex = day ? 0xe4edfa : 0x05070e;
+        const bgHex = day ? 0xe4edfa : PALETTE.night;
         scene.background.setHex(bgHex);
         renderer.setClearColor(bgHex, 1);
         renderer.toneMappingExposure = day ? 1.06 : 1.15;
@@ -2306,7 +2313,7 @@ window.gsap = gsap;
       const touch = isTouchDevice();
 
       const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
-      renderer.setClearColor(isDayMode() ? 0xe4edfa : 0x05070e, 1);
+      renderer.setClearColor(isDayMode() ? 0xe4edfa : PALETTE.night, 1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.NoToneMapping;
       const getDpr = () => getCapDpr();
@@ -2332,7 +2339,7 @@ window.gsap = gsap;
       makeBgTarget();
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : 0x05070e);
+      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : PALETTE.night);
 
       const fov = 45;
       const camera = new THREE.PerspectiveCamera(fov, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
@@ -2388,8 +2395,8 @@ window.gsap = gsap;
         uHover: { value: 0 },
         uBotCenter: { value: new THREE.Vector3(0, 0, -1) },
         uBotScale: { value: 1 },
-        uLiquidTint: { value: new THREE.Color(0x8fa0ff) },
-        uMeniscusColor: { value: new THREE.Color(0x1621ff) }
+        uLiquidTint: { value: new THREE.Color(PALETTE.violet) },
+        uMeniscusColor: { value: new THREE.Color(PALETTE.cyan) }
       };
 
       function enhanceBotMaterial(mat) {
@@ -2583,7 +2590,7 @@ window.gsap = gsap;
           uDissolve: { value: 0 },
           uGlow: { value: 11.0 },
           uNovaColor: { value: new THREE.Color(0xffffff) },
-          uRingColor: { value: new THREE.Color(0x252ba7) }
+          uRingColor: { value: new THREE.Color(PALETTE.violet) }
         },
         vertexShader: `
           varying vec2 vLocalPos;
@@ -2891,7 +2898,7 @@ window.gsap = gsap;
           headlineMeshes.push({ mesh: hObj.mesh, baseXPx: 0 });
 
           // Background-coloured overlay over "Ş · Ç · Ö · Ğ" (clickable to open 29-letter alphabet board)
-          const nfMat = new THREE.MeshBasicMaterial({ color: day ? 0xe4edfa : 0x0c0c0d, transparent: true, opacity: 0, depthWrite: false });
+          const nfMat = new THREE.MeshBasicMaterial({ color: day ? 0xe4edfa : PALETTE.night, transparent: true, opacity: 0, depthWrite: false });
           const nfMesh = new THREE.Mesh(new THREE.PlaneGeometry(px8(nfBounds.w), px8(nfBounds.h)), nfMat);
           nfMesh.position.set(px8(nfBounds.x), px8(nfBounds.y), Z_TEXT + 0.02);
           nfMesh.renderOrder = 2;
@@ -3088,7 +3095,7 @@ window.gsap = gsap;
 
       onThemeChange((theme) => {
         const day = theme === 'light';
-        const bgHex = day ? 0xe4edfa : 0x05070e;
+        const bgHex = day ? 0xe4edfa : PALETTE.night;
         scene.background.setHex(bgHex);
         renderer.setClearColor(bgHex, 1);
         aboutCrystal.setTheme(theme);

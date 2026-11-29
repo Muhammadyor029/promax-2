@@ -11,13 +11,13 @@ const KIDS_COUNT = 41;
 
 const S = normalizeUzCatalog({
   uz: {
-    app_title: 'VESNA KIDS', app_subtitle: 'boğcha · alifbo va öyinlar',
+    app_title: 'VESNA KIDS', app_subtitle: 'boğça · alifbo va öyinlar',
     nav_sphere: 'Öyin xaritasi', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma',
     menu_intro: 'Bolalar uçun öyinlar', set_grade: 'Sinf', set_every: 'Har', set_rest: 'Dam vaqti',
     theme_mode: 'Kun / tun', guide_btn: 'Yöriqnoma', guide_title: 'VESNA KIDS yöriqnomasi',
     guide_sub: 'Öquvçilar va öqituçilar uçun', rest_now: 'Hozir dam olaylik', eye_now: 'Köz maşqi',
     gallery_left: 'ALIFBO', gallery_right: 'ÖYIN · RANG', gallery_hint: 'AYLANTIRIB TANLANG',
-    tag1: 'Boğcha', tag2: 'Alifbo va öyinlar', tag3: 'Tez öyin',
+    tag1: 'Boğça', tag2: 'Alifbo va öyinlar', tag3: 'Tez öyin',
     play: 'Boşlaş', close: 'Yopiş', replay: 'Qayta', exit: 'Çıqiş', check: 'Tekşiriş', next: 'Keyingi',
     finish: 'Yakunlaş', back: 'Orqaga', score: 'Ball', stars: 'Yulduz', question: 'Savol', of: '/',
     grade: 'Sinf', subject: 'Fan', correct: 'Töğri', wrong: 'Xato', try_again: 'Yana urining',
@@ -40,8 +40,8 @@ const S = normalizeUzCatalog({
     logic_grid: 'Mantiqiy jadval',
     add_large: 'Katta qoşiş', sub_large: 'Katta ayiriş', decimals: 'Önliklar', ratios: 'Nisbatlar',
     area: 'Yuz', perimeter: 'Perimetr', speed: 'Tezlik',
-    antonyms: 'Zid sözlar', punctuation: 'Tiniş belgilari', word_formation: 'Söz yasalishi',
-    number_sequence: 'Son ketma-ketligi', matrix_logic: 'Jadval mantiqi', counting: 'Sanash', pattern_shape: 'Şakl naqşi',
+    antonyms: 'Zid sözlar', punctuation: 'Tiniş belgilari', word_formation: 'Söz yasalişi',
+    number_sequence: 'Son ketma-ketligi', matrix_logic: 'Jadval mantiqi', counting: 'Sanaş', pattern_shape: 'Şakl naqşi',
     solution: 'Yeçiş:', seq_q: '{seq} → ?', matrix_q: 'Jadvalda ? örniga nima keladi?', count_q: 'Sanaŋ: {items}', shape_q: 'Keyingi şakl qaysi?',
     game_desc: 'Sinf: {grade}. {subject} · {skill}.', start_desc: '{count} ta savol. Töğri javob uçun yulduz olinadi.',
     translation_q: '«{word}» sözining {to} dagi tarjimasi nima?', synonym_q: '«{word}» ga maʼnodaş sözni tanlang.',
@@ -237,23 +237,23 @@ export const EDU_ITEMS = PLAN.map(([subject, skill, grades], i) => {
 // Shared lexicon: [correct word, synonym, distractor, distractor]
 export const WORDS = [
   { uz: ['kitob', 'darslik', 'varaq', 'jild'], kaa: ['kitap', 'oquwlıq', 'bet', 'tom'], ru: ['книга', 'учебник', 'страница', 'том'], en: ['book', 'textbook', 'page', 'volume'] },
-  { uz: ['suv', 'içimlik', 'daryo', 'tosh'], kaa: ['su', 'ishimlik', 'dárya', 'tas'], ru: ['вода', 'напиток', 'река', 'камень'], en: ['water', 'drink', 'river', 'stone'] },
+  { uz: ['suv', 'içimlik', 'daryo', 'toş'], kaa: ['su', 'ishimlik', 'dárya', 'tas'], ru: ['вода', 'напиток', 'река', 'камень'], en: ['water', 'drink', 'river', 'stone'] },
   { uz: ['maktab', 'öquv yurti', 'sinf', 'uy'], kaa: ['mektep', 'oqıw orayı', 'klass', 'úy'], ru: ['школа', 'училище', 'класс', 'дом'], en: ['school', 'college', 'classroom', 'house'] },
   { uz: ['öqituçi', 'muallim', 'öquvçi', 'direktor'], kaa: ['oqıtıwshı', 'muallim', 'oqıwshı', 'direktor'], ru: ['учитель', 'педагог', 'ученик', 'директор'], en: ['teacher', 'tutor', 'student', 'headmaster'] },
-  { uz: ['döst', 'rafiq', 'dushman', 'qoşni'], kaa: ['dos', 'joldas', 'dushpan', 'qońsı'], ru: ['друг', 'товарищ', 'враг', 'сосед'], en: ['friend', 'companion', 'enemy', 'neighbour'] },
+  { uz: ['döst', 'rafiq', 'duşman', 'qoşni'], kaa: ['dos', 'joldas', 'dushpan', 'qońsı'], ru: ['друг', 'товарищ', 'враг', 'сосед'], en: ['friend', 'companion', 'enemy', 'neighbour'] },
   { uz: ['uy', 'bino', 'xona', 'köçe'], kaa: ['úy', 'bina', 'bólme', 'kóshe'], ru: ['дом', 'здание', 'комната', 'улица'], en: ['house', 'building', 'room', 'street'] },
-  { uz: ['quyosh', 'nur', 'oy', 'yulduz'], kaa: ['kún', 'şıraq', 'ay', 'juldız'], ru: ['солнце', 'светило', 'луна', 'звезда'], en: ['sun', 'starlight', 'moon', 'planet'] },
+  { uz: ['quyoş', 'nur', 'oy', 'yulduz'], kaa: ['kún', 'şıraq', 'ay', 'juldız'], ru: ['солнце', 'светило', 'луна', 'звезда'], en: ['sun', 'starlight', 'moon', 'planet'] },
   { uz: ['yöl', 'iz', 'köçe', 'köprik'], kaa: ['jol', 'iz', 'kóshe', 'kópir'], ru: ['дорога', 'путь', 'улица', 'мост'], en: ['road', 'path', 'street', 'bridge'] },
-  { uz: ['ish', 'mehnat', 'öyin', 'dam'], kaa: ['is', 'miynet', 'oyın', 'dem'], ru: ['работа', 'труд', 'игра', 'отдых'], en: ['work', 'labour', 'play', 'rest'] },
+  { uz: ['iş', 'mehnat', 'öyin', 'dam'], kaa: ['is', 'miynet', 'oyın', 'dem'], ru: ['работа', 'труд', 'игра', 'отдых'], en: ['work', 'labour', 'play', 'rest'] },
   { uz: ['vaqt', 'soat', 'kun', 'oy'], kaa: ['waqt', 'saat', 'kún', 'ay'], ru: ['время', 'час', 'день', 'месяц'], en: ['time', 'hour', 'day', 'month'] },
   { uz: ['til', 'nutq', 'söz', 'harf'], kaa: ['til', 'sóylew', 'sóz', 'hárip'], ru: ['язык', 'речь', 'слово', 'буква'], en: ['language', 'speech', 'word', 'letter'] },
-  { uz: ['bilim', 'maʼlumot', 'davolash', 'öyin'], kaa: ['bilim', 'maǵlıwmat', 'dawalaw', 'oyın'], ru: ['знание', 'сведения', 'лечение', 'игра'], en: ['knowledge', 'information', 'treatment', 'game'] }
+  { uz: ['bilim', 'maʼlumot', 'davolaş', 'öyin'], kaa: ['bilim', 'maǵlıwmat', 'dawalaw', 'oyın'], ru: ['знание', 'сведения', 'лечение', 'игра'], en: ['knowledge', 'information', 'treatment', 'game'] }
 ];
 
 const SENTENCES = {
   uz: [
     ['Men', 'har', 'kuni', 'kitob', 'öqiyman.'], ['U', 'maktabga', 'ertalab', 'boradi.'],
-    ['Biz', 'suv', 'ichamiz', 'har', 'kuni.'], ['Öqituçi', 'doskaga', 'yozadi', 'yangi', 'sözni.']
+    ['Biz', 'suv', 'içamiz', 'har', 'kuni.'], ['Öqituçi', 'doskaga', 'yozadi', 'yangi', 'sözni.']
   ],
   kaa: [
     ['Men', 'hár', 'kúni', 'kitap', 'oqıyman.'], ['Ol', 'mektepke', 'erteń', 'baradı.'],
@@ -270,7 +270,7 @@ const SENTENCES = {
 };
 
 const ANTONYMS = {
-  uz: [['katta', 'kiçik'], ['issiq', 'sovuq'], ['tez', 'sekin'], ['uzun', 'qisqa'], ['yaxşi', 'yomon'], ['döst', 'dushman']],
+  uz: [['katta', 'kiçik'], ['issiq', 'sovuq'], ['tez', 'sekin'], ['uzun', 'qisqa'], ['yaxşi', 'yomon'], ['döst', 'duşman']],
   kaa: [['úlken', 'kishi'], ['ıssı', 'suwıq'], ['tez', 'áste'], ['uzın', 'qısqa'], ['jaqsı', 'jaman'], ['dos', 'dushpan']],
   ru: [['большой', 'маленький'], ['горячий', 'холодный'], ['быстрый', 'медленный'], ['длинный', 'короткий'], ['хороший', 'плохой'], ['друг', 'враг']],
   en: [['big', 'small'], ['hot', 'cold'], ['fast', 'slow'], ['long', 'short'], ['good', 'bad'], ['friend', 'enemy']]
@@ -321,9 +321,9 @@ const MQ = normalizeUzCatalog({
     mul: '{a} × {b} = ?', div: '{x} ÷ {d} = ?', frac: '{a}/{b} + {c}/{b} = ?',
     percent: '{p}% × {base} = ?', eq: '{a}x {sign} {b} = {rhs} → x = ?',
     pow: '{a}^{n} = ?', sqrt: '√{x} = ?', quad: 'x² {sign} {b}x {sign2} {c} = 0. Ildizlar yiğindisi?',
-    word: '{n} ta daftar, har biri {p} söm. Jami necha söm?',
-    func: 'f(x) = {a}x {sign} {b} bölsa, f({x}) = ?', mean: '{nums} sonlarining örtacha qiymati?',
-    prob: 'Qutida {r} qizil, {g} yaşil töp. Qizil olish ehtimolligi?',
+    word: '{n} ta daftar, har biri {p} söm. Jami neça söm?',
+    func: 'f(x) = {a}x {sign} {b} bölsa, f({x}) = ?', mean: '{nums} sonlarining örtaça qiymati?',
+    prob: 'Qutida {r} qizil, {g} yaşil töp. Qizil oliş ehtimolligi?',
     seq: '{seq} ... ketma-ketligining {n}-hadi?', log: 'log_{base}({x}) = ?',
     sin: 'sin {a}° = ?', rect: 'Törtburçak tomonlari {a} va {b}. Yuzi?',
     add: '{a} + {b} = ?', sub: '{a} − {b} = ?', dec: '{a} + {b} = ?',
@@ -611,28 +611,28 @@ export function makeQuestions(item, count = 6, rng = Math.random, ui = currentLa
 
 const SCENE = normalizeUzCatalog({
   uz: {
-    subtitle: `Boğcha · Alifbo, öyin, rang · ${KIDS_COUNT} öyin`,
-    short: `Boğcha · ${KIDS_COUNT} öyin`,
+    subtitle: `Boğça · Alifbo, öyin, rang · ${KIDS_COUNT} öyin`,
+    short: `Boğça · ${KIDS_COUNT} öyin`,
     hero1: 'Yangi alifbo va fanlar',
-    hero2: 'bilan Boğcha öyinlari',
-    about: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi, barcha fanlar yangi özbek alifbosida.',
+    hero2: 'bilan Boğça öyinlari',
+    about: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi, barça fanlar yangi özbek alifbosida.',
     sections: 'Bölimlar',
     sectionsRows: 'Ona tili va adabiyot|Matematika|Tillar|Mantiq va öyinlar',
     chapter1: '1-qism · Fanlar',
-    chapter1Body: 'Har bir sinf uchun misol, yechim va bosqichli tushuntirish beriladi.',
-    quote1: '“Tushunib örganilgan bilim bir umr esda qoladi.”',
+    chapter1Body: 'Har bir sinf uçun misol, yeçim va bosqiçli tuşuntiriş beriladi.',
+    quote1: '“Tuşunib örganilgan bilim bir umr esda qoladi.”',
     quote1Note: '— VESNA KIDS öquv daftari',
     stats: `${KIDS_COUNT} ta öyin`,
     statsRows: `Matematika|Ona tili va tillar|Mantiq|PvP duellar`,
-    mathBody: 'Hisob, geometriya, nisbat va tezlik masalalari yechimlari bilan.',
+    mathBody: 'Hisob, geometriya, nisbat va tezlik masalalari yeçimlari bilan.',
     chapter2: '2-qism · Amaliyot',
-    chapter2Body: 'Har bir savoldan keyin töğri javob va qisqa yechim körsatiladi.',
+    chapter2Body: 'Har bir savoldan keyin töğri javob va qisqa yeçim körsatiladi.',
     signs: 'Yangi belgilar',
     signsRows: 'Ğ ğ — Ğoz, Toğ|Ö ö — Ördak, Öt|Ş ş — Şer, Şamol|Ç ç — Çoynak, Çana|ʼ — Maʼno, Aʼlo',
-    quote2: '“Har kuni besh daqiqa öyin — mustahkam bilim kaliti.”',
+    quote2: '“Har kuni beş daqiqa öyin — mustahkam bilim kaliti.”',
     quote2Note: '— VESNA KIDS',
-    start: 'Boshlash',
-    startRows: `Alifbo va öyinlar|${KIDS_COUNT} ta öyin|Boğcha`,
+    start: 'Boşlaş',
+    startRows: `Alifbo va öyinlar|${KIDS_COUNT} ta öyin|Boğça`,
     credit: 'Raxmanaliyev tomonidan tayyorlangan'
   },
   kaa: {

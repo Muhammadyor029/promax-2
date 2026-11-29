@@ -20,7 +20,7 @@ type Pack = {
 export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
   uz: {
     head: 'Matematika studiyasi',
-    sub: 'Sanash, qöşiş, ayiriş va mantiqni öyin orqali örganing.',
+    sub: 'Sanaş, qöşiş, ayiriş va mantiqni öyin orqali örganing.',
     tag: 'bölim',
     section: 'Matematika bölimi',
     games: 'Matematika öyinlari',
@@ -29,29 +29,29 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
     retry: 'Yana urinib köring.',
     topics: [
       {
-        title: 'Raqamlar va sanash',
-        sub: '1–20, tartib, taqqoslash',
-        desc: 'Raqamlarni tanish, sanash, tartiblash va kattalikni solishtirishni örganing.',
+        title: 'Raqamlar va sanaş',
+        sub: '1–20, tartib, taqqoslaş',
+        desc: 'Raqamlarni taniş, sanaş, tartiblaş va kattalikni soliştirişni örganing.',
         prompts: [
           { q: 'Qaysi son 6 dan katta?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 soni 6 dan katta.' },
-          { q: '1 dan keyin qaysi son keladi?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Sanash tartibi: 1, 2, 3...' },
+          { q: '1 dan keyin qaysi son keladi?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Sanaş tartibi: 1, 2, 3...' },
           { q: '10 va 12 orasida qaysi son bor?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 dan keyin 11, keyin 12 keladi.' }
         ]
       },
       {
         title: 'Qöşiş',
-        sub: 'birlashtirish va yigʼindi',
-        desc: 'Narsalarni birlashtirib qöşishni, 10 ga toʼldirishni va tez hisoblashni maşq qilamiz.',
+        sub: 'birlaştiriş va yiğindi',
+        desc: 'Narsalarni birlaştirib qöşişni, 10 ga töldirişni va tez hisoblaşni maşq qilamiz.',
         prompts: [
-          { q: '3 + 4 neçaga teng?', options: ['6', '7', '8', '5'], answer: '7', explain: '3 ga 4 ni qöşsak 7 boʼlad.' },
-          { q: '10 ga toʼldirish uçun 7 ga neçani qöşamiz?', options: ['2', '3', '4', '5'], answer: '3', explain: '7 + 3 = 10.' },
+          { q: '3 + 4 neçaga teng?', options: ['6', '7', '8', '5'], answer: '7', explain: '3 ga 4 ni qöşsak 7 bölad.' },
+          { q: '10 ga töldiriş uçun 7 ga neçani qöşamiz?', options: ['2', '3', '4', '5'], answer: '3', explain: '7 + 3 = 10.' },
           { q: '5 + 5 neçaga teng?', options: ['9', '10', '11', '8'], answer: '10', explain: '5 + 5 = 10.' }
         ]
       },
       {
         title: 'Ayiriş',
-        sub: 'qolganini topish',
-        desc: 'Narsalarni ayirib, neçtasi qolganini topishni örganing.',
+        sub: 'qolganini topiş',
+        desc: 'Narsalarni ayirib, neçtasi qolganini topişni örganing.',
         prompts: [
           { q: '9 − 4 neçaga teng?', options: ['3', '4', '5', '6'], answer: '5', explain: '9 dan 4 ni olsak 5 qoladi.' },
           { q: '8 − 2 neçaga teng?', options: ['5', '6', '7', '4'], answer: '6', explain: '8 dan 2 ni olsak 6 qoladi.' },
@@ -60,10 +60,10 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
       },
       {
         title: 'Şakl va mantiq',
-        sub: 'naqsh, soat, juftlik',
-        desc: 'Shakllar, ketma-ketlik, juftlik va vaqt orqali mantiqiy fikrlashni küçaytiramiz.',
+        sub: 'naqş, soat, juftlik',
+        desc: 'Şakllar, ketma-ketlik, juftlik va vaqt orqali mantiqiy fikrlaşni küçaytiramiz.',
         prompts: [
-          { q: 'Qaysi biri uçburçak?', options: ['▲', '●', '■', '★'], answer: '▲', explain: '▲ uçburçak shakli.' },
+          { q: 'Qaysi biri uçburçak?', options: ['▲', '●', '■', '★'], answer: '▲', explain: '▲ uçburçak şakli.' },
           { q: '2, 4, 6, ... keyingi son?', options: ['7', '8', '9', '10'], answer: '8', explain: 'Har safar 2 qöşiladi: 6 + 2 = 8.' },
           { q: 'Qaysi biri juft son?', options: ['1', '3', '4', '5'], answer: '4', explain: '4 juft son.' }
         ]
@@ -71,17 +71,17 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
       {
         title: 'Karra',
         sub: '2, 5, 10 va jadval',
-        desc: 'Karra jadvalini naqsh, sakrab sanash va almashtirish orqali tez yodlaymiz.',
+        desc: 'Karra jadvalini naqş, sakrab sanaş va almaştiriş orqali tez yodlaymiz.',
         prompts: [
           { q: '2 × 4 neçaga teng?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — 2 dan sakrab sanadik.' },
           { q: '5 × 3 neçaga teng?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
-          { q: '3 × 4 va 4 × 3 haqida nima toʼgʼri?', options: ['Bir xil', 'Har xil', 'Faqat 3 × 4 katta', 'Ikkalasi 10'], answer: 'Bir xil', explain: 'Almashtirish xossasi: 3 × 4 = 4 × 3 = 12.' }
+          { q: '3 × 4 va 4 × 3 haqida nima töğri?', options: ['Bir xil', 'Har xil', 'Faqat 3 × 4 katta', 'Ikkalasi 10'], answer: 'Bir xil', explain: 'Almaştiriş xossasi: 3 × 4 = 4 × 3 = 12.' }
         ]
       },
       {
         title: 'Tez hisob',
         sub: 'tezkor maşq va sinov',
-        desc: 'Qöşiş va ayirişni tez va aniq yechish uçun qisqa maşqlar.',
+        desc: 'Qöşiş va ayirişni tez va aniq yeçiş uçun qisqa maşqlar.',
         prompts: [
           { q: '6 + 3 neçaga teng?', options: ['8', '9', '10', '7'], answer: '9', explain: '6 + 3 = 9.' },
           { q: '10 − 5 neçaga teng?', options: ['4', '5', '6', '3'], answer: '5', explain: '10 − 5 = 5.' },

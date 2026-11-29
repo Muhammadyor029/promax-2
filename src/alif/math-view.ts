@@ -65,7 +65,7 @@ export function createMathView() {
       if (!isVisible) return
       artCanvases.forEach((entry) => {
         const ctx = entry.canvas.getContext('2d')
-        if (ctx) drawIllustration(ctx, entry.art, entry.canvas.width, ts * 0.001, entry.accent, entry.size)
+        if (ctx) drawIllustration(ctx, entry.art, entry.canvas.width / 2, entry.canvas.height / 2, entry.size, ts * 0.001, entry.accent)
       })
       artRaf = requestAnimationFrame(tick)
     }
@@ -164,13 +164,13 @@ export function createMathView() {
         en: `${n} times table`
       }
       const tipByLang: Record<Lang, string> = {
-        uz: normalizeUzText('Maslahat: naqshni kör, sakrab sanashni ayt, keyin tez javob ber. 3 × 4 va 4 × 3 bir xil!') as string,
+        uz: normalizeUzText('Maslahat: naqşni kör, sakrab sanaşni ayt, keyin tez javob ber. 3 × 4 va 4 × 3 bir xil!') as string,
         kaa: 'Maslahat: naqıshqa qara, sekirip sanawdı ayt, keyin tez juwap ber. 3 × 4 hám 4 × 3 birdey!',
         ru: 'Подсказка: найдите закономерность, считайте прыжками, затем отвечайте быстро. 3 × 4 и 4 × 3 одинаковы!',
         en: 'Tip: spot the pattern, skip count, then answer fast. 3 × 4 and 4 × 3 are the same!'
       }
       const skipLabelByLang: Record<Lang, string> = {
-        uz: normalizeUzText('Sakrab sanash') as string,
+        uz: normalizeUzText('Sakrab sanaş') as string,
         kaa: 'Sekirip sanaw',
         ru: 'Счёт прыжками',
         en: 'Skip count'
@@ -184,7 +184,7 @@ export function createMathView() {
           </div>
           <canvas class="alpha-stage-art karra-art" width="124" height="124"></canvas>
         </div>
-        <div class="karra-n-row" aria-label="Karra tanlash">${numbers.map((value) => `<button type="button" class="karra-n-btn ${value === n ? 'is-active' : ''}" data-n="${value}" aria-pressed="${value === n}">${value}</button>`).join('')}</div>
+        <div class="karra-n-row" aria-label="Karra tanlaş">${numbers.map((value) => `<button type="button" class="karra-n-btn ${value === n ? 'is-active' : ''}" data-n="${value}" aria-pressed="${value === n}">${value}</button>`).join('')}</div>
         <div class="karra-table" style="--karra-accent:${topic.accent}">
           ${numbers.map((m, i) => `<div class="karra-row" style="animation-delay:${i * 35}ms"><span class="karra-eq">${n} × ${m}</span><span class="karra-eq-sign">=</span><strong class="karra-ans">${n * m}</strong><span class="karra-dots" aria-hidden="true">${Array.from({ length: Math.min(m, 10) }, () => '<i></i>').join('')}</span></div>`).join('')}
         </div>

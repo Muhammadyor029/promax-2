@@ -1227,11 +1227,11 @@ html[data-theme="light"] .guide-foot {
 }
 
 .vesna-theme-switch:hover {
-  border-color: rgba(255, 224, 102, 0.55);
+  border-color: rgba(74, 222, 128, 0.62);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.44),
     inset 0 -2px 4px rgba(0, 0, 0, 0.68),
-    0 0 18px rgba(255, 209, 102, 0.24);
+    0 0 18px rgba(34, 197, 94, 0.32);
 }
 
 .vesna-theme-switch:active {
@@ -1292,14 +1292,15 @@ html[data-theme="light"] .guide-foot {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #ffd644;
+  color: #86efac;
   background:
     radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.36) 0%, rgba(26, 30, 44, 0.92) 48%, #07090f 100%);
   border: 1px solid rgba(255, 255, 255, 0.34);
   box-shadow:
     inset 0 1px 2px rgba(255, 255, 255, 0.55),
     0 3px 10px rgba(0, 0, 0, 0.55),
-    0 0 12px rgba(255, 214, 68, 0.28);
+    0 0 12px rgba(34, 197, 94, 0.45),
+    0 0 30px rgba(34, 197, 94, 0.18);
   transform: translate3d(0, 0, 0);
   transition:
     transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1325,27 +1326,29 @@ html[data-theme="light"] .guide-foot {
   transform: rotate(0deg) scale(1);
 }
 
-/* Day / Active state: vibrant yellow + deep obsidian black contrast */
+/* Day / Active state: emerald glow + deep obsidian contrast */
 .vesna-theme-switch.is-day {
   background:
-    linear-gradient(155deg, #ffe259 0%, #f5b800 58%, #e09100 100%);
-  border-color: rgba(12, 14, 24, 0.28);
+    linear-gradient(155deg, #dcfce7 0%, #4ade80 52%, #16a34a 100%);
+  border-color: rgba(21, 128, 61, 0.32);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.72),
-    inset 0 -2px 5px rgba(145, 82, 0, 0.35),
-    0 6px 20px rgba(245, 184, 0, 0.42);
+    inset 0 -2px 5px rgba(6, 78, 59, 0.35),
+    0 6px 20px rgba(34, 197, 94, 0.38),
+    0 0 34px rgba(34, 197, 94, 0.22);
 }
 
 .vesna-theme-switch.is-day .vts-thumb {
   transform: translate3d(26px, 0, 0);
-  color: #ffd644;
+  color: #166534;
   background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.28) 0%, #151821 44%, #05060a 100%);
-  border-color: rgba(255, 255, 255, 0.26);
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.42) 0%, #86efac 46%, #16a34a 100%);
+  border-color: rgba(255, 255, 255, 0.42);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.35),
-    0 3px 10px rgba(0, 0, 0, 0.42),
-    0 0 10px rgba(5, 6, 10, 0.36);
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 3px 10px rgba(6, 78, 59, 0.42),
+    0 0 18px rgba(34, 197, 94, 0.62),
+    0 0 42px rgba(34, 197, 94, 0.26);
 }
 
 .vesna-theme-switch.is-day .vts-moon {

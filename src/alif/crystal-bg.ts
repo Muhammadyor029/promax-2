@@ -132,7 +132,7 @@ export function createCrystalField(options: {
         float halo = pow(max(0.0, 1.0 - r * 2.0), 2.1);
         float alpha = (core * 0.95 + halo * 0.45) * vTwinkle * vDepthAlpha * uOpacity;
 
-        vec3 nightCol = mix(vec3(0.78, 0.72, 1.0), vec3(0.88, 0.95, 1.0), vTint);
+        vec3 nightCol = mix(vec3(0.86, 0.22, 1.0), vec3(0.10, 0.90, 1.0), vTint);
         vec3 dayCol = mix(vec3(0.42, 0.62, 0.98), vec3(0.98, 0.56, 0.78), vTint);
         vec3 col = mix(nightCol, dayCol, uDayMix);
 

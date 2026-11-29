@@ -69,7 +69,7 @@ export function initLivingBackground(): void {
 
   onThemeChange((theme) => {
     crystal.setTheme(theme);
-    renderer.toneMappingExposure = theme === 'light' ? 1.08 : 1.2;
+    renderer.toneMappingExposure = theme === 'light' ? 1.08 : 1.28;
   });
 
   function onResize(): void {

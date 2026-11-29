@@ -185,7 +185,7 @@ export function createAlphabetView() {
     { q: '16-örinda qaysi harf turadi?', opts: ['16 · Ö ö', '15 · O o', '7 · Ğ ğ', '21 · Ş ş'], a: '16 · Ö ö' },
     { q: '21-örindagi harf qaysi?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
     { q: '7-örindagi harf qaysi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'Ö ö (16)'], a: 'Ğ ğ (7)' },
-    { q: '«Quyosh» sözining yangi alifbodagi töğri yozuvi:', opts: ['Quyoş', 'Quyos', 'Quyoch', 'Qöyoş'], a: 'Quyoş' },
+    { q: '«Quyosh» sözining yangi alifbodagi töğri yozuvi:', opts: ['Quyoş', 'Quyos', 'Quyoç', 'Qöyoş'], a: 'Quyoş' },
     { q: '«Maʼno» sözida tutuq belgisi qanday qöyiladi?', opts: ['Maʼno', 'Mano', 'Mağno', 'Maçno'], a: 'Maʼno' },
     { q: '«Choynak» sözi qaysi harf bilan boşlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
     { q: '«Toğ» sözi oxirida qaysi harf yoziladi?', opts: ['ğ', 'g', 'q', 'ç'], a: 'ğ' },
@@ -360,7 +360,7 @@ export function createAlphabetView() {
     header.innerHTML = `
       <div class="alpha-head-title-wrap">
         <h1 class="alpha-head-title">Yangi Özbek Alifbosi <span class="alpha-count-tag">28 harf + ʼ</span></h1>
-        <p class="alpha-head-sub">1. A a — 28. Z z · ʼ (tutuq belgisi) · Ç, Ğ, Ö, Ş o‘rinlari</p>
+        <p class="alpha-head-sub">1. A a — 28. Z z · ʼ (tutuq belgisi) · Ç, Ğ, Ö, Ş örinlari</p>
       </div>
       <div class="alpha-idea-switcher" role="tablist" aria-label="Alifbo dizayn ğoyalari">
         ${ideaTabs
@@ -472,7 +472,7 @@ export function createAlphabetView() {
           </span>
           <span class="alpha-game-go" aria-hidden="true">→</span>
         </button>
-        <button type="button" class="alpha-game-pvp-btn" data-role="pvp" title="${ct('pvp')}" aria-label="${mode.title} uchun ${ct('pvp')}">1v2</button>
+        <button type="button" class="alpha-game-pvp-btn" data-role="pvp" title="${ct('pvp')}" aria-label="${mode.title} uçun ${ct('pvp')}">1v2</button>
       `;
       card.querySelector('[data-role="play"]')?.addEventListener('click', () => openEduGame(modeItem(mode, false)));
       card.querySelector('[data-role="pvp"]')?.addEventListener('click', () => openEduGame(modeItem(mode, true)));
@@ -488,7 +488,7 @@ export function createAlphabetView() {
       { id: 'all', label: 'Hammasi (29)' },
       { id: 'yangi', label: 'Yangi harflar (4)' },
       { id: 'unli', label: 'Unlilar (5)' },
-      { id: 'undosh', label: 'Undoshlar (19)' },
+      { id: 'undosh', label: 'Undoşlar (19)' },
       { id: 'belgi', label: 'Tutuq belgisi (1)' }
     ];
 
@@ -554,7 +554,7 @@ export function createAlphabetView() {
       <div class="alpha-stage-meta">
         <span>${String(entry.num).padStart(2, '0')} / 29</span>
         <span>·</span>
-        <span>${entry.type === 'yangi' ? 'Yangi harf' : entry.type === 'belgi' ? 'Tutuq belgisi' : entry.type === 'unli' ? 'Unli' : 'Undosh'}</span>
+        <span>${entry.type === 'yangi' ? 'Yangi harf' : entry.type === 'belgi' ? 'Tutuq belgisi' : entry.type === 'unli' ? 'Unli' : 'Undoş'}</span>
         ${entry.old ? `<span>· Avvalgi: <strong>${entry.old}</strong></span>` : ''}
       </div>
       <div class="alpha-stage-pair" style="--entry-accent:${accent}">${displayPair}</div>

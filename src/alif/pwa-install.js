@@ -3,10 +3,10 @@ import { normalizeUzCatalog, normalizeUzDeep } from './uz-text.ts';
 const TEXTS = normalizeUzCatalog({
   uz: {
     title: "VESNA KIDS ni örnating",
-    sub: "Tez ochiladi, oflayn ham ishlaydi",
-    button: "Örnatish",
-    close: "Yopish",
-    help: "Chrome: menyu -> Örnatish yoki Ilovani qöşish. Safari: Ulashish -> Ekranga qöşish.",
+    sub: "Tez oçiladi, oflayn ham işlaydi",
+    button: "Örnatiş",
+    close: "Yopiş",
+    help: "Chrome: menyu -> Örnatiş yoki Ilovani qöşiş. Safari: Ulaşiş -> Ekranga qöşiş.",
     done: "Yöriqnoma körsetildi"
   },
   kaa: {
