@@ -736,6 +736,7 @@ html[data-theme='light'] .app-letter-art canvas {
 
 .proj-filter-chip {
   flex: 0 0 auto;
+  min-height: 34px;
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -752,9 +753,10 @@ html[data-theme='light'] .app-letter-art canvas {
 }
 
 .proj-filter-chip.is-active {
-  border-color: rgba(94, 234, 212, 0.72);
-  background: rgba(94, 234, 212, 0.2);
+  border-color: rgba(94, 234, 212, 0.92);
+  background: rgba(94, 234, 212, 0.24);
   color: #b8fff4;
+  box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.18), 0 4px 14px rgba(0, 0, 0, 0.24);
 }
 
 .proj-filter-bar.is-empty::after {
@@ -830,8 +832,9 @@ html[data-theme='light'] .proj-filter-sep {
   }
 
   .proj-filter-chip {
-    padding: 5px 8px;
-    font-size: 10px;
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 11px;
   }
 }
 

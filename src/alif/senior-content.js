@@ -5,9 +5,11 @@ export const LANGS = [
   { code: 'en', name: 'English', short: 'EN' }
 ];
 
+import { normalizeUzCatalog, normalizeUzDeep, normalizeUzText } from './uz-text.ts';
+
 const KIDS_COUNT = 41;
 
-const S = {
+const S = normalizeUzCatalog({
   uz: {
     app_title: 'VESNA KIDS', app_subtitle: 'boğcha · alifbo va öyinlar',
     nav_sphere: 'Öyin xaritasi', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma',
@@ -168,7 +170,7 @@ const S = {
     level_name: 'Level {n}', type_answer: 'Type your answer', next_question: 'Next question',
     lang_uz: 'Uzbek', lang_kaa: 'Karakalpak', lang_ru: 'Russian', lang_en: 'English'
   }
-};
+});
 
 let currentLang = 'uz';
 export function setContentLang(code) { if (S[code]) currentLang = code; }
@@ -177,8 +179,8 @@ function fmt(s, vars) {
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 }
-export function t(key, vars) { return fmt(S[currentLang]?.[key] ?? S.uz[key] ?? key, vars); }
-export function tr(lang, key, vars) { return fmt(S[lang]?.[key] ?? S.uz[key] ?? key, vars); }
+export function t(key, vars) { return normalizeUzText(fmt(S[currentLang]?.[key] ?? S.uz[key] ?? key, vars), currentLang); }
+export function tr(lang, key, vars) { return normalizeUzText(fmt(S[lang]?.[key] ?? S.uz[key] ?? key, vars), lang); }
 
 export const SUBJECTS = ['math', 'uzbek', 'russian', 'english', 'karakalpak', 'logic'];
 export const SKILLS = [
@@ -314,7 +316,7 @@ function textOptions(correct, others, rng) {
 function mc(prompt, options, explain) { return { kind: 'choice', prompt, options, explain }; }
 function inp(prompt, answer, explain) { return { kind: 'input', prompt, answer: String(answer), explain }; }
 
-const MQ = {
+const MQ = normalizeUzCatalog({
   uz: {
     mul: '{a} × {b} = ?', div: '{x} ÷ {d} = ?', frac: '{a}/{b} + {c}/{b} = ?',
     percent: '{p}% × {base} = ?', eq: '{a}x {sign} {b} = {rhs} → x = ?',
@@ -367,8 +369,8 @@ const MQ = {
     ratio: '{a}:{b} = {c}:x → x = ?', perim: 'Rectangle sides {a} and {b}. Perimeter?',
     speed: 'Speed {v} km/h, time {t} h. Distance?'
   }
-};
-function mq(lang, key, vars) { return fmt(MQ[lang]?.[key] ?? MQ.uz[key], vars); }
+});
+function mq(lang, key, vars) { return normalizeUzText(fmt(MQ[lang]?.[key] ?? MQ.uz[key], vars), lang); }
 const ex = (txt) => txt;
 
 function mathQuestion(skill, grade, rng, ui) {
@@ -593,9 +595,12 @@ function logicQuestion(skill, rng, ui) {
 
 export function makeQuestion(item, rng = Math.random, ui = currentLang) {
   const { subject, skill, grades } = item.config || item;
-  if (subject === 'math') return mathQuestion(skill, grades?.[grades.length - 1] || 7, rng, ui);
-  if (subject === 'logic') return logicQuestion(skill, rng, ui);
-  return languageQuestion(subject, skill, rng, ui);
+  const question = subject === 'math'
+    ? mathQuestion(skill, grades?.[grades.length - 1] || 7, rng, ui)
+    : subject === 'logic'
+      ? logicQuestion(skill, rng, ui)
+      : languageQuestion(subject, skill, rng, ui);
+  return normalizeUzDeep(question, ui);
 }
 
 export function makeQuestions(item, count = 6, rng = Math.random, ui = currentLang) {
@@ -604,7 +609,7 @@ export function makeQuestions(item, count = 6, rng = Math.random, ui = currentLa
   return list;
 }
 
-const SCENE = {
+const SCENE = normalizeUzCatalog({
   uz: {
     subtitle: `Boğcha · Alifbo, öyin, rang · ${KIDS_COUNT} öyin`,
     short: `Boğcha · ${KIDS_COUNT} öyin`,
@@ -705,10 +710,10 @@ const SCENE = {
     startRows: `Alphabet & games|${KIDS_COUNT} games|Kids`,
     credit: 'Prepared by Rakhmanaliyev'
   }
-};
+});
 export function st(key, vars) {
   const v = SCENE[getContentLang()]?.[key] ?? SCENE.uz[key] ?? key;
-  return fmt(v, vars);
+  return normalizeUzText(fmt(v, vars), getContentLang());
 }
 
 export const UI_KEYS = Object.keys(S.uz);

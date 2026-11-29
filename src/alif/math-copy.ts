@@ -1,0 +1,318 @@
+import { normalizeUzCatalog } from './uz-text.ts'
+
+export type Lang = 'uz' | 'kaa' | 'ru' | 'en'
+export type MathTopicId = 'raqam' | 'qoshish' | 'ayirish' | 'mantiq' | 'karra' | 'tez'
+
+type Prompt = { q: string; options: string[]; answer: string; explain: string }
+type TopicCopy = { title: string; sub: string; desc: string; prompts: Prompt[] }
+type Pack = {
+  head: string
+  sub: string
+  tag: string
+  section: string
+  games: string
+  gamesSub: string
+  next: string
+  retry: string
+  topics: TopicCopy[]
+}
+
+export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
+  uz: {
+    head: 'Matematika studiyasi',
+    sub: 'Sanash, qöşiş, ayiriş va mantiqni öyin orqali örganing.',
+    tag: 'bölim',
+    section: 'Matematika bölimi',
+    games: 'Matematika öyinlari',
+    gamesSub: 'bölimga mos maşqlar',
+    next: 'Keyingisi...',
+    retry: 'Yana urinib köring.',
+    topics: [
+      {
+        title: 'Raqamlar va sanash',
+        sub: '1–20, tartib, taqqoslash',
+        desc: 'Raqamlarni tanish, sanash, tartiblash va kattalikni solishtirishni örganing.',
+        prompts: [
+          { q: 'Qaysi son 6 dan katta?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 soni 6 dan katta.' },
+          { q: '1 dan keyin qaysi son keladi?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Sanash tartibi: 1, 2, 3...' },
+          { q: '10 va 12 orasida qaysi son bor?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 dan keyin 11, keyin 12 keladi.' }
+        ]
+      },
+      {
+        title: 'Qöşiş',
+        sub: 'birlashtirish va yigʼindi',
+        desc: 'Narsalarni birlashtirib qöşishni, 10 ga toʼldirishni va tez hisoblashni maşq qilamiz.',
+        prompts: [
+          { q: '3 + 4 neçaga teng?', options: ['6', '7', '8', '5'], answer: '7', explain: '3 ga 4 ni qöşsak 7 boʼlad.' },
+          { q: '10 ga toʼldirish uçun 7 ga neçani qöşamiz?', options: ['2', '3', '4', '5'], answer: '3', explain: '7 + 3 = 10.' },
+          { q: '5 + 5 neçaga teng?', options: ['9', '10', '11', '8'], answer: '10', explain: '5 + 5 = 10.' }
+        ]
+      },
+      {
+        title: 'Ayiriş',
+        sub: 'qolganini topish',
+        desc: 'Narsalarni ayirib, neçtasi qolganini topishni örganing.',
+        prompts: [
+          { q: '9 − 4 neçaga teng?', options: ['3', '4', '5', '6'], answer: '5', explain: '9 dan 4 ni olsak 5 qoladi.' },
+          { q: '8 − 2 neçaga teng?', options: ['5', '6', '7', '4'], answer: '6', explain: '8 dan 2 ni olsak 6 qoladi.' },
+          { q: '10 − 3 neçaga teng?', options: ['6', '7', '8', '5'], answer: '7', explain: '10 dan 3 ni olsak 7 qoladi.' }
+        ]
+      },
+      {
+        title: 'Şakl va mantiq',
+        sub: 'naqsh, soat, juftlik',
+        desc: 'Shakllar, ketma-ketlik, juftlik va vaqt orqali mantiqiy fikrlashni küçaytiramiz.',
+        prompts: [
+          { q: 'Qaysi biri uçburçak?', options: ['▲', '●', '■', '★'], answer: '▲', explain: '▲ uçburçak shakli.' },
+          { q: '2, 4, 6, ... keyingi son?', options: ['7', '8', '9', '10'], answer: '8', explain: 'Har safar 2 qöşiladi: 6 + 2 = 8.' },
+          { q: 'Qaysi biri juft son?', options: ['1', '3', '4', '5'], answer: '4', explain: '4 juft son.' }
+        ]
+      },
+      {
+        title: 'Karra',
+        sub: '2, 5, 10 va jadval',
+        desc: 'Karra jadvalini naqsh, sakrab sanash va almashtirish orqali tez yodlaymiz.',
+        prompts: [
+          { q: '2 × 4 neçaga teng?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — 2 dan sakrab sanadik.' },
+          { q: '5 × 3 neçaga teng?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
+          { q: '3 × 4 va 4 × 3 haqida nima toʼgʼri?', options: ['Bir xil', 'Har xil', 'Faqat 3 × 4 katta', 'Ikkalasi 10'], answer: 'Bir xil', explain: 'Almashtirish xossasi: 3 × 4 = 4 × 3 = 12.' }
+        ]
+      },
+      {
+        title: 'Tez hisob',
+        sub: 'tezkor maşq va sinov',
+        desc: 'Qöşiş va ayirişni tez va aniq yechish uçun qisqa maşqlar.',
+        prompts: [
+          { q: '6 + 3 neçaga teng?', options: ['8', '9', '10', '7'], answer: '9', explain: '6 + 3 = 9.' },
+          { q: '10 − 5 neçaga teng?', options: ['4', '5', '6', '3'], answer: '5', explain: '10 − 5 = 5.' },
+          { q: '4 + 4 neçaga teng?', options: ['6', '7', '8', '9'], answer: '8', explain: '4 + 4 = 8.' }
+        ]
+      }
+    ]
+  },
+  kaa: {
+    head: 'Matematika studiyası',
+    sub: 'Sanaw, qosıw, alıw hám mantiqtı oyın arqalı úyreniń.',
+    tag: 'bólim',
+    section: 'Matematika bólimi',
+    games: 'Matematika oyınları',
+    gamesSub: 'bólimge sáykes mashqlar',
+    next: 'Keyingisi...',
+    retry: 'Jáne urınıp kóriń.',
+    topics: [
+      {
+        title: 'Sanlar hám sanaw',
+        sub: '1–20, tártip, salıstırıw',
+        desc: 'Sanlardı tanıw, sanaw, tártiplew hám salıstırıwdı úyreniń.',
+        prompts: [
+          { q: 'Qaysı san 6 dan úlken?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 sanı 6 dan úlken.' },
+          { q: '1 den keyin qaysı san keledi?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Sanaw tártibi: 1, 2, 3...' },
+          { q: '10 hám 12 arasında qaysı san bar?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 nan keyin 11, keyin 12 keledi.' }
+        ]
+      },
+      {
+        title: 'Qosıw',
+        sub: 'biriktiriw hám jıyındı',
+        desc: 'Zatlardı biriktirip qosıwdı, 10 ǵa toltırıwdı hám tez esaplawdı mashq qılamız.',
+        prompts: [
+          { q: '3 + 4 neshege teń?', options: ['6', '7', '8', '5'], answer: '7', explain: '3 ke 4 ti qossaq 7 boladı.' },
+          { q: '10 ǵa toltırıw ushın 7 ge nesheni qosamız?', options: ['2', '3', '4', '5'], answer: '3', explain: '7 + 3 = 10.' },
+          { q: '5 + 5 neshege teń?', options: ['9', '10', '11', '8'], answer: '10', explain: '5 + 5 = 10.' }
+        ]
+      },
+      {
+        title: 'Alıw',
+        sub: 'qalǵanın tabıw',
+        desc: 'Zatlardı alıp, neshe qalǵanın tabıwdı úyreniń.',
+        prompts: [
+          { q: '9 − 4 neshege teń?', options: ['3', '4', '5', '6'], answer: '5', explain: '9 dan 4 ti alsaq 5 qaladı.' },
+          { q: '8 − 2 neshege teń?', options: ['5', '6', '7', '4'], answer: '6', explain: '8 den 2 ni alsaq 6 qaladı.' },
+          { q: '10 − 3 neshege teń?', options: ['6', '7', '8', '5'], answer: '7', explain: '10 nan 3 ti alsaq 7 qaladı.' }
+        ]
+      },
+      {
+        title: 'Forma hám mantiq',
+        sub: 'naqısh, saat, jupılıq',
+        desc: 'Formalar, izbe-izlik, jupılıq hám waqıt arqalı mantiqtı kúsheytiremiz.',
+        prompts: [
+          { q: 'Qaysısı úshmúyeshlik?', options: ['▲', '●', '■', '★'], answer: '▲', explain: '▲ úshmúyeshlik.' },
+          { q: '2, 4, 6, ... keyingi san?', options: ['7', '8', '9', '10'], answer: '8', explain: 'Hár sapar 2 qosıladı: 6 + 2 = 8.' },
+          { q: 'Qaysısı jup san?', options: ['1', '3', '4', '5'], answer: '4', explain: '4 jup san.' }
+        ]
+      },
+      {
+        title: 'Kóbeytiw',
+        sub: '2, 5, 10 hám keste',
+        desc: 'Kóbeytiw kestesin naqısh, sekirip sanaw hám almastırıw arqalı tez úyrenemiz.',
+        prompts: [
+          { q: '2 × 4 neshege teń?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — 2 den sekirip sanadıq.' },
+          { q: '5 × 3 neshege teń?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
+          { q: '3 × 4 hám 4 × 3 haqqında ne durıs?', options: ['Birdey', 'Hár qıylı', 'Tek 3 × 4 úlken', 'Ekewi 10'], answer: 'Birdey', explain: 'Almastırıw qásiyeti: 3 × 4 = 4 × 3 = 12.' }
+        ]
+      },
+      {
+        title: 'Tez esap',
+        sub: 'tez mashq hám sınaq',
+        desc: 'Qosıw-alıwdı tez hám anıq sheshiw ushın qısqa mashqlar.',
+        prompts: [
+          { q: '6 + 3 neshege teń?', options: ['8', '9', '10', '7'], answer: '9', explain: '6 + 3 = 9.' },
+          { q: '10 − 5 neshege teń?', options: ['4', '5', '6', '3'], answer: '5', explain: '10 − 5 = 5.' },
+          { q: '4 + 4 neshege teń?', options: ['6', '7', '8', '9'], answer: '8', explain: '4 + 4 = 8.' }
+        ]
+      }
+    ]
+  },
+  ru: {
+    head: 'Математическая студия',
+    sub: 'Счёт, сложение, вычитание и логику через игру.',
+    tag: 'раздел',
+    section: 'Математический раздел',
+    games: 'Математические игры',
+    gamesSub: 'упражнения по разделу',
+    next: 'Дальше...',
+    retry: 'Попробуйте ещё раз.',
+    topics: [
+      {
+        title: 'Числа и счёт',
+        sub: '1–20, порядок, сравнение',
+        desc: 'Учитесь распознавать числа, считать, упорядочивать и сравнивать.',
+        prompts: [
+          { q: 'Какое число больше 6?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 больше 6.' },
+          { q: 'Какое число идёт после 1?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Порядок счёта: 1, 2, 3...' },
+          { q: 'Какое число между 10 и 12?', options: ['9', '11', '13', '8'], answer: '11', explain: 'После 10 идёт 11, затем 12.' }
+        ]
+      },
+      {
+        title: 'Сложение',
+        sub: 'объединение и сумма',
+        desc: 'Учимся объединять предметы, заполнять до 10 и считать быстро.',
+        prompts: [
+          { q: 'Чему равно 3 + 4?', options: ['6', '7', '8', '5'], answer: '7', explain: '3 + 4 = 7.' },
+          { q: 'Сколько нужно прибавить к 7, чтобы получить 10?', options: ['2', '3', '4', '5'], answer: '3', explain: '7 + 3 = 10.' },
+          { q: 'Чему равно 5 + 5?', options: ['9', '10', '11', '8'], answer: '10', explain: '5 + 5 = 10.' }
+        ]
+      },
+      {
+        title: 'Вычитание',
+        sub: 'найти остаток',
+        desc: 'Учитесь вычитать и находить, сколько осталось.',
+        prompts: [
+          { q: 'Чему равно 9 − 4?', options: ['3', '4', '5', '6'], answer: '5', explain: '9 − 4 = 5.' },
+          { q: 'Чему равно 8 − 2?', options: ['5', '6', '7', '4'], answer: '6', explain: '8 − 2 = 6.' },
+          { q: 'Чему равно 10 − 3?', options: ['6', '7', '8', '5'], answer: '7', explain: '10 − 3 = 7.' }
+        ]
+      },
+      {
+        title: 'Формы и логика',
+        sub: 'узоры, время, пары',
+        desc: 'Развиваем логическое мышление через формы, последовательности, пары и время.',
+        prompts: [
+          { q: 'Какая фигура треугольник?', options: ['▲', '●', '■', '★'], answer: '▲', explain: '▲ — треугольник.' },
+          { q: '2, 4, 6, ... какое число дальше?', options: ['7', '8', '9', '10'], answer: '8', explain: 'Каждый раз добавляется 2: 6 + 2 = 8.' },
+          { q: 'Какое число чётное?', options: ['1', '3', '4', '5'], answer: '4', explain: '4 — чётное число.' }
+        ]
+      },
+      {
+        title: 'Таблица умножения',
+        sub: '2, 5, 10 и таблица',
+        desc: 'Быстро запоминаем таблицу умножения через узоры, счёт прыжками и переместительное свойство.',
+        prompts: [
+          { q: 'Чему равно 2 × 4?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — считаем прыжками по 2.' },
+          { q: 'Чему равно 5 × 3?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
+          { q: 'Что верно про 3 × 4 и 4 × 3?', options: ['Одинаково', 'Различно', 'Только 3 × 4 больше', 'Оба равны 10'], answer: 'Одинаково', explain: 'Переместительное свойство: 3 × 4 = 4 × 3 = 12.' }
+        ]
+      },
+      {
+        title: 'Быстрый счёт',
+        sub: 'короткие упражнения',
+        desc: 'Короткие упражнения для быстрого и точного сложения и вычитания.',
+        prompts: [
+          { q: 'Чему равно 6 + 3?', options: ['8', '9', '10', '7'], answer: '9', explain: '6 + 3 = 9.' },
+          { q: 'Чему равно 10 − 5?', options: ['4', '5', '6', '3'], answer: '5', explain: '10 − 5 = 5.' },
+          { q: 'Чему равно 4 + 4?', options: ['6', '7', '8', '9'], answer: '8', explain: '4 + 4 = 8.' }
+        ]
+      }
+    ]
+  },
+  en: {
+    head: 'Math Studio',
+    sub: 'Learn counting, addition, subtraction and logic through play.',
+    tag: 'section',
+    section: 'Math section',
+    games: 'Math games',
+    gamesSub: 'practice for this section',
+    next: 'Next...',
+    retry: 'Try again.',
+    topics: [
+      {
+        title: 'Numbers and counting',
+        sub: '1–20, order, comparison',
+        desc: 'Learn to recognize numbers, count, order them and compare values.',
+        prompts: [
+          { q: 'Which number is greater than 6?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 is greater than 6.' },
+          { q: 'What comes after 1?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Counting order: 1, 2, 3...' },
+          { q: 'Which number is between 10 and 12?', options: ['9', '11', '13', '8'], answer: '11', explain: 'After 10 comes 11, then 12.' }
+        ]
+      },
+      {
+        title: 'Addition',
+        sub: 'combining and total',
+        desc: 'Practice combining objects, making 10 and quick calculation.',
+        prompts: [
+          { q: 'What is 3 + 4?', options: ['6', '7', '8', '5'], answer: '7', explain: '3 + 4 = 7.' },
+          { q: 'How much do you add to 7 to make 10?', options: ['2', '3', '4', '5'], answer: '3', explain: '7 + 3 = 10.' },
+          { q: 'What is 5 + 5?', options: ['9', '10', '11', '8'], answer: '10', explain: '5 + 5 = 10.' }
+        ]
+      },
+      {
+        title: 'Subtraction',
+        sub: 'find what remains',
+        desc: 'Learn to take away and find how many are left.',
+        prompts: [
+          { q: 'What is 9 − 4?', options: ['3', '4', '5', '6'], answer: '5', explain: '9 − 4 = 5.' },
+          { q: 'What is 8 − 2?', options: ['5', '6', '7', '4'], answer: '6', explain: '8 − 2 = 6.' },
+          { q: 'What is 10 − 3?', options: ['6', '7', '8', '5'], answer: '7', explain: '10 − 3 = 7.' }
+        ]
+      },
+      {
+        title: 'Shapes and logic',
+        sub: 'patterns, time, pairs',
+        desc: 'Build logic through shapes, sequences, pairs and time.',
+        prompts: [
+          { q: 'Which one is a triangle?', options: ['▲', '●', '■', '★'], answer: '▲', explain: '▲ is a triangle.' },
+          { q: '2, 4, 6, ... what comes next?', options: ['7', '8', '9', '10'], answer: '8', explain: 'Add 2 each time: 6 + 2 = 8.' },
+          { q: 'Which number is even?', options: ['1', '3', '4', '5'], answer: '4', explain: '4 is even.' }
+        ]
+      },
+      {
+        title: 'Multiplication',
+        sub: '2, 5, 10 and tables',
+        desc: 'Learn times tables with patterns, skip counting and the commutative property.',
+        prompts: [
+          { q: 'What is 2 × 4?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — skip count by 2.' },
+          { q: 'What is 5 × 3?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
+          { q: 'What is true about 3 × 4 and 4 × 3?', options: ['Same', 'Different', 'Only 3 × 4 is bigger', 'Both are 10'], answer: 'Same', explain: 'Commutative property: 3 × 4 = 4 × 3 = 12.' }
+        ]
+      },
+      {
+        title: 'Quick math',
+        sub: 'fast practice',
+        desc: 'Short drills for fast and accurate addition and subtraction.',
+        prompts: [
+          { q: 'What is 6 + 3?', options: ['8', '9', '10', '7'], answer: '9', explain: '6 + 3 = 9.' },
+          { q: 'What is 10 − 5?', options: ['4', '5', '6', '3'], answer: '5', explain: '10 − 5 = 5.' },
+          { q: 'What is 4 + 4?', options: ['6', '7', '8', '9'], answer: '8', explain: '4 + 4 = 8.' }
+        ]
+      }
+    ]
+  }
+})
+
+export const TOPIC_META: Array<{ id: MathTopicId; art: string; accent: string; itemIds: number[] }> = [
+  { id: 'raqam', art: 'olma', accent: '#68b5ff', itemIds: [10, 11, 12, 13, 14, 34] },
+  { id: 'qoshish', art: 'yulduz', accent: '#5eead4', itemIds: [15, 16, 17, 18] },
+  { id: 'ayirish', art: 'sar', accent: '#ffd166', itemIds: [19, 20] },
+  { id: 'mantiq', art: 'gul', accent: '#a78bfa', itemIds: [23, 25, 26, 31] },
+  { id: 'karra', art: 'yulduz2', accent: '#f59e0b', itemIds: [18, 21, 37] },
+  { id: 'tez', art: 'raketa', accent: '#ff8fab', itemIds: [21, 37, 24, 40] }
+]

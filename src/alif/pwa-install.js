@@ -1,27 +1,29 @@
-const TEXTS = {
+import { normalizeUzCatalog, normalizeUzDeep } from './uz-text.ts';
+
+const TEXTS = normalizeUzCatalog({
   uz: {
-    title: "VESNA KIDS ni o'rnating",
+    title: "VESNA KIDS ni örnating",
     sub: "Tez ochiladi, oflayn ham ishlaydi",
-    button: "O'rnatish",
+    button: "Örnatish",
     close: "Yopish",
-    help: "Chrome: menyu -> O'rnatish yoki Ilovani qo'shish. Safari: Ulashish -> Ekranga qo'shish.",
-    done: "Yo'riqnoma ko'rsatildi"
+    help: "Chrome: menyu -> Örnatish yoki Ilovani qöşish. Safari: Ulashish -> Ekranga qöşish.",
+    done: "Yöriqnoma körsetildi"
   },
   kaa: {
-    title: "VESNA KIDS ti ornat??",
-    sub: "Tez ash?lad?, oflayn da isleydi",
-    button: "Ornat?w",
-    close: "Jab?w",
-    help: "Chrome: menyu -> Ornat?w. Safari: B?lisiw -> Ekranga qos?w.",
-    done: "K?rsetpe k?rsetildi"
+    title: "VESNA KIDS ti ornatıw",
+    sub: "Tez ashıladı, oflayn da isleydi",
+    button: "Ornatıw",
+    close: "Jabıw",
+    help: "Chrome: menyu -> Ornatıw. Safari: Bólisiw -> Ekranǵa qosıw.",
+    done: "Kórsetpe kórsetildi"
   },
   ru: {
-    title: "?????????? VESNA KIDS",
-    sub: "?????? ??????????? ? ???????? ??????",
-    button: "??????????",
-    close: "???????",
-    help: "Chrome: ???? -> ??????????. Safari: ?????????? -> ?? ????? ?????.",
-    done: "?????????? ????????"
+    title: "Установить VESNA KIDS",
+    sub: "Открывается быстро и работает офлайн",
+    button: "Установить",
+    close: "Закрыть",
+    help: "Chrome: меню -> Установить. Safari: Поделиться -> На домашний экран.",
+    done: "Инструкция показана"
   },
   en: {
     title: "Install VESNA KIDS",
@@ -31,7 +33,7 @@ const TEXTS = {
     help: "Chrome: menu -> Install or Add to Home screen. Safari: Share -> Add to Home Screen.",
     done: "Instructions shown"
   }
-};
+});
 
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
@@ -39,7 +41,7 @@ const store = {
 };
 
 let lang = document.documentElement.lang || 'uz';
-const getText = () => TEXTS[lang] || TEXTS.uz;
+const getText = () => normalizeUzDeep(TEXTS[lang] || TEXTS.uz, lang);
 const standalone = navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches);
 
 const registerServiceWorker = () => {
@@ -76,7 +78,7 @@ if (!standalone && store.get('vesna-pwa-installed') !== '1') {
     document.getElementById('pwa-install-title').textContent = t.title;
     document.getElementById('pwa-install-sub').textContent = t.sub;
     if (!help.hidden) installBtn.textContent = t.done; else installBtn.textContent = t.button;
-    closeBtn.textContent = '?';
+    closeBtn.textContent = '×';
     closeBtn.setAttribute('aria-label', t.close);
     help.textContent = t.help;
   };

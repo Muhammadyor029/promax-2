@@ -20,6 +20,7 @@ export {
   getLetterWords,
   LETTER_GAME_MODES
 } from './edu-engine-legacy.js';
+import { normalizeUzText } from './uz-text.ts';
 
 function syncKidsTotal() {
   const el = document.getElementById('kids-total');
@@ -32,20 +33,20 @@ function syncKidsTotal() {
 }
 
 function hintFor(title, sub) {
-  const text = `${title} ${sub}`.toLocaleLowerCase('uz');
+  const text = normalizeUzText(`${title} ${sub}`).toLocaleLowerCase('uz');
   if (text.includes('matemat') || text.includes('qöş') || text.includes('ayir') || text.includes('raqam')) {
-    return 'Avval rasmlarni sanang, söng javobni tanlang.';
+    return normalizeUzText('Avval rasmlarni sanang, söng javobni tanlang.');
   }
   if (text.includes('mantiq') || text.includes('rang') || text.includes('şakl') || text.includes('ketma')) {
-    return 'Qoşni elementlarga diqqat qiling: ketma-ketlik takrorlanadi.';
+    return normalizeUzText('Qoşni elementlarga diqqat qiling: ketma-ketlik takrorlanadi.');
   }
-  if (text.includes('xotira') || text.includes('juft') || text.includes('eshik')) {
-    return 'Avval bir kartani eslab qoling, söng unga mos rasmini izdang.';
+  if (text.includes('xotira') || text.includes('juft') || text.includes('eşik')) {
+    return normalizeUzText('Avval bir kartani eslab qoling, söng unga mos rasmini izdang.');
   }
   if (text.includes('öz') || text.includes('söz') || text.includes('öqiş') || text.includes('harf')) {
-    return 'Sözning birinçi harfiga va rasmdagi narsaga qarang.';
+    return normalizeUzText('Sözning birinçi harfiga va rasmdagi narsaga qarang.');
   }
-  return 'Diqqat bilan qarang, töğri javobni bosing.';
+  return normalizeUzText('Diqqat bilan qarang, töğri javobni bosing.');
 }
 
 function showGameHint() {

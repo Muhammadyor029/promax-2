@@ -1194,8 +1194,11 @@ window.gsap = gsap;
       const searchInput = filterBar.querySelector('#proj-search-input');
       const countEl = filterBar.querySelector('.proj-filter-count');
       const chipRow = filterBar.querySelector('#proj-filter-chips');
-      const categories = ['all', ...new Set(ITEMS.map((it) => it.category))];
-      const years = ['all', ...new Set(ITEMS.map((it) => it.year))];
+      const categoryOrder = ['Yangi Alifbo', 'Alifbo', 'Öqiş', 'Raqamlar', 'Qöşiş', 'Ayiriş', 'Matematika', 'Mantiq', 'Ijod', 'Sinov', 'Tanlov'];
+      const yearOrder = ['İlk qadam', 'Boşlanğiç', 'Tayyorlov'];
+      const orderedValues = (values, order) => ['all', ...order.filter((value) => values.includes(value)), ...values.filter((value) => value !== 'all' && !order.includes(value))];
+      const categories = orderedValues([...new Set(ITEMS.map((it) => it.category))], categoryOrder);
+      const years = orderedValues([...new Set(ITEMS.map((it) => it.year))], yearOrder);
       let activeCategory = 'all';
       let activeYear = 'all';
       let searchQuery = '';
@@ -1873,6 +1876,7 @@ window.gsap = gsap;
               b.classList.toggle('is-active', on);
               b.setAttribute('aria-pressed', String(on));
             });
+            btn.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
             applyFilters();
           });
         });
@@ -3532,7 +3536,6 @@ window.gsap = gsap;
     // ── 5b. View 3: 28-Letter + ʼ Alphabet Studio ───────────────────────
     viewBuilders.alphabet = () => createAlphabetView();
 
-    // ?? 5c. View 4: Matematika Studio ???????????????????????????????????????
     viewBuilders.math = () => createMathView();
 
     // ── 6. Boot ───────────────────────────────────────────────────────────

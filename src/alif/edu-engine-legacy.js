@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { drawIllustration, drawApple, drawBalloon, drawStar, drawDuck, hexAlpha } from './edu-art.js';
 import { isDayMode } from './theme.ts';
 import { isLowEndDevice } from './perf.ts';
+import { normalizeUzDeep, normalizeUzText } from './uz-text.ts';
 
 const KIDS_PROGRESS_KEY = 'alif-kids-progress-v1';
 
@@ -52,10 +53,10 @@ export function celebrateKids() {
 
 // ── Background Image Preloader ──────────────────────────────────────────────
 const BG_PATHS = {
-  aurora: './assets/images/glass_aurora_bg_1794753550731.webp',
-  valley: './assets/images/storybook_valley_bg_1794753551314.webp',
-  space: './assets/images/cosmic_nebula_bg_1794753551824.webp',
-  prism: './assets/images/studio_prism_bg_1794753553266.webp'
+  aurora: '/assets/images/glass_aurora_bg_1794753550731.jpg',
+  valley: '/assets/images/storybook_valley_bg_1794753551314.jpg',
+  space: '/assets/images/cosmic_nebula_bg_1794753551824.jpg',
+  prism: '/assets/images/studio_prism_bg_1794753553266.jpg'
 };
 
 const BG_CACHE = {};
@@ -108,7 +109,7 @@ function drawCoverBg(ctx, w, h, key, dimAlpha = 0.35) {
   }
 }
 
-export const UZ_ALPHABET = [
+export const UZ_ALPHABET = normalizeUzDeep([
   { num: 1, upper: 'A', lower: 'a', example: 'Anor', words: ['Anor', 'Ari', 'Asal'], art: 'olma', hint: '1-harf · Unli tovuş', type: 'unli' },
   { num: 2, upper: 'B', lower: 'b', example: 'Bola', words: ['Bola', 'Boğ', 'Baliq'], art: 'sir', hint: '2-harf · Undosh tovuş', type: 'undosh' },
   { num: 3, upper: 'D', lower: 'd', example: 'Daftar', words: ['Daftar', 'Daraxt', 'Daryo'], art: 'kitob', hint: '3-harf · Undosh tovuş', type: 'undosh' },
@@ -138,9 +139,9 @@ export const UZ_ALPHABET = [
   { num: 27, upper: 'Y', lower: 'y', example: 'Yulduz', words: ['Yulduz', 'Yomğir', 'Yöl'], art: 'yulduz', hint: '27-harf · Undosh tovuş', type: 'undosh' },
   { num: 28, upper: 'Z', lower: 'z', example: 'Zebra', words: ['Zebra', 'Zina', 'Zafar'], art: 'sir', hint: '28-harf · Undosh tovuş', type: 'undosh' },
   { num: 29, upper: 'ʼ', lower: 'ʼ', example: 'Maʼno', words: ['Maʼno', 'Aʼlo', 'Sanʼat'], art: 'kitob', hint: 'Tutuq belgisi · 28 harfdan keyin', type: 'belgi', old: 'Tutuq belgisi' }
-];
+]);
 
-const EXTRA_LEARNING_WORDS = [
+const EXTRA_LEARNING_WORDS = normalizeUzDeep([
   ['Anor', 'olma'], ['Ari', 'olma'], ['Asal', 'olma'], ['Ata', 'kitob'], ['Ajoyib', 'yulduz'], ['Aloqa', 'kitob'], ['Aql', 'kitob'], ['Ayol', 'sar'],
   ['Bola', 'sar'], ['Boğ', 'tog'], ['Baliq', 'ordak'], ['Boş', 'sar'], ['Bazar', 'olma'], ['Bilet', 'kitob'], ['Balon', 'sar'], ['Bor', 'sar'], ['Buz', 'sar'],
   ['Çoynak', 'coy'], ['Çana', 'poyezd'], ['Çiroq', 'quyos'], ['Çumoli', 'qurbaqa'], ['Çoy', 'coy'], ['Quşça', 'ordak'], ['Keça', 'yulduz'], ['Köpçik', 'sar'], ['Ölçov', 'tarozi'], ['Gulça', 'gul'],
@@ -170,7 +171,7 @@ const EXTRA_LEARNING_WORDS = [
   ['Yulduz', 'yulduz'], ['Yomğir', 'quyos'], ['Yöl', 'tog'], ['Yuz', 'sar'], ['Yaxşi', 'sar'], ['Yordam', 'sar'], ['Yigit', 'sar'], ['Yumurta', 'olma'], ['Yay', 'sar'], ['Yaqin', 'sar'],
   ['Zebra', 'sir'], ['Zina', 'sar'], ['Zafar', 'yulduz'], ['Zavod', 'kitob'], ['Zor', 'sar'], ['Qiz', 'sar'], ['Yuz', 'sar'], ['Tuz', 'olma'], ['Oz', 'olma'], ['Zargar', 'yulduz'],
   ['Maʼno', 'kitob'], ['Aʼlo', 'yulduz'], ['Sanʼat', 'kitob'], ['Taʼlim', 'kitob'], ['Şeʼr', 'kitob'], ['Meʼmor', 'kitob'], ['Eʼlon', 'kitob'], ['Muʼallim', 'sar'], ['Taʼbir', 'kitob'], ['Maʼlum', 'kitob']
-];
+]);
 
 const ART_GLYPH = {
   olma: '●', kitob: '▤', sar: '◉', sir: '◆', coy: '◇', ordak: '◕', tog: '▲', quyos: '☼',
@@ -197,18 +198,18 @@ const LEARNING_WORDS = (() => {
   const base = UZ_ALPHABET.flatMap((l) => (l.words || [l.example]).map((word) => ({ word, art: l.art })));
   const extra = EXTRA_LEARNING_WORDS.map(([word, art]) => ({ word, art: art || artForWord(word) }));
   const seen = new Set();
-  return [...base, ...extra].filter((it) => {
+  return normalizeUzDeep([...base, ...extra].filter((it) => {
     const key = it.word.toLocaleLowerCase('uz');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  });
+  }));
 })();
 
 export function getLetterWords(letter) {
   const upper = String(letter || '').toLocaleUpperCase('uz');
   const matches = LEARNING_WORDS.filter((it) => it.word.toLocaleUpperCase('uz').includes(upper));
-  return matches.length >= 6 ? matches : LEARNING_WORDS.slice(0, 6);
+  return normalizeUzDeep(matches.length >= 6 ? matches : LEARNING_WORDS.slice(0, 6));
 }
 
 export const LETTER_GAME_MODES = [
@@ -276,7 +277,7 @@ function buildLetterDuelQuestions(letter, words, count) {
   });
 }
 
-export const EDU_ITEMS = [
+export const EDU_ITEMS = normalizeUzDeep([
   { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · yangi Ş harfi', title: 'Şer va Şar', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş', old: 'sh' } },
   { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Barcha 28 harfni va ʼ tutuq belgisini suyuq şisha taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
   { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · yangi Ö harfi', title: 'Ördak va Öt', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
@@ -318,7 +319,7 @@ export const EDU_ITEMS = [
   { id: 39, glyph: '_ITOB', subGlyph: 'Boş harf ovi', title: 'Boş Harfni Top', category: 'Öqiş', year: 'İlk qadam', desc: 'Rasmga qarab sözning birinçi tuşib qolgan harfini 28 harf içidan tanlang!', accent: '#22c55e', art: 'gul', bg: 'valley', gameType: 'first-letter', config: {} },
   { id: 40, glyph: '🏆 41', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barcha öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
   { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, chiroyli gildirakni aylantiring va kim tanlanishini ko‘ring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} }
-];
+]);
 
 // ── Silent SFX No-Op (audio disabled) ───────────────────────────────────────
 export function playSound() {}
@@ -829,8 +830,8 @@ export function openEduGame(item, onClose) {
   ensureModal();
   clearActiveGame();
   onCloseCb = onClose || null;
-  modalTitle.textContent = item.title;
-  modalSub.textContent = `${item.category}, ${item.year}`;
+  modalTitle.textContent = normalizeUzText(item.title);
+  modalSub.textContent = normalizeUzText(`${item.category}, ${item.year}`);
 
   const topRight = modalEl.querySelector('.edu-top-right');
   let pvpBtn = topRight.querySelector('#edu-pvp-toggle');
@@ -945,6 +946,8 @@ export function openEduGame(item, onClose) {
   gsap.fromTo(stageEl, { scale: 0.88, y: 22 }, { scale: 1, y: 0, duration: 0.62, ease: 'expo.out' });
 
   function showVictory(headline, subtitle) {
+    headline = normalizeUzText(headline);
+    subtitle = normalizeUzText(subtitle);
     clearActiveGame();
     playSound('win');
 

@@ -6,6 +6,7 @@
 import { toggleTheme, onThemeChange } from './theme.ts';
 import { EDU_ITEMS as KIDS_ITEMS, getKidsProgress } from './edu-engine.js';
 import { setContentLang, st } from './senior-content.js';
+import { normalizeUzCatalog, normalizeUzDeep, normalizeUzText } from './uz-text.ts';
 
 // ───────────────────────── SOZLAMALAR (SHUNI O'ZGARTIR) ─────────────────────────
 const CONFIG = {
@@ -26,7 +27,7 @@ const DEMO = /[?&]demo\b/.test(location.search); // ?demo — taqdimot uçun: 30
 // Qoraqalpoq (kaa) matnlari TEKSHIRILISHI KERAK (ona tili egasi bilan).
 const I18N = {
   uz: {
-    nav_sphere: '3D sfera', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma', nav_contact: 'Boğlaniş',
+    nav_sphere: '3D sfera', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma', nav_contact: 'Boğlanish',
     hint_spin: 'AYLANTIRIB TANLANG', play_arrow: 'Boşlaş →', close: 'Yopiş', scroll: 'SURİŞ',
     menu_intro: 'Bolalar uçun rangli öyinlar',
     gallery_left: 'VESNA · 28 HARF + ʼ', gallery_right: 'ÖYIN · RANG · 3D',
@@ -59,11 +60,11 @@ const I18N = {
     mail_subject: 'VESNA haqida', err_boot: 'Sayt töliq yuklanmadi. Sahifani yangilang.', reload: 'Yangilaş'
   },
   kaa: {
-    nav_sphere: 'Sehirli shar', nav_games: 'Oyınlar', nav_letters: 'Háripner', nav_math: 'Matematika', nav_alphabet: 'Bağanısh', nav_contact: 'Baylanıs',
+    nav_sphere: 'Sehirli shar', nav_games: 'Oyınlar', nav_letters: 'Háripler', nav_math: 'Matematika', nav_alphabet: 'Qollanba', nav_contact: 'Baylanıs',
     hint_spin: 'AYLANDIRIP SAYLAŃ', play_arrow: 'Baslaw →', close: 'Jabıw', scroll: 'SÚRIŃ',
     menu_intro: 'Balalar ushın reńli oyınlar',
     gallery_left: 'VESNA · 28 HÁRIP + ʼ', gallery_right: 'OYIN · REŃ · 3D',
-    tag1: 'Balalar ushın', tag2: 'Jańa álippe', tag3: '40 oyın',
+    tag1: 'Balalar ushın', tag2: 'Jańa álippe', tag3: '41 oyın',
     set_every: 'Kóz dem alıw eskertiwi', set_rest: 'Dem alıw dawamlılığı', min: 'min', sec: 's',
     rest_now: 'Házir dem alamız', eye_now: 'Kóz shınıǵıwı',
     theme_mode: 'Kún / Tún rejimi', theme_day: 'Kún', theme_night: 'Tún',
@@ -237,7 +238,7 @@ function detectLang() {
   return CONFIG.defaultLang;
 }
 let lang = detectLang();
-function t(key) { return (I18N[lang] && I18N[lang][key]) ?? I18N.uz[key] ?? key; }
+function t(key) { return normalizeUzText((I18N[lang] && I18N[lang][key]) ?? I18N.uz[key] ?? key, lang); }
 
 function applyLang() {
   window.__alifLang = lang;
@@ -812,7 +813,7 @@ function startExercise(id) {
 }
 
 // ───────────────────────── SAYT YO'RIQNOMASI (ALIFBO BÖLIMIDA) ─────────────────────────
-const GUIDE_DATA = {
+const GUIDE_DATA = normalizeUzCatalog({
   uz: {
     lead: `VESNA KIDS — 28 harf + ʼ, ${KIDS_ITEMS.length} ta rangli öyin. Yiğgan yulduzçalaringiz: ${getKidsProgress().stars} ★`,
     cards: [
@@ -857,7 +858,7 @@ const GUIDE_DATA = {
     footLeft: 'Press ESC or Close to collapse.',
     footRight: st('credit')
   }
-};
+});
 
 const aboutGuideDock = $('#about-guide-dock');
 const aboutGuidePanel = $('#about-guide-panel');
@@ -869,7 +870,7 @@ const menuGuideBtn = $('#btn-guide-open');
 
 function renderGuide() {
   if (!guideBody) return;
-  const g = GUIDE_DATA[lang] || GUIDE_DATA.uz;
+  const g = normalizeUzDeep(GUIDE_DATA[lang] || GUIDE_DATA.uz, lang);
   guideBody.innerHTML = '';
 
   const hero = document.createElement('div');
