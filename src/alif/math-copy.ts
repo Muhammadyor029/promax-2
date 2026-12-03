@@ -75,7 +75,16 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
         prompts: [
           { q: '2 × 4 neçaga teng?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — 2 dan sakrab sanadik.' },
           { q: '5 × 3 neçaga teng?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
-          { q: '3 × 4 va 4 × 3 haqida nima töğri?', options: ['Bir xil', 'Har xil', 'Faqat 3 × 4 katta', 'Ikkalasi 10'], answer: 'Bir xil', explain: 'Almaştiriş xossasi: 3 × 4 = 4 × 3 = 12.' }
+          { q: '3 × 4 va 4 × 3 haqida nima töğri?', options: ['Bir xil', 'Har xil', 'Faqat 3 × 4 katta', 'Ikkalasi 10'], answer: 'Bir xil', explain: 'Almaştiriş xossasi: 3 × 4 = 4 × 3 = 12.' },
+          { q: '2 × 6 neçaga teng?', options: ['10', '12', '14', '8'], answer: '12', explain: '2 × 6 = 12.' },
+          { q: '3 × 5 neçaga teng?', options: ['12', '15', '18', '10'], answer: '15', explain: '3 × 5 = 15.' },
+          { q: '4 × 7 neçaga teng?', options: ['24', '28', '32', '21'], answer: '28', explain: '4 × 7 = 28.' },
+          { q: '6 × 6 neçaga teng?', options: ['30', '36', '42', '32'], answer: '36', explain: '6 × 6 = 36.' },
+          { q: '7 × 8 neçaga teng?', options: ['48', '56', '64', '54'], answer: '56', explain: '7 × 8 = 56.' },
+          { q: '8 × 9 neçaga teng?', options: ['64', '72', '81', '70'], answer: '72', explain: '8 × 9 = 72.' },
+          { q: '9 × 4 neçaga teng?', options: ['32', '36', '40', '27'], answer: '36', explain: '9 × 4 = 36.' },
+          { q: '10 × 7 neçaga teng?', options: ['60', '70', '80', '17'], answer: '70', explain: '10 × 7 = 70.' },
+          { q: '5 × 8 neçaga teng?', options: ['35', '40', '45', '30'], answer: '40', explain: '5 × 8 = 40.' }
         ]
       },
       {
@@ -147,7 +156,16 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
         prompts: [
           { q: '2 × 4 neshege teń?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — 2 den sekirip sanadıq.' },
           { q: '5 × 3 neshege teń?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
-          { q: '3 × 4 hám 4 × 3 haqqında ne durıs?', options: ['Birdey', 'Hár qıylı', 'Tek 3 × 4 úlken', 'Ekewi 10'], answer: 'Birdey', explain: 'Almastırıw qásiyeti: 3 × 4 = 4 × 3 = 12.' }
+          { q: '3 × 4 hám 4 × 3 haqqında ne durıs?', options: ['Birdey', 'Hár qıylı', 'Tek 3 × 4 úlken', 'Ekewi 10'], answer: 'Birdey', explain: 'Almastırıw qásiyeti: 3 × 4 = 4 × 3 = 12.' },
+          { q: '2 × 6 neshege teń?', options: ['10', '12', '14', '8'], answer: '12', explain: '2 × 6 = 12.' },
+          { q: '3 × 5 neshege teń?', options: ['12', '15', '18', '10'], answer: '15', explain: '3 × 5 = 15.' },
+          { q: '4 × 7 neshege teń?', options: ['24', '28', '32', '21'], answer: '28', explain: '4 × 7 = 28.' },
+          { q: '6 × 6 neshege teń?', options: ['30', '36', '42', '32'], answer: '36', explain: '6 × 6 = 36.' },
+          { q: '7 × 8 neshege teń?', options: ['48', '56', '64', '54'], answer: '56', explain: '7 × 8 = 56.' },
+          { q: '8 × 9 neshege teń?', options: ['64', '72', '81', '70'], answer: '72', explain: '8 × 9 = 72.' },
+          { q: '9 × 4 neshege teń?', options: ['32', '36', '40', '27'], answer: '36', explain: '9 × 4 = 36.' },
+          { q: '10 × 7 neshege teń?', options: ['60', '70', '80', '17'], answer: '70', explain: '10 × 7 = 70.' },
+          { q: '5 × 8 neshege teń?', options: ['35', '40', '45', '30'], answer: '40', explain: '5 × 8 = 40.' }
         ]
       },
       {
@@ -219,7 +237,16 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
         prompts: [
           { q: 'Чему равно 2 × 4?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — считаем прыжками по 2.' },
           { q: 'Чему равно 5 × 3?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
-          { q: 'Что верно про 3 × 4 и 4 × 3?', options: ['Одинаково', 'Различно', 'Только 3 × 4 больше', 'Оба равны 10'], answer: 'Одинаково', explain: 'Переместительное свойство: 3 × 4 = 4 × 3 = 12.' }
+          { q: 'Что верно про 3 × 4 и 4 × 3?', options: ['Одинаково', 'Различно', 'Только 3 × 4 больше', 'Оба равны 10'], answer: 'Одинаково', explain: 'Переместительное свойство: 3 × 4 = 4 × 3 = 12.' },
+          { q: 'Чему равно 2 × 6?', options: ['10', '12', '14', '8'], answer: '12', explain: '2 × 6 = 12.' },
+          { q: 'Чему равно 3 × 5?', options: ['12', '15', '18', '10'], answer: '15', explain: '3 × 5 = 15.' },
+          { q: 'Чему равно 4 × 7?', options: ['24', '28', '32', '21'], answer: '28', explain: '4 × 7 = 28.' },
+          { q: 'Чему равно 6 × 6?', options: ['30', '36', '42', '32'], answer: '36', explain: '6 × 6 = 36.' },
+          { q: 'Чему равно 7 × 8?', options: ['48', '56', '64', '54'], answer: '56', explain: '7 × 8 = 56.' },
+          { q: 'Чему равно 8 × 9?', options: ['64', '72', '81', '70'], answer: '72', explain: '8 × 9 = 72.' },
+          { q: 'Чему равно 9 × 4?', options: ['32', '36', '40', '27'], answer: '36', explain: '9 × 4 = 36.' },
+          { q: 'Чему равно 10 × 7?', options: ['60', '70', '80', '17'], answer: '70', explain: '10 × 7 = 70.' },
+          { q: 'Чему равно 5 × 8?', options: ['35', '40', '45', '30'], answer: '40', explain: '5 × 8 = 40.' }
         ]
       },
       {
@@ -291,7 +318,16 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
         prompts: [
           { q: 'What is 2 × 4?', options: ['6', '8', '10', '4'], answer: '8', explain: '2, 4, 6, 8 — skip count by 2.' },
           { q: 'What is 5 × 3?', options: ['10', '15', '20', '8'], answer: '15', explain: '5, 10, 15.' },
-          { q: 'What is true about 3 × 4 and 4 × 3?', options: ['Same', 'Different', 'Only 3 × 4 is bigger', 'Both are 10'], answer: 'Same', explain: 'Commutative property: 3 × 4 = 4 × 3 = 12.' }
+          { q: 'What is true about 3 × 4 and 4 × 3?', options: ['Same', 'Different', 'Only 3 × 4 is bigger', 'Both are 10'], answer: 'Same', explain: 'Commutative property: 3 × 4 = 4 × 3 = 12.' },
+          { q: 'What is 2 × 6?', options: ['10', '12', '14', '8'], answer: '12', explain: '2 × 6 = 12.' },
+          { q: 'What is 3 × 5?', options: ['12', '15', '18', '10'], answer: '15', explain: '3 × 5 = 15.' },
+          { q: 'What is 4 × 7?', options: ['24', '28', '32', '21'], answer: '28', explain: '4 × 7 = 28.' },
+          { q: 'What is 6 × 6?', options: ['30', '36', '42', '32'], answer: '36', explain: '6 × 6 = 36.' },
+          { q: 'What is 7 × 8?', options: ['48', '56', '64', '54'], answer: '56', explain: '7 × 8 = 56.' },
+          { q: 'What is 8 × 9?', options: ['64', '72', '81', '70'], answer: '72', explain: '8 × 9 = 72.' },
+          { q: 'What is 9 × 4?', options: ['32', '36', '40', '27'], answer: '36', explain: '9 × 4 = 36.' },
+          { q: 'What is 10 × 7?', options: ['60', '70', '80', '17'], answer: '70', explain: '10 × 7 = 70.' },
+          { q: 'What is 5 × 8?', options: ['35', '40', '45', '30'], answer: '40', explain: '5 × 8 = 40.' }
         ]
       },
       {
@@ -313,6 +349,6 @@ export const TOPIC_META: Array<{ id: MathTopicId; art: string; accent: string; i
   { id: 'qoshish', art: 'yulduz', accent: '#5eead4', itemIds: [15, 16, 17, 18] },
   { id: 'ayirish', art: 'sar', accent: '#ffd166', itemIds: [19, 20] },
   { id: 'mantiq', art: 'gul', accent: '#a78bfa', itemIds: [23, 25, 26, 31] },
-  { id: 'karra', art: 'yulduz2', accent: '#f59e0b', itemIds: [18, 21, 37] },
+  { id: 'karra', art: 'yulduz2', accent: '#f59e0b', itemIds: [18, 21, 22, 37] },
   { id: 'tez', art: 'raketa', accent: '#ff8fab', itemIds: [21, 37, 24, 40] }
 ]

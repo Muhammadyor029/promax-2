@@ -1201,7 +1201,7 @@ window.gsap = gsap;
       const searchInput = filterBar.querySelector('#proj-search-input');
       const countEl = filterBar.querySelector('.proj-filter-count');
       const chipRow = filterBar.querySelector('#proj-filter-chips');
-      const categoryOrder = ['Yangi Alifbo', 'Alifbo', 'Öqiş', 'Raqamlar', 'Qöşiş', 'Ayiriş', 'Matematika', 'Mantiq', 'Ijod', 'Sinov', 'Tanlov'];
+      const categoryOrder = ['Alifbo', 'Öqiş', 'Raqamlar', 'Qöşiş', 'Ayiriş', 'Matematika', 'Mantiq', 'Ijod', 'Sinov', 'Tanlov'];
       const yearOrder = ['İlk qadam', 'Boşlanğiç', 'Tayyorlov'];
       const orderedValues = (values, order) => ['all', ...order.filter((value) => values.includes(value)), ...values.filter((value) => value !== 'all' && !order.includes(value))];
       const categories = orderedValues([...new Set(ITEMS.map((it) => it.category))], categoryOrder);

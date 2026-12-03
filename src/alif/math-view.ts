@@ -155,7 +155,7 @@ export function createMathView() {
       const karraStage = document.createElement('div')
       karraStage.className = 'karra-stage'
       karraStage.style.setProperty('--karra-accent', topic.accent)
-      const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+      const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
       const n = karraN
       const titleByLang: Record<Lang, string> = {
         uz: normalizeUzText(`${n} karra jadvali`) as string,

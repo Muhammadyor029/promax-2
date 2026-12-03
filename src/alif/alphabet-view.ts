@@ -18,7 +18,6 @@ interface AlphabetEntry {
   art: string;
   hint: string;
   type: FilterId;
-  old?: string;
 }
 
 const LETTERS = UZ_ALPHABET as AlphabetEntry[];
@@ -58,7 +57,7 @@ function buildCheckForLetter(entry: AlphabetEntry): AlphabetCheckSchema {
       prompt: '22-örindagi harf qaysi?',
       options: shuffleArr(['Ç ç', 'Ş ş', 'T t', 'Ö ö']),
       answer: 'Ç ç',
-      explain: 'Töğri! 22-örinda «Ç ç» turadi (Ch o‘rnida; masalan: Çoynak).'
+      explain: 'Töğri! 22-örinda «Ç ç» turadi (masalan: Çoynak).'
     };
   }
   if (entry.upper === 'Ğ') {
@@ -112,21 +111,6 @@ function buildCheckForLetter(entry: AlphabetEntry): AlphabetCheckSchema {
   };
 }
 
-function convertOldToReformed(input: string): string {
-  return input
-    .replace(/Ch/g, 'Ç')
-    .replace(/CH/g, 'Ç')
-    .replace(/ch/g, 'ç')
-    .replace(/Sh/g, 'Ş')
-    .replace(/SH/g, 'Ş')
-    .replace(/sh/g, 'ş')
-    .replace(/O['‘ʻ`]/g, 'Ö')
-    .replace(/o['‘ʻ`]/g, 'ö')
-    .replace(/G['‘ʻ`]/g, 'Ğ')
-    .replace(/g['‘ʻ`]/g, 'ğ')
-    .replace(/([A-Za-zÖöĞğŞşÇç])['‘`]/g, '$1ʼ');
-}
-
 function accentForEntry(entry: AlphabetEntry): string {
   if (entry.type === 'yangi') return '#5eead4';
   if (entry.type === 'belgi') return '#ffd166';
@@ -164,7 +148,6 @@ export function createAlphabetView() {
   let activeFilter: FilterId = 'all';
   let selectedIdx = 21; // Start on #22 Ç ç so reformed letters are immediately clear
   let matrixSubTab: 'trace' | 'check' = 'trace';
-  let converterText = 'Çoynak, Şar, Ördak, Ğoz va Maʼno';
   let expandedCardIdx: number | null = 21;
   let quizIdx = 0;
   let quizStreak = 0;
@@ -180,12 +163,12 @@ export function createAlphabetView() {
   let traceCanvasCleanup: (() => void) | null = null;
 
   const CARD_QUIZ_BANK = [
-    { q: '22-örinda turgan yangi harf qaysi?', opts: ['Ç ç', 'Ş ş', 'Ö ö', 'Ğ ğ'], a: 'Ç ç' },
+    { q: '22-örinda qaysi harf turadi?', opts: ['Ç ç', 'Ş ş', 'Ö ö', 'Ğ ğ'], a: 'Ç ç' },
     { q: '28 harfdan keyin alifboga nima qöşilgan?', opts: ['ʼ (tutuq belgisi)', 'Ng ng', 'Ş ş', 'Ç ç'], a: 'ʼ (tutuq belgisi)' },
     { q: '16-örinda qaysi harf turadi?', opts: ['16 · Ö ö', '15 · O o', '7 · Ğ ğ', '21 · Ş ş'], a: '16 · Ö ö' },
     { q: '21-örindagi harf qaysi?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
     { q: '7-örindagi harf qaysi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'Ö ö (16)'], a: 'Ğ ğ (7)' },
-    { q: '«Quyosh» sözining yangi alifbodagi töğri yozuvi:', opts: ['Quyoş', 'Quyos', 'Quyoç', 'Qöyoş'], a: 'Quyoş' },
+    { q: '«Quyosh» sözining töğri yozuvi:', opts: ['Quyoş', 'Quyos', 'Quyoç', 'Qöyoş'], a: 'Quyoş' },
     { q: '«Maʼno» sözida tutuq belgisi qanday qöyiladi?', opts: ['Maʼno', 'Mano', 'Mağno', 'Maçno'], a: 'Maʼno' },
     { q: '«Choynak» sözi qaysi harf bilan boşlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
     { q: '«Toğ» sözi oxirida qaysi harf yoziladi?', opts: ['ğ', 'g', 'q', 'ç'], a: 'ğ' },
@@ -359,7 +342,7 @@ export function createAlphabetView() {
     header.className = 'alpha-studio-head';
     header.innerHTML = `
       <div class="alpha-head-title-wrap">
-        <h1 class="alpha-head-title">Yangi Özbek Alifbosi <span class="alpha-count-tag">28 harf + ʼ</span></h1>
+        <h1 class="alpha-head-title">Özbek Alifbosi <span class="alpha-count-tag">28 harf + ʼ</span></h1>
         <p class="alpha-head-sub">1. A a — 28. Z z · ʼ (tutuq belgisi) · Ç, Ğ, Ö, Ş örinlari</p>
       </div>
       <div class="alpha-idea-switcher" role="tablist" aria-label="Alifbo dizayn ğoyalari">
@@ -410,7 +393,7 @@ export function createAlphabetView() {
     const samples = words.slice(0, 6).map((w: { word: string }) => w.word).join(' · ');
     const baseItem = {
       id: 900 + entry.num,
-      category: 'Yangi Alifbo',
+      category: 'Alifbo',
       year: 'Harf asasi',
       accent: accentForEntry(entry),
       art: entry.art,
@@ -486,7 +469,7 @@ export function createAlphabetView() {
   function renderMatrixIdea(shell: HTMLElement, entry: AlphabetEntry, accent: string) {
     const filters: Array<{ id: FilterId; label: string }> = [
       { id: 'all', label: 'Hammasi (29)' },
-      { id: 'yangi', label: 'Yangi harflar (4)' },
+      { id: 'yangi', label: 'Ç Ğ Ö Ş (4)' },
       { id: 'unli', label: 'Unlilar (5)' },
       { id: 'undosh', label: 'Undoşlar (19)' },
       { id: 'belgi', label: 'Tutuq belgisi (1)' }
@@ -554,8 +537,7 @@ export function createAlphabetView() {
       <div class="alpha-stage-meta">
         <span>${String(entry.num).padStart(2, '0')} / 29</span>
         <span>·</span>
-        <span>${entry.type === 'yangi' ? 'Yangi harf' : entry.type === 'belgi' ? 'Tutuq belgisi' : entry.type === 'unli' ? 'Unli' : 'Undoş'}</span>
-        ${entry.old ? `<span>· Avvalgi: <strong>${entry.old}</strong></span>` : ''}
+        <span>${entry.type === 'belgi' ? 'Tutuq belgisi' : entry.type === 'unli' ? 'Unli' : 'Undoş'}</span>
       </div>
       <div class="alpha-stage-pair" style="--entry-accent:${accent}">${displayPair}</div>
       <div class="alpha-stage-words">
@@ -696,7 +678,6 @@ export function createAlphabetView() {
     info.innerHTML = `
       <div class="alpha-spot-pos">Tartib raqami: <strong>${String(entry.num).padStart(2, '0')} / 29</strong></div>
       <div class="alpha-spot-diff">
-        ${entry.old ? `<span class="alpha-diff-old">${entry.old}</span><span class="alpha-diff-arrow">→</span>` : ''}
         <span class="alpha-diff-new">${entry.type === 'belgi' ? 'ʼ' : `${entry.upper} ${entry.lower}`}</span>
       </div>
       <p class="alpha-spot-hint">${entry.hint}</p>
@@ -718,56 +699,13 @@ export function createAlphabetView() {
     spotlight.append(prevBtn, center, nextBtn);
     shell.appendChild(spotlight);
 
-    // Live Eski -> Yangi Converter
-    const conv = document.createElement('div');
-    conv.className = 'alpha-converter-card';
-    conv.innerHTML = `
-      <div class="alpha-conv-head">
-        <strong>Eski yozuvdan yangisiga jonli ögirgiç</strong>
-        <div class="alpha-conv-presets">
-          <button type="button" class="alpha-preset-btn" data-txt="Choynak, shahar, o'rdak, g'oz, ma'no">Namuna 1</button>
-          <button type="button" class="alpha-preset-btn" data-txt="Quyosh chiqdi, bog'da a'lo dars">Namuna 2</button>
-        </div>
-      </div>
-      <div class="alpha-conv-grid">
-        <label class="alpha-conv-col">
-          <span>Avvalgi yozuv (ch, sh, o', g', ')</span>
-          <input type="text" class="alpha-conv-input" maxlength="80" />
-        </label>
-        <div class="alpha-conv-col">
-          <span>Yangi alifbo (ç, ş, ö, ğ, ʼ)</span>
-          <div class="alpha-conv-output"></div>
-        </div>
-      </div>
-    `;
-
-    const inputEl = conv.querySelector('.alpha-conv-input') as HTMLInputElement;
-    const outputEl = conv.querySelector('.alpha-conv-output') as HTMLElement;
-    inputEl.value = converterText;
-    outputEl.textContent = convertOldToReformed(converterText);
-
-    inputEl.addEventListener('input', () => {
-      converterText = inputEl.value;
-      outputEl.textContent = convertOldToReformed(converterText) || '—';
-    });
-
-    conv.querySelectorAll('.alpha-preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const val = (btn as HTMLElement).dataset.txt || '';
-        converterText = val;
-        inputEl.value = val;
-        outputEl.textContent = convertOldToReformed(val);
-      });
-    });
-    shell.appendChild(conv);
-
     // Horizontal tactile dock strip (1..29)
     const stripWrap = document.createElement('div');
     stripWrap.className = 'alpha-strip-dock';
     LETTERS.forEach((l, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `alpha-strip-item ${i === selectedIdx ? 'is-active' : ''} ${l.old ? 'is-special' : ''}`;
+      btn.className = `alpha-strip-item ${i === selectedIdx ? 'is-active' : ''}`;
       btn.innerHTML = `<small>${String(l.num).padStart(2, '0')}</small><strong>${l.upper}</strong>`;
       btn.addEventListener('click', () => {
         selectedIdx = i;
@@ -849,7 +787,7 @@ export function createAlphabetView() {
     LETTERS.forEach((l, i) => {
       const row = document.createElement('button');
       row.type = 'button';
-      row.className = `alpha-ref-row ${expandedCardIdx === i ? 'is-active' : ''} ${l.old ? 'is-special' : ''}`;
+      row.className = `alpha-ref-row ${expandedCardIdx === i ? 'is-active' : ''}`;
       row.innerHTML = `
         <span class="alpha-ref-num">${l.num}.</span>
         <strong class="alpha-ref-glyph">${l.type === 'belgi' ? 'ʼ' : `${l.upper} ${l.lower}`}</strong>

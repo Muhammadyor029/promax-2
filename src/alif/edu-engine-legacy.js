@@ -116,7 +116,7 @@ export const UZ_ALPHABET = normalizeUzDeep([
   { num: 4, upper: 'E', lower: 'e', example: 'Eşik', words: ['Eşik', 'Erkak', 'Elak'], art: 'kitob', hint: '4-harf · Unli tovuş', type: 'unli' },
   { num: 5, upper: 'F', lower: 'f', example: 'Fil', words: ['Fil', 'Fasl', 'Fonar'], art: 'sir', hint: '5-harf · Undoş tovuş', type: 'undosh' },
   { num: 6, upper: 'G', lower: 'g', example: 'Gul', words: ['Gul', 'Gilam', 'Gilos'], art: 'gul', hint: '6-harf · Undoş tovuş', type: 'undosh' },
-  { num: 7, upper: 'Ğ', lower: 'ğ', example: 'Ğoz', words: ['Ğoz', 'Toğ', 'Boğ'], art: 'tog', hint: '7-harf · Yangi harf Ğ ğ', type: 'yangi', old: 'G‘ g‘' },
+  { num: 7, upper: 'Ğ', lower: 'ğ', example: 'Ğoz', words: ['Ğoz', 'Toğ', 'Boğ'], art: 'tog', hint: '7-harf · Ğ ğ', type: 'yangi' },
   { num: 8, upper: 'H', lower: 'h', example: 'Havo', words: ['Havo', 'Hovli', 'Hikoya'], art: 'sar', hint: '8-harf · Undoş tovuş', type: 'undosh' },
   { num: 9, upper: 'I', lower: 'i', example: 'Ilm', words: ['Ilm', 'Ikki', 'Issiq'], art: 'kitob', hint: '9-harf · Unli tovuş', type: 'unli' },
   { num: 10, upper: 'J', lower: 'j', example: 'Jöja', words: ['Jöja', 'Jayron', 'Jilğa'], art: 'ordak', hint: '10-harf · Undoş tovuş', type: 'undosh' },
@@ -125,20 +125,20 @@ export const UZ_ALPHABET = normalizeUzDeep([
   { num: 13, upper: 'M', lower: 'm', example: 'Maktab', words: ['Maktab', 'Meva', 'Muşuk'], art: 'kitob', hint: '13-harf · Undoş tovuş', type: 'undosh' },
   { num: 14, upper: 'N', lower: 'n', example: 'Non', words: ['Non', 'Nur', 'Nok'], art: 'quyos', hint: '14-harf · Undoş tovuş', type: 'undosh' },
   { num: 15, upper: 'O', lower: 'o', example: 'Olma', words: ['Olma', 'Osmon', 'Ota'], art: 'olma', hint: '15-harf · Unli tovuş', type: 'unli' },
-  { num: 16, upper: 'Ö', lower: 'ö', example: 'Ördak', words: ['Ördak', 'Öqiş', 'Qözi'], art: 'ordak', hint: '16-harf · Yangi harf Ö ö', type: 'yangi', old: 'O‘ o‘' },
+  { num: 16, upper: 'Ö', lower: 'ö', example: 'Ördak', words: ['Ördak', 'Öqiş', 'Qözi'], art: 'ordak', hint: '16-harf · Ö ö', type: 'yangi' },
   { num: 17, upper: 'P', lower: 'p', example: 'Poyezd', words: ['Poyezd', 'Paxta', 'Piyola'], art: 'poyezd', hint: '17-harf · Undoş tovuş', type: 'undosh' },
   { num: 18, upper: 'Q', lower: 'q', example: 'Qurbaqa', words: ['Qurbaqa', 'Qalam', 'Qor'], art: 'qurbaqa', hint: '18-harf · Undoş tovuş', type: 'undosh' },
   { num: 19, upper: 'R', lower: 'r', example: 'Raketa', words: ['Raketa', 'Rasm', 'Rang'], art: 'raketa', hint: '19-harf · Undoş tovuş', type: 'undosh' },
   { num: 20, upper: 'S', lower: 's', example: 'Soat', words: ['Soat', 'Suv', 'Savat'], art: 'quyos', hint: '20-harf · Undoş tovuş', type: 'undosh' },
-  { num: 21, upper: 'Ş', lower: 'ş', example: 'Şar', words: ['Şar', 'Şer', 'Quyoş'], art: 'sir', hint: '21-harf · Yangi harf Ş ş', type: 'yangi', old: 'Sh sh' },
-  { num: 22, upper: 'Ç', lower: 'ç', example: 'Çoynak', words: ['Çoynak', 'Çana', 'Çiroq'], art: 'coy', hint: '22-harf · Yangi harf Ç ç', type: 'yangi', old: 'Ch ch' },
+  { num: 21, upper: 'Ş', lower: 'ş', example: 'Şar', words: ['Şar', 'Şer', 'Quyoş'], art: 'sir', hint: '21-harf · Ş ş', type: 'yangi' },
+  { num: 22, upper: 'Ç', lower: 'ç', example: 'Çoynak', words: ['Çoynak', 'Çana', 'Çiroq'], art: 'coy', hint: '22-harf · Ç ç', type: 'yangi' },
   { num: 23, upper: 'T', lower: 't', example: 'Tarozi', words: ['Tarozi', 'Toğ', 'Tuz'], art: 'tarozi', hint: '23-harf · Undoş tovuş', type: 'undosh' },
   { num: 24, upper: 'U', lower: 'u', example: 'Uçqur', words: ['Uçqur', 'Uzum', 'Uy'], art: 'raketa', hint: '24-harf · Unli tovuş', type: 'unli' },
   { num: 25, upper: 'V', lower: 'v', example: 'Vatan', words: ['Vatan', 'Vodiy', 'Varaqa'], art: 'tog', hint: '25-harf · Undoş tovuş', type: 'undosh' },
   { num: 26, upper: 'X', lower: 'x', example: 'Xat', words: ['Xat', 'Xona', 'Xarita'], art: 'kitob', hint: '26-harf · Undoş tovuş', type: 'undosh' },
   { num: 27, upper: 'Y', lower: 'y', example: 'Yulduz', words: ['Yulduz', 'Yomğir', 'Yöl'], art: 'yulduz', hint: '27-harf · Undoş tovuş', type: 'undosh' },
   { num: 28, upper: 'Z', lower: 'z', example: 'Zebra', words: ['Zebra', 'Zina', 'Zafar'], art: 'sir', hint: '28-harf · Undoş tovuş', type: 'undosh' },
-  { num: 29, upper: 'ʼ', lower: 'ʼ', example: 'Maʼno', words: ['Maʼno', 'Aʼlo', 'Sanʼat'], art: 'kitob', hint: 'Tutuq belgisi · 28 harfdan keyin', type: 'belgi', old: 'Tutuq belgisi' }
+  { num: 29, upper: 'ʼ', lower: 'ʼ', example: 'Maʼno', words: ['Maʼno', 'Aʼlo', 'Sanʼat'], art: 'kitob', hint: 'Tutuq belgisi · 28 harfdan keyin', type: 'belgi' }
 ]);
 
 const EXTRA_LEARNING_WORDS = normalizeUzDeep([
@@ -278,11 +278,11 @@ function buildLetterDuelQuestions(letter, words, count) {
 }
 
 export const EDU_ITEMS = normalizeUzDeep([
-  { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · yangi Ş harfi', title: 'Şer va Şar', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş', old: 'sh' } },
-  { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Barça 28 harfni va ʼ tutuq belgisini suyuq şişa taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
-  { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · yangi Ö harfi', title: 'Ördak va Öt', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
-  { id: 4, glyph: 'Ğ ğ', subGlyph: 'Fonar · yangi Ğ harfi', title: 'Ğoz va Toğ', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Tungi vodiyda fonarni yurgizib Ğ harfli rasmlarni yoritib toping!', accent: '#ec4899', art: 'tog', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ğ' } },
-  { id: 5, glyph: '28+1', subGlyph: 'Alifbo · A – ʼ', title: 'Yangi Alifbo', category: 'Alifbo', year: 'Tayyorlov', desc: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi bilan tez topiş PvP maşqi!', accent: '#8b5cf6', art: 'kitob', bg: 'prism', gameType: 'alphabet-board', config: {} },
+  { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · Ş harfi', title: 'Şer va Şar', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş' } },
+  { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Barça 28 harfni va ʼ tutuq belgisini suyuq şişa taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
+  { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · Ö harfi', title: 'Ördak va Öt', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
+  { id: 4, glyph: 'Ğ ğ', subGlyph: 'Fonar · Ğ harfi', title: 'Ğoz va Toğ', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tungi vodiyda fonarni yurgizib Ğ harfli rasmlarni yoritib toping!', accent: '#ec4899', art: 'tog', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ğ' } },
+  { id: 5, glyph: '28+1', subGlyph: 'Alifbo · A – ʼ', title: 'Alifbo', category: 'Alifbo', year: 'Tayyorlov', desc: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi bilan tez topiş PvP maşqi!', accent: '#8b5cf6', art: 'kitob', bg: 'prism', gameType: 'alphabet-board', config: {} },
   { id: 6, glyph: 'A E Ö', subGlyph: 'Musiqiy tovuş', title: 'Unli Ksilofon', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Rasm va sözdagi tuşib qolgan unli harfni şişa klavişda bosing!', accent: '#06b6d4', art: 'sar', bg: 'aurora', gameType: 'xylophone-notes', config: { mode: 'vowels' } },
   { id: 7, glyph: '_AR', subGlyph: 'Şar yoriş · Ş Ç Ö Ğ', title: 'Harf Ovçisi', category: 'Alifbo', year: 'Tayyorlov', desc: 'Kosmik osmonga kötarilayotgan Ş, Ç, Ö, Ğ şarlaridan töğrisini yoring.', accent: '#22c55e', art: 'sar', bg: 'space', gameType: 'balloon-pop', config: { mode: 'reformed' } },
   { id: 8, glyph: 'ŞA+R', subGlyph: 'Qisqa sözlar', title: 'Rasmli Sözlar', category: 'Öqiş', year: 'İlk qadam', desc: 'Rasmga qarab harflarni ketma-ket tering va ilk qisqa sözlarni yiğing.', accent: '#eab308', art: 'quyos', bg: 'prism', gameType: 'word-builder', config: { level: 1 } },
@@ -299,7 +299,7 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 19, glyph: '9 − 4', subGlyph: 'Şar yorib ayir', title: 'Yorib Ayiriş', category: 'Ayiriş', year: 'İlk qadam', desc: 'Avval şarçalarni yoring, söng neçtasi qolganini sanab javobni toping!', accent: '#22c55e', art: 'sar', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 10 } },
   { id: 20, glyph: '15 − 7', subGlyph: '20 içida ayir', title: 'Katta Ayiriş', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Pufakçalarni birma-bir yorib 20 içida ayirişni öz közlaringiz bilan köring!', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 20 } },
   { id: 21, glyph: '+ / −', subGlyph: 'Kosmik sinov', title: 'Hisob Raketasi', category: 'Matematika', year: 'Boşlanğiç', desc: 'Qöşiş va ayiriş misollarini tezkor lazer zarbalari bilan yeçing!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'mixed' } },
-  { id: 22, glyph: 'Ç Ğ Ö Ş', subGlyph: 'Rangli konveyer', title: 'Tört Yangi Harf', category: 'Yangi Alifbo', year: 'Tayyorlov', desc: 'Eski yozuvdagi sözlarni yangi tugma bilan yangi alifboga aylantiring!', accent: '#f97316', art: 'kitob', bg: 'prism', gameType: 'magic-zap', config: {} },
+  { id: 22, glyph: '3 × 4', subGlyph: 'Arqon tortiş · karra', title: 'Arqon Tortiş', category: 'Matematika', year: 'Tayyorlov', desc: 'Karra misollarini tez yeçib arqonni öz tarafingizga torting!', accent: '#22c55e', art: 'yulduz', bg: 'valley', gameType: 'tug-of-war', config: {} },
   { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini Top', category: 'Mantiq', year: 'İlk qadam', desc: 'Suyuq şişa kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
   { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Katta Bellaşuv', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
   { id: 25, glyph: '▲ ● ★', subGlyph: 'Geometriya', title: 'Şakllar Dunyosi', category: 'Mantiq', year: 'İlk qadam', desc: 'Doira, kvadrat, uçburçak, yulduz va yurak şakllarini soyasidan tanib oling!', accent: '#f97316', art: 'yulduz', bg: 'prism', gameType: 'shadow-match', config: {} },
@@ -309,10 +309,10 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 29, glyph: 'Unli/Und', subGlyph: '28 ta harf', title: 'Tovuş Ajratiş', category: 'Alifbo', year: 'Tayyorlov', desc: 'Harflarni Unli (A E I O U Ö) va Undoş savatlariga ajrating!', accent: '#eab308', art: 'kitob', bg: 'prism', gameType: 'vowel-sort', config: {} },
   { id: 30, glyph: '↔ Zid', subGlyph: 'Maʼno juftlari', title: 'Zid Sözlar', category: 'Öqiş', year: 'Tayyorlov', desc: 'Katta↔Kiçik, Issiq↔Sovuq kabi qarama-qarşi maʼnoli sözlarni toping!', accent: '#06b6d4', art: 'tarozi', bg: 'aurora', gameType: 'opposite-words', config: {} },
   { id: 31, glyph: '🕒 Soat', subGlyph: 'Vaqt örganiş', title: 'Soat Vaqti', category: 'Mantiq', year: 'Tayyorlov', desc: 'Şişa soat strelkalariga qarab aniq soat va yarim soatni toping!', accent: '#f97316', art: 'quyos', bg: 'prism', gameType: 'clock-time', config: {} },
-  { id: 32, glyph: 'Ç ç', subGlyph: 'Rasm ovi · yangi Ç harfi', title: 'Çoynak va Çana', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Tarkibida yangi Ç ç harfi qatnaşgan rasmli kartalarni ovlang!', accent: '#22c55e', art: 'coy', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ç', old: 'ch' } },
-  { id: 33, glyph: 'Ö ö', subGlyph: 'Tungi fonar · yangi Ö harfi', title: 'Örmon Fonari', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Tungi ördak va qözi vodiysida Ö ö harfli rasmlarni fonar bilan toping!', accent: '#eab308', art: 'qozi', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ö' } },
+  { id: 32, glyph: 'Ç ç', subGlyph: 'Rasm ovi · Ç harfi', title: 'Çoynak va Çana', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tarkibida Ç ç harfi qatnaşgan rasmli kartalarni ovlang!', accent: '#22c55e', art: 'coy', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ç' } },
+  { id: 33, glyph: 'Ö ö', subGlyph: 'Tungi fonar · Ö harfi', title: 'Örmon Fonari', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tungi ördak va qözi vodiysida Ö ö harfli rasmlarni fonar bilan toping!', accent: '#eab308', art: 'qozi', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ö' } },
   { id: 34, glyph: '5 · 10 · 15', subGlyph: 'Tez sakraş', title: 'Beşlik Sakraş', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Qurbaqani 5 qadamlik nilufar yaproqlaridan marra tomon sakrating!', accent: '#22c55e', art: 'qurbaqa', bg: 'valley', gameType: 'frog-hops', config: { step: 5 } },
-  { id: 35, glyph: 'Maʼno', subGlyph: 'Tutuq belgisi · ʼ', title: 'Tutuq ʼ Ustasi', category: 'Yangi Alifbo', year: 'Tayyorlov', desc: 'Maʼno, Aʼlo, Sanʼat kabi sözlardagi tutuq belgisi va maxsus harf şarlarini yoring!', accent: '#8b5cf6', art: 'kitob', bg: 'space', gameType: 'balloon-pop', config: { mode: 'tutuq' } },
+  { id: 35, glyph: 'Maʼno', subGlyph: 'Tutuq belgisi · ʼ', title: 'Tutuq ʼ Ustasi', category: 'Alifbo', year: 'Tayyorlov', desc: 'Maʼno, Aʼlo, Sanʼat kabi sözlardagi tutuq belgisi va harf şarlarini yoring!', accent: '#8b5cf6', art: 'kitob', bg: 'space', gameType: 'balloon-pop', config: { mode: 'tutuq' } },
   { id: 36, glyph: 'QALAM', subGlyph: 'Maktab anjomi', title: 'Maktab Sumkasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Qalam, Kitob, Sumka, Maktab kabi asosiy maktab sözlarini harflardan yiğing!', accent: '#ec4899', art: 'kitob', bg: 'prism', gameType: 'word-builder', config: { level: 3 } },
   { id: 37, glyph: '4 + 3', subGlyph: '10 içida tez', title: 'Tez Hisob 10', category: 'Matematika', year: 'İlk qadam', desc: 'Maktabga tayyorlov uçun 10 içidagi eng oson qöşiş va ayiriş meteorlari!', accent: '#f97316', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'easy10' } },
   { id: 38, glyph: 'A ↔ Ş', subGlyph: '28 harf xotira', title: 'Alifbo Xotira', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Harf va unga mos rasm-söz juftliklarini xotirada saqlab toping!', accent: '#eab308', art: 'sir', bg: 'aurora', gameType: 'memory-art', config: { mode: 'alpha' } },
@@ -768,20 +768,20 @@ function updateAndDrawParticles(ctx, list) {
 }
 
 const PVP_LANG_QUESTIONS = [
-  { q: 'Avvalgi «Ç ç» yangi alifboda neçançi va qaysi harf?', opts: ['22 · Ç ç', '21 · Ş ş', '7 · Ğ ğ', '16 · Ö ö'], a: '22 · Ç ç' },
-  { q: 'Avvalgi «Ş ş» qaysi harfga özgargan?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
-  { q: 'Avvalgi «Ğ ğ» qaysi harf bilan yoziladi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'H h (8)'], a: 'Ğ ğ (7)' },
-  { q: 'Avvalgi «Ö ö» yangi alifboda qanday yoziladi?', opts: ['Ö ö (16)', 'O o (15)', 'U u (24)', 'I i (9)'], a: 'Ö ö (16)' },
+  { q: '22-örinda qaysi harf turadi?', opts: ['22 · Ç ç', '21 · Ş ş', '7 · Ğ ğ', '16 · Ö ö'], a: '22 · Ç ç' },
+  { q: '21-örinda qaysi harf turadi?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
+  { q: '7-örinda qaysi harf turadi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'H h (8)'], a: 'Ğ ğ (7)' },
+  { q: '16-örinda qaysi harf turadi?', opts: ['Ö ö (16)', 'O o (15)', 'U u (24)', 'I i (9)'], a: 'Ö ö (16)' },
   { q: '28 harfdan keyin qaysi belgi turadi?', opts: ['ʼ (tutuq)', 'Ng ng', 'Ş ş', 'Ç ç'], a: 'ʼ (tutuq)' },
       { q: '«Quyoş» sözi qanday yoziladi?', opts: ['Quyoş', 'Quyos', 'Quyoç', 'Qöyoş'], a: 'Quyoş' },
-  { q: '«Ördak» sözining töğri yangi yozuvi:', opts: ['Ördak', 'Ordak', 'Urdak', 'Ğördak'], a: 'Ördak' },
+  { q: '«Ördak» sözining töğri yozuvi:', opts: ['Ördak', 'Ordak', 'Urdak', 'Ğördak'], a: 'Ördak' },
       { q: '«Çoynak» sözi qaysi harf bilan boşlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
       { q: '«Maʼno» sözida tutuq belgisi qanday qöyiladi?', opts: ['Maʼno', 'Mano', 'Mağno', 'Maçno'], a: 'Maʼno' },
   { q: '«Ğoz» sözining boş harfi qaysi?', opts: ['Ğ', 'G', 'Q', 'Ö'], a: 'Ğ' },
   { q: '«Boğ» sözi oxirida qaysi harf yoziladi?', opts: ['ğ', 'g', 'q', 'ç'], a: 'ğ' },
-  { q: '«Shamol» sözining yangi şakli:', opts: ['Şamol', 'Çamol', 'Samol', 'Ğamol'], a: 'Şamol' },
+  { q: '«Şamol» sözining töğri şakli:', opts: ['Şamol', 'Çamol', 'Samol', 'Ğamol'], a: 'Şamol' },
   { q: 'Alifboda 1-örindagi unli harf:', opts: ['A a', 'O o', 'E e', 'I i'], a: 'A a' },
-      { q: '«Aʼlo» sözidagi belgi qanday ataladi?', opts: ['ʼ · tutuq belgisi', 'Z · oxirgi harf', 'Ö · yangi harf', 'Ç · yangi harf'], a: 'ʼ · tutuq belgisi' },
+      { q: '«Aʼlo» sözidagi belgi qanday ataladi?', opts: ['ʼ · tutuq belgisi', 'Z · oxirgi harf', 'Ö ö', 'Ç ç'], a: 'ʼ · tutuq belgisi' },
   { q: 'Qaysi harf UNLI tovuş hisoblanadi?', opts: ['Ö ö', 'Ş ş', 'Ç ç', 'Ğ ğ'], a: 'Ö ö' },
   { q: '«Ol-ma» sözida neçta böğin bor?', opts: ['2 ta', '1 ta', '3 ta', '4 ta'], a: '2 ta' },
   { q: '«Ka-pa-lak» sözi neçta böğindan iborat?', opts: ['3 ta', '2 ta', '1 ta', '4 ta'], a: '3 ta' },
@@ -822,7 +822,7 @@ export function openPvpDuel(track = 'lang') {
     glyph: '⚔️ PvP',
     subGlyph: '2 Öyinçi Duel',
     title: track === 'math' ? 'Tez Hisob Dueli (PvP)' : 'Tez Alifbo Dueli (PvP)',
-    category: track === 'math' ? 'Matematika PvP' : 'Yangi Alifbo PvP',
+    category: track === 'math' ? 'Matematika PvP' : 'Alifbo PvP',
     year: '1 vs 2',
     accent: '#22c55e',
     gameType: 'pvp-duel',
@@ -2172,7 +2172,7 @@ export function openEduGame(item, onClose) {
             <div class="edu-alpha-big">${displayGlyph}</div>
             <div class="edu-alpha-info">
               <div class="edu-alpha-word">${String(selected.num).padStart(2, '0')}. ${selected.example}</div>
-              <div class="edu-alpha-note">${selected.hint}${selected.old ? ` <span class="edu-badge">${selected.type === 'belgi' ? 'Belgi' : 'Yangi harf'}</span>` : ''}</div>
+              <div class="edu-alpha-note">${selected.hint}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="pill-btn" id="edu-trace-this">Yozib kör →</button>
@@ -3131,109 +3131,127 @@ export function openEduGame(item, onClose) {
   }
 
   // ── 16. MAGIC CONVEYOR TRANSFORMER (sh→ş, ch→ç, o'→ö, g'→ğ, '→ʼ) ──────────
-  function gameMagicZap() {
+  // ── 17. TUG OF WAR MULTIPLICATION (Karra) ────────────────────────────────
+  function gameTugOfWar() {
     clearActiveGame();
-    const allPairs = [
-      { old: 'şahar', neo: 'Ş', full: 'Şahar' },
-      { old: 'choy', neo: 'Ç', full: 'çoy' },
-      { old: "o'rdak", neo: 'Ö', full: 'ördak' },
-      { old: "g'oz", neo: 'Ğ', full: 'ğoz' },
-      { old: 'quyosh', neo: 'Ş', full: 'quyoş' },
-      { old: "to'rt", neo: 'Ö', full: 'tört' },
-      { old: 'chiroq', neo: 'Ç', full: 'çiroq' },
-      { old: 'shamol', neo: 'Ş', full: 'şamol' },
-      { old: "qo'zi", neo: 'Ö', full: 'qözi' },
-      { old: "bog'", neo: 'Ğ', full: 'boğ' },
-      { old: "ma'no", neo: 'ʼ', full: 'maʼno' },
-      { old: "a'lo", neo: 'ʼ', full: 'aʼlo' }
-    ];
-    const pairs = pickFreshBatch('magic-zap', allPairs, 6, (x) => x.old);
-    let idx = 0;
+    const totalRounds = 6;
+    let round = 0;
+    let pull = 0.5;
+    let locked = false;
 
-    function nextCap() {
+    function nextPull() {
       clearActiveGame();
-      if (idx >= pairs.length) {
-        showVictory('Sehrgar ustoz!', 'Eski yozuvni yangi Ş, Ç, Ö, Ğ va ʼ belgilariga bexato ötkazdingiz!');
+      locked = false;
+      if (round >= totalRounds || pull >= 0.82) {
+        const won = pull >= 0.5;
+        showVictory(won ? 'Arqon ustasi!' : 'Yana bir marta!', won
+          ? 'Karra misollarini tez yeçib arqonni öz tarafingizga tortdingiz!'
+          : 'Har bir töğri javob arqonni sizga yaqinlaştiridi. Yana urinib köring!');
         return;
       }
-      const cur = pairs[idx];
-      idx++;
+      round++;
+      const a = randInt(2, 10);
+      const b = randInt(2, 10);
+      const ans = a * b;
+      const opts = makeChoices(ans, [ans - a, ans + a, ans - b, ans + b, ans - 1, ans + 1].filter((x) => x > 0 && x !== ans)).map(String);
 
       modalBody.innerHTML = `
         <div class="edu-hud">
-          <span>Konveyer ${idx} / ${pairs.length}</span>
-          <span class="edu-hud-pill">Yangi belgini tanlang!</span>
+          <span>Arqon ${round} / ${totalRounds}</span>
+          <span class="edu-hud-pill" id="tug-hud">Siz: ${Math.round(pull * 100)}%</span>
         </div>
-        <div class="edu-banner">
-          Eski yozuvdagi <strong>"${cur.old}"</strong> sözini yangi harf tugmasi bilan özgartiring:
+        <div class="edu-banner" id="tug-banner">
+          <strong>${a} × ${b} = ?</strong> — töğri javob arqonni sizga tortadi!
         </div>
       `;
 
-      const { canvas, ctx, w, h } = mountCanvasStage(190);
-      const btnRow = document.createElement('div');
-      btnRow.className = 'edu-options';
-      btnRow.innerHTML = ['Ş', 'Ç', 'Ö', 'Ğ', 'ʼ'].map((l) => `<button type="button" class="edu-opt" data-l="${l}">${l}</button>`).join('');
-      modalBody.appendChild(btnRow);
+      const { canvas, ctx, w, h } = mountCanvasStage(210);
+      const ansRow = document.createElement('div');
+      ansRow.className = 'edu-options';
+      ansRow.innerHTML = opts.map((o) => `<button type="button" class="edu-opt" data-v="${o}">${o}</button>`).join('');
+      modalBody.appendChild(ansRow);
 
       const particles = [];
-      let boxX = Math.max(96, w * 0.28);
-      let zapped = false;
       let raf = 0;
-      let prevNow = 0;
-
       const tick = (now) => {
-        const dtScale = prevNow ? Math.min(2.5, Math.max(0.25, (now - prevNow) / 16.6667)) : 1;
-        prevNow = now;
+        const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
-        drawCoverBg(ctx, w, h, 'prism', 0.36);
-
-        ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        ctx.fillRect(20, h - 42, w - 40, 14);
-
-        if (!zapped) boxX = Math.min(w - 96, boxX + 0.20 * dtScale);
-
-        ctx.fillStyle = zapped ? 'rgba(94,234,212,0.24)' : 'rgba(255,255,255,0.16)';
-        ctx.strokeStyle = zapped ? '#5eead4' : 'rgba(255,255,255,0.35)';
+        drawCoverBg(ctx, w, h, 'valley', 0.28);
+        const groundY = h * 0.68;
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
         ctx.lineWidth = 2;
-        roundRect(ctx, boxX - 90, 42, 180, 74, 16);
-        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(18, groundY + 38);
+        ctx.lineTo(w - 18, groundY + 38);
         ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '400 32px "Nunito", serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(zapped ? cur.full : cur.old, boxX, 79);
+        const leftX = Math.max(44, w * 0.18);
+        const rightX = w - Math.max(44, w * 0.18);
+        ctx.save();
+        ctx.translate(leftX, groundY);
+        drawIllustration(ctx, 'sir', 0, 0, Math.min(86, w * 0.18), t, '#ffd166');
+        ctx.restore();
+        ctx.save();
+        ctx.translate(rightX, groundY);
+        drawIllustration(ctx, 'ordak', 0, 0, Math.min(78, w * 0.16), t + 1.4, '#68b5ff');
+        ctx.restore();
 
+        const markerX = w * 0.5 - (pull - 0.5) * w * 0.62;
+        const ropeY = groundY - 2;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(leftX + 24, ropeY);
+        ctx.lineTo(rightX - 24, ropeY);
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(markerX, ropeY, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.font = '800 18px "Nunito", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Siz', leftX, groundY + 58);
+        ctx.fillText('Raqib', rightX, groundY + 58);
         updateAndDrawParticles(ctx, particles);
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
+      activeCleanup = () => cancelAnimationFrame(raf);
 
-      btnRow.querySelectorAll('.edu-opt').forEach((btn) => {
+      ansRow.querySelectorAll('.edu-opt').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (zapped) return;
-          if (btn.dataset.l === cur.neo) {
-            zapped = true;
+          if (locked) return;
+          if (Number(btn.dataset.v) === ans) {
+            locked = true;
             btn.classList.add('is-correct');
             addStar(1);
             playSound('good');
-            spawnParticles(particles, boxX, 78, '#5eead4', 24);
-            gameTimeout(nextCap, 1350);
+            pull = Math.min(0.95, pull + 0.075);
+            spawnParticles(particles, w * 0.5, h * 0.42, '#5eead4', 20);
+            const hud = modalBody.querySelector('#tug-hud');
+            if (hud) hud.textContent = `Siz: ${Math.round(pull * 100)}%`;
+            gameTimeout(nextPull, 1050);
           } else {
             btn.classList.add('is-wrong');
             playSound('bad');
-            gameTimeout(() => btn.classList.remove('is-wrong'), 950);
+            pull = Math.max(0.05, pull - 0.045);
+            const hud = modalBody.querySelector('#tug-hud');
+            if (hud) hud.textContent = `Siz: ${Math.round(pull * 100)}%`;
+            gameTimeout(() => btn.classList.remove('is-wrong'), 850);
           }
         });
       });
-
-      activeCleanup = () => cancelAnimationFrame(raf);
     }
-    nextCap();
+    nextPull();
   }
 
-  // ── 17. ILLUSTRATED MEMORY MATCH CARDS (Art & Alphabet Modes) ────────────
+  // ── 18. ILLUSTRATED MEMORY MATCH CARDS (Art & Alphabet Modes) ────────────
   function gameMemoryArt(cfg = {}) {
     clearActiveGame();
     const artPairs = [
@@ -4163,7 +4181,7 @@ export function openEduGame(item, onClose) {
     else if (pick === 2) gameTrainBuilder();
     else if (pick === 3) gameXylophoneNotes();
     else if (pick === 4) gameRocketShooter({ mode: 'mixed' });
-    else if (pick === 5) gameMagicZap();
+    else if (pick === 5) gameTugOfWar();
     else if (pick === 6) gameShadowMatch();
     else if (pick === 7) gamePatternNext();
     else if (pick === 8) gameSyllableClap();
@@ -4323,7 +4341,7 @@ Bahodir</textarea>
       case 'balance-scale': gameBalanceScale(cur.config); break;
       case 'bubble-math': gameBubbleMath(cur.config); break;
       case 'rocket-shooter': gameRocketShooter(cur.config); break;
-      case 'magic-zap': gameMagicZap(); break;
+      case 'tug-of-war': gameTugOfWar(); break;
       case 'memory-art': gameMemoryArt(cur.config); break;
       case 'shadow-match': gameShadowMatch(); break;
       case 'pattern-next': gamePatternNext(); break;
