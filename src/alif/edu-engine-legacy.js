@@ -299,7 +299,7 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 19, glyph: '9 − 4', subGlyph: 'Şar yorib ayir', title: 'Yorib Ayiriş', category: 'Ayiriş', year: 'İlk qadam', desc: 'Avval şarçalarni yoring, söng neçtasi qolganini sanab javobni toping!', accent: '#22c55e', art: 'sar', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 10 } },
   { id: 20, glyph: '15 − 7', subGlyph: '20 içida ayir', title: 'Katta Ayiriş', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Pufakçalarni birma-bir yorib 20 içida ayirişni öz közlaringiz bilan köring!', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 20 } },
   { id: 21, glyph: '+ / −', subGlyph: 'Kosmik sinov', title: 'Hisob Raketasi', category: 'Matematika', year: 'Boşlanğiç', desc: 'Qöşiş va ayiriş misollarini tezkor lazer zarbalari bilan yeçing!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'mixed' } },
-  { id: 22, glyph: '3 × 4', subGlyph: 'Arqon tortiş · karra', title: 'Arqon Tortiş', category: 'Matematika', year: 'Tayyorlov', desc: 'Karra misollarini tez yeçib arqonni öz tarafingizga torting!', accent: '#22c55e', art: 'yulduz', bg: 'valley', gameType: 'tug-of-war', config: {} },
+  { id: 22, glyph: '3 × 4', subGlyph: 'Arqon tortiş · karra', title: 'Arqon Tortiş', category: 'Matematika', year: 'Tayyorlov', desc: 'Karra misollarini tez yeçib arqonni öz tarafingizga torting!', accent: '#22c55e', art: 'yulduz', bg: 'aurora', gameType: 'tug-of-war', config: {} },
   { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini Top', category: 'Mantiq', year: 'İlk qadam', desc: 'Suyuq şişa kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
   { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Katta Bellaşuv', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
   { id: 25, glyph: '▲ ● ★', subGlyph: 'Geometriya', title: 'Şakllar Dunyosi', category: 'Mantiq', year: 'İlk qadam', desc: 'Doira, kvadrat, uçburçak, yulduz va yurak şakllarini soyasidan tanib oling!', accent: '#f97316', art: 'yulduz', bg: 'prism', gameType: 'shadow-match', config: {} },
@@ -3139,6 +3139,185 @@ export function openEduGame(item, onClose) {
     let pull = 0.5;
     let locked = false;
 
+    function drawTugBackdrop(ctx, w, h, time) {
+      const day = isDayMode();
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      if (day) {
+        bg.addColorStop(0, '#dff6ff');
+        bg.addColorStop(0.52, '#eef2ff');
+        bg.addColorStop(1, '#fce7f3');
+      } else {
+        bg.addColorStop(0, '#050816');
+        bg.addColorStop(0.52, '#101a3a');
+        bg.addColorStop(1, '#052e2b');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const leftGlow = ctx.createRadialGradient(w * 0.14, h * 0.32, 0, w * 0.14, h * 0.32, w * 0.62);
+      leftGlow.addColorStop(0, day ? 'rgba(14, 165, 233, 0.34)' : 'rgba(34, 211, 238, 0.32)');
+      leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = leftGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      const rightGlow = ctx.createRadialGradient(w * 0.86, h * 0.32, 0, w * 0.86, h * 0.32, w * 0.62);
+      rightGlow.addColorStop(0, day ? 'rgba(244, 114, 182, 0.28)' : 'rgba(249, 115, 22, 0.28)');
+      rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = rightGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      const floor = ctx.createLinearGradient(0, h * 0.42, 0, h);
+      floor.addColorStop(0, day ? 'rgba(255, 255, 255, 0)' : 'rgba(15, 23, 42, 0)');
+      floor.addColorStop(1, day ? 'rgba(14, 116, 144, 0.16)' : 'rgba(8, 47, 73, 0.72)');
+      ctx.fillStyle = floor;
+      ctx.fillRect(0, h * 0.42, w, h * 0.58);
+
+      const horizon = h * 0.46;
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = day ? 'rgba(14, 116, 144, 0.16)' : 'rgba(94, 234, 212, 0.18)';
+      for (let i = -7; i <= 7; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5 + i * (w * 0.055), horizon);
+        ctx.lineTo(w * 0.5 + i * (w * 0.16), h);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 8; i++) {
+        const k = i / 7;
+        const y = horizon + Math.pow(k, 1.85) * (h - horizon);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      for (let i = 0; i < 16; i++) {
+        const x = (i * 83 + time * (day ? 8 : 18)) % w;
+        const y = h * 0.12 + ((i * 47) % Math.max(1, horizon * 0.72));
+        const pulse = 0.18 + 0.12 * Math.sin(time * 2 + i);
+        ctx.fillStyle = day ? `rgba(14, 116, 144, ${pulse})` : `rgba(125, 211, 252, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(x, y, i % 3 === 0 ? 2 : 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawTugMachine(ctx, x, y, size, time, accent, facing) {
+      const day = isDayMode();
+      const dir = facing === 'left' ? -1 : 1;
+      const s = size / 100;
+      const bob = Math.sin(time * 5 + (facing === 'left' ? 0 : 1.8)) * 1.4;
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.scale(dir * s, s);
+
+      ctx.fillStyle = day ? 'rgba(15, 23, 42, 0.16)' : 'rgba(2, 6, 23, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 46, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0b1120';
+      roundRect(ctx, -40, -26, 80, 18, 9);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      for (const wx of [-26, -6, 14]) {
+        ctx.save();
+        ctx.translate(wx, -10);
+        ctx.rotate(time * 6 + wx * 0.08);
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(6, 0);
+        ctx.moveTo(0, -6);
+        ctx.lineTo(0, 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const body = ctx.createLinearGradient(-38, -66, 38, -18);
+      body.addColorStop(0, accent);
+      body.addColorStop(0.5, '#172554');
+      body.addColorStop(1, '#020617');
+      ctx.fillStyle = body;
+      roundRect(ctx, -38, -66, 76, 46, 14);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = day ? '#f8fafc' : '#0b1120';
+      roundRect(ctx, -16, -88, 42, 28, 9);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const glass = ctx.createLinearGradient(-10, -82, 22, -66);
+      glass.addColorStop(0, day ? '#bae6fd' : '#67e8f9');
+      glass.addColorStop(1, day ? '#7dd3fc' : '#2563eb');
+      ctx.fillStyle = glass;
+      roundRect(ctx, -9, -82, 28, 15, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10, -88);
+      ctx.lineTo(-10, -104);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(-10, -107, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(36, -50, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(36, -50, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(34, -34);
+      ctx.quadraticCurveTo(50, -28, 52, -6);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(52, -3, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = 0; i < 3; i++) {
+        const k = (time * 0.85 + i / 3) % 1;
+        ctx.fillStyle = `rgba(148, 163, 184, ${0.22 * (1 - k)})`;
+        ctx.beginPath();
+        ctx.arc(-34 - k * 12, -70 - k * 20, 3 + k * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
     function nextPull() {
       clearActiveGame();
       locked = false;
@@ -3175,35 +3354,24 @@ export function openEduGame(item, onClose) {
       let raf = 0;
       const tick = (now) => {
         const t = now * 0.001;
+        const day = isDayMode();
         ctx.clearRect(0, 0, w, h);
-        drawCoverBg(ctx, w, h, 'valley', 0.28);
+        drawTugBackdrop(ctx, w, h, t);
         const groundY = h * 0.68;
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(18, groundY + 38);
-        ctx.lineTo(w - 18, groundY + 38);
-        ctx.stroke();
-
-        const leftX = Math.max(44, w * 0.18);
-        const rightX = w - Math.max(44, w * 0.18);
-        ctx.save();
-        ctx.translate(leftX, groundY);
-        drawIllustration(ctx, 'sir', 0, 0, Math.min(86, w * 0.18), t, '#ffd166');
-        ctx.restore();
-        ctx.save();
-        ctx.translate(rightX, groundY);
-        drawIllustration(ctx, 'ordak', 0, 0, Math.min(78, w * 0.16), t + 1.4, '#68b5ff');
-        ctx.restore();
+        const machineSize = Math.min(118, w * 0.23);
+        const leftX = Math.max(machineSize * 0.56, w * 0.18);
+        const rightX = w - Math.max(machineSize * 0.56, w * 0.18);
+        drawTugMachine(ctx, leftX, groundY, machineSize, t, '#22d3ee', 'right');
+        drawTugMachine(ctx, rightX, groundY, machineSize, t + 1.2, '#fb923c', 'left');
 
         const markerX = w * 0.5 - (pull - 0.5) * w * 0.62;
-        const ropeY = groundY - 2;
-        ctx.strokeStyle = '#f8fafc';
+        const ropeY = groundY - 3;
+        ctx.strokeStyle = day ? '#0f172a' : '#f8fafc';
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(leftX + 24, ropeY);
-        ctx.lineTo(rightX - 24, ropeY);
+        ctx.moveTo(leftX + machineSize * 0.52, ropeY);
+        ctx.lineTo(rightX - machineSize * 0.52, ropeY);
         ctx.stroke();
         ctx.fillStyle = '#f97316';
         ctx.beginPath();
@@ -3213,11 +3381,16 @@ export function openEduGame(item, onClose) {
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(255,255,255,0.82)';
-        ctx.font = '800 18px "Nunito", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Siz', leftX, groundY + 58);
-        ctx.fillText('Raqib', rightX, groundY + 58);
+        ctx.font = '800 16px "Nunito", sans-serif';
+        for (const [label, cx] of [['Siz', leftX], ['Raqib', rightX]]) {
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = day ? 'rgba(255,255,255,0.74)' : 'rgba(2,6,23,0.62)';
+          roundRect(ctx, cx - tw / 2 - 12, groundY + 18, tw + 24, 24, 999);
+          ctx.fill();
+          ctx.fillStyle = day ? '#0f172a' : 'rgba(255,255,255,0.9)';
+          ctx.fillText(label, cx, groundY + 36);
+        }
         updateAndDrawParticles(ctx, particles);
         raf = requestAnimationFrame(tick);
       };

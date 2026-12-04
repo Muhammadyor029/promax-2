@@ -1210,7 +1210,10 @@ window.gsap = gsap;
       let activeYear = 'all';
       let searchQuery = '';
 
-      const projItems = ITEMS;
+      const projItems = [
+        ...ITEMS.filter((it) => it.id === 22),
+        ...ITEMS.filter((it) => it.id !== 22)
+      ];
       const touch = isTouchDevice();
 
       const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
