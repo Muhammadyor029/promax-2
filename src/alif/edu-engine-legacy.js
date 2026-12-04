@@ -317,8 +317,9 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 37, glyph: '4 + 3', subGlyph: '10 içida tez', title: 'Tez Hisob 10', category: 'Matematika', year: 'İlk qadam', desc: 'Maktabga tayyorlov uçun 10 içidagi eng oson qöşiş va ayiriş meteorlari!', accent: '#f97316', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'easy10' } },
   { id: 38, glyph: 'A ↔ Ş', subGlyph: '28 harf xotira', title: 'Alifbo Xotira', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Harf va unga mos rasm-söz juftliklarini xotirada saqlab toping!', accent: '#eab308', art: 'sir', bg: 'aurora', gameType: 'memory-art', config: { mode: 'alpha' } },
   { id: 39, glyph: '_ITOB', subGlyph: 'Boş harf ovi', title: 'Boş Harfni Top', category: 'Öqiş', year: 'İlk qadam', desc: 'Rasmga qarab sözning birinçi tuşib qolgan harfini 28 harf içidan tanlang!', accent: '#22c55e', art: 'gul', bg: 'valley', gameType: 'first-letter', config: {} },
-  { id: 40, glyph: '🏆 41', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
-  { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli gildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} }
+  { id: 40, glyph: '🏆 42', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
+  { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli gildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} },
+  { id: 42, glyph: 'A Ş', subGlyph: 'Ona tili · arqon', title: 'Ona Tili Arqoni', category: 'Alifbo', year: 'Tayyorlov', desc: 'Ona tili savollariga töğri javob berib arqonni mashina bilan öz tarafingizga torting!', accent: '#06b6d4', art: 'kitob', bg: 'aurora', gameType: 'tug-of-war', config: { mode: 'lang' } }
 ]);
 
 // ── Silent SFX No-Op (audio disabled) ───────────────────────────────────────
@@ -3132,73 +3133,69 @@ export function openEduGame(item, onClose) {
 
   // ── 16. MAGIC CONVEYOR TRANSFORMER (sh→ş, ch→ç, o'→ö, g'→ğ, '→ʼ) ──────────
   // ── 17. TUG OF WAR MULTIPLICATION (Karra) ────────────────────────────────
-  function gameTugOfWar() {
+  function gameTugOfWar(cfg = {}) {
     clearActiveGame();
     const totalRounds = 6;
     let round = 0;
     let pull = 0.5;
     let locked = false;
+    let mode = cfg.mode === 'lang' ? 'lang' : 'math';
+
+    function nextLangQuestion() {
+      const q = pickFreshBatch('tug-lang', PVP_LANG_QUESTIONS, 1, (x) => x.q)[0] || PVP_LANG_QUESTIONS[randInt(0, PVP_LANG_QUESTIONS.length - 1)];
+      return { prompt: q.q, answer: q.a, options: shuffle(q.opts.slice()) };
+    }
+
+    function nextMathQuestion() {
+      const a = randInt(2, 10);
+      const b = randInt(2, 10);
+      const ans = a * b;
+      return {
+        prompt: `${a} × ${b} = ?`,
+        answer: String(ans),
+        options: makeChoices(ans, [ans - a, ans + a, ans - b, ans + b, ans - 1, ans + 1, ans + 2].filter((x) => x > 0 && x !== ans)).map(String)
+      };
+    }
 
     function drawTugBackdrop(ctx, w, h, time) {
       const day = isDayMode();
       const bg = ctx.createLinearGradient(0, 0, w, h);
       if (day) {
-        bg.addColorStop(0, '#dff6ff');
-        bg.addColorStop(0.52, '#eef2ff');
+        bg.addColorStop(0, '#dbeafe');
+        bg.addColorStop(0.5, '#e0f2fe');
         bg.addColorStop(1, '#fce7f3');
       } else {
-        bg.addColorStop(0, '#050816');
-        bg.addColorStop(0.52, '#101a3a');
-        bg.addColorStop(1, '#052e2b');
+        bg.addColorStop(0, '#0b1026');
+        bg.addColorStop(0.45, '#0f1d3d');
+        bg.addColorStop(1, '#1a1033');
       }
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      const leftGlow = ctx.createRadialGradient(w * 0.14, h * 0.32, 0, w * 0.14, h * 0.32, w * 0.62);
-      leftGlow.addColorStop(0, day ? 'rgba(14, 165, 233, 0.34)' : 'rgba(34, 211, 238, 0.32)');
-      leftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = leftGlow;
+      const a1 = ctx.createRadialGradient(w * 0.18, h * 0.22, 0, w * 0.18, h * 0.22, w * 0.55);
+      a1.addColorStop(0, day ? 'rgba(56, 189, 248, 0.24)' : 'rgba(34, 211, 238, 0.2)');
+      a1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = a1;
       ctx.fillRect(0, 0, w, h);
 
-      const rightGlow = ctx.createRadialGradient(w * 0.86, h * 0.32, 0, w * 0.86, h * 0.32, w * 0.62);
-      rightGlow.addColorStop(0, day ? 'rgba(244, 114, 182, 0.28)' : 'rgba(249, 115, 22, 0.28)');
-      rightGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = rightGlow;
+      const a2 = ctx.createRadialGradient(w * 0.82, h * 0.28, 0, w * 0.82, h * 0.28, w * 0.6);
+      a2.addColorStop(0, day ? 'rgba(244, 114, 182, 0.18)' : 'rgba(251, 146, 60, 0.16)');
+      a2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = a2;
       ctx.fillRect(0, 0, w, h);
 
-      const floor = ctx.createLinearGradient(0, h * 0.42, 0, h);
-      floor.addColorStop(0, day ? 'rgba(255, 255, 255, 0)' : 'rgba(15, 23, 42, 0)');
-      floor.addColorStop(1, day ? 'rgba(14, 116, 144, 0.16)' : 'rgba(8, 47, 73, 0.72)');
-      ctx.fillStyle = floor;
-      ctx.fillRect(0, h * 0.42, w, h * 0.58);
+      const wash = ctx.createLinearGradient(0, h * 0.52, 0, h);
+      wash.addColorStop(0, 'rgba(255,255,255,0)');
+      wash.addColorStop(1, day ? 'rgba(255,255,255,0.25)' : 'rgba(2,6,23,0.22)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, h * 0.52, w, h * 0.48);
 
-      const horizon = h * 0.46;
-      ctx.save();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = day ? 'rgba(14, 116, 144, 0.16)' : 'rgba(94, 234, 212, 0.18)';
-      for (let i = -7; i <= 7; i++) {
+      for (let i = 0; i < 4; i++) {
+        const x = (w * (0.12 + i * 0.24) + Math.sin(time * 0.2 + i) * 16) % (w + 120) - 60;
+        const y = h * (0.18 + (i % 2) * 0.08);
+        ctx.fillStyle = day ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.06)';
         ctx.beginPath();
-        ctx.moveTo(w * 0.5 + i * (w * 0.055), horizon);
-        ctx.lineTo(w * 0.5 + i * (w * 0.16), h);
-        ctx.stroke();
-      }
-      for (let i = 0; i < 8; i++) {
-        const k = i / 7;
-        const y = horizon + Math.pow(k, 1.85) * (h - horizon);
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      for (let i = 0; i < 16; i++) {
-        const x = (i * 83 + time * (day ? 8 : 18)) % w;
-        const y = h * 0.12 + ((i * 47) % Math.max(1, horizon * 0.72));
-        const pulse = 0.18 + 0.12 * Math.sin(time * 2 + i);
-        ctx.fillStyle = day ? `rgba(14, 116, 144, ${pulse})` : `rgba(125, 211, 252, ${pulse})`;
-        ctx.beginPath();
-        ctx.arc(x, y, i % 3 === 0 ? 2 : 1.2, 0, Math.PI * 2);
+        ctx.ellipse(x, y, 90 + i * 10, 24 + i * 4, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -3323,26 +3320,39 @@ export function openEduGame(item, onClose) {
       locked = false;
       if (round >= totalRounds || pull >= 0.82) {
         const won = pull >= 0.5;
-        showVictory(won ? 'Arqon ustasi!' : 'Yana bir marta!', won
-          ? 'Karra misollarini tez yeçib arqonni öz tarafingizga tortdingiz!'
+        showVictory(won ? (mode === 'lang' ? 'Ona tili ustasi!' : 'Arqon ustasi!') : 'Yana bir marta!', won
+          ? (mode === 'lang' ? 'Ona tili savollariga töğri javob berib arqonni öz tarafingizga tortdingiz!' : 'Karra misollarini tez yeçib arqonni öz tarafingizga tortdingiz!')
           : 'Har bir töğri javob arqonni sizga yaqinlaştiridi. Yana urinib köring!');
         return;
       }
       round++;
-      const a = randInt(2, 10);
-      const b = randInt(2, 10);
-      const ans = a * b;
-      const opts = makeChoices(ans, [ans - a, ans + a, ans - b, ans + b, ans - 1, ans + 1].filter((x) => x > 0 && x !== ans)).map(String);
+      const question = mode === 'lang' ? nextLangQuestion() : nextMathQuestion();
+      const answer = question.answer;
+      const opts = question.options;
 
       modalBody.innerHTML = `
         <div class="edu-hud">
           <span>Arqon ${round} / ${totalRounds}</span>
+          <div class="edu-tug-modes">
+            <button type="button" class="edu-tug-mode${mode === 'math' ? ' is-active' : ''}" data-mode="math">Matematika</button>
+            <button type="button" class="edu-tug-mode${mode === 'lang' ? ' is-active' : ''}" data-mode="lang">Ona tili</button>
+          </div>
           <span class="edu-hud-pill" id="tug-hud">Siz: ${Math.round(pull * 100)}%</span>
         </div>
         <div class="edu-banner" id="tug-banner">
-          <strong>${a} × ${b} = ?</strong> — töğri javob arqonni sizga tortadi!
+          <strong>${question.prompt}</strong> — töğri javob arqonni sizga tortadi!
         </div>
       `;
+
+      modalBody.querySelectorAll('.edu-tug-mode').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (locked || btn.dataset.mode === mode) return;
+          mode = btn.dataset.mode;
+          round = 0;
+          pull = 0.5;
+          nextPull();
+        });
+      });
 
       const { canvas, ctx, w, h } = mountCanvasStage(210);
       const ansRow = document.createElement('div');
@@ -3400,7 +3410,7 @@ export function openEduGame(item, onClose) {
       ansRow.querySelectorAll('.edu-opt').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (locked) return;
-          if (Number(btn.dataset.v) === ans) {
+          if (btn.dataset.v === answer) {
             locked = true;
             btn.classList.add('is-correct');
             addStar(1);
@@ -4514,7 +4524,7 @@ Bahodir</textarea>
       case 'balance-scale': gameBalanceScale(cur.config); break;
       case 'bubble-math': gameBubbleMath(cur.config); break;
       case 'rocket-shooter': gameRocketShooter(cur.config); break;
-      case 'tug-of-war': gameTugOfWar(); break;
+      case 'tug-of-war': gameTugOfWar(cur.config); break;
       case 'memory-art': gameMemoryArt(cur.config); break;
       case 'shadow-match': gameShadowMatch(); break;
       case 'pattern-next': gamePatternNext(); break;

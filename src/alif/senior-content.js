@@ -7,7 +7,7 @@ export const LANGS = [
 
 import { normalizeUzCatalog, normalizeUzDeep, normalizeUzText } from './uz-text.ts';
 
-const KIDS_COUNT = 41;
+const KIDS_COUNT = 42;
 
 const S = normalizeUzCatalog({
   uz: {
@@ -661,8 +661,8 @@ const SCENE = normalizeUzCatalog({
     credit: 'Raxmanaliyev tárepinen tayarlanǵan'
   },
   ru: {
-    subtitle: `Дошкольники · Алфавит, игры, цвета · ${KIDS_COUNT} игр`,
-    short: `Дошкольники · ${KIDS_COUNT} игр`,
+    subtitle: `Дошкольники · Алфавит, игры, цвета · ${KIDS_COUNT} игры`,
+    short: `Дошкольники · ${KIDS_COUNT} игры`,
     hero1: 'Алфавит и предметы',
     hero2: 'для Дошкольникиа',
     about: '28 букв (Ç, Ğ, Ö, Ş) и знак ʼ, все предметы на узбекском алфавите.',
@@ -672,7 +672,7 @@ const SCENE = normalizeUzCatalog({
     chapter1Body: 'Для каждого класса — задача, решение и пошаговое объяснение.',
     quote1: '«Знание, понятое через понимание, остаётся на всю жизнь.»',
     quote1Note: '— Тетрадь VESNA KIDS',
-    stats: `${KIDS_COUNT} игр`,
+    stats: `${KIDS_COUNT} игры`,
     statsRows: `Математика|Узбекский и языки|Логика|PvP-дуэли`,
     mathBody: 'Счёт, геометрия, отношения и скорость с решением каждой задачи.',
     chapter2: 'Часть 2 · Практика',
@@ -682,7 +682,7 @@ const SCENE = normalizeUzCatalog({
     quote2: '«Пять минут практики каждый день — ключ к прочным знаниям.»',
     quote2Note: '— VESNA KIDS',
     start: 'Начать',
-    startRows: `Алфавит и игры|${KIDS_COUNT} игр|Дошкольники`,
+    startRows: `Алфавит и игры|${KIDS_COUNT} игры|Дошкольники`,
     credit: 'Подготовил Рахманалиев'
   },
   en: {

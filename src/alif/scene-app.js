@@ -1211,8 +1211,8 @@ window.gsap = gsap;
       let searchQuery = '';
 
       const projItems = [
-        ...ITEMS.filter((it) => it.id === 22),
-        ...ITEMS.filter((it) => it.id !== 22)
+        ...ITEMS.filter((it) => it.id === 22 || it.id === 42),
+        ...ITEMS.filter((it) => it.id !== 22 && it.id !== 42)
       ];
       const touch = isTouchDevice();
 

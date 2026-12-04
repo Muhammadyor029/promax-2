@@ -1041,6 +1041,30 @@
       font-weight: 500;
     }
 
+    .edu-tug-modes {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .edu-tug-mode {
+      border: 1px solid rgba(94, 234, 212, 0.36);
+      background: rgba(15, 23, 42, 0.36);
+      color: var(--mute);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .edu-tug-mode.is-active {
+      border-color: transparent;
+      background: var(--v-cyan);
+      color: #06121f;
+      font-weight: 800;
+    }
+
     .edu-banner {
       text-align: center;
       font-family: var(--serif);
