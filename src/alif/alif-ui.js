@@ -258,10 +258,9 @@ function applyLang() {
 }
 function setLang(code) {
   if (!I18N[code]) return;
-  lang = code;
+  if (code === lang) { closeLangPop(); return; }
   store.set('lang', code);
-  applyLang();
-  closeLangPop();
+  location.reload();
 }
 
 // Til tanlash oynasi

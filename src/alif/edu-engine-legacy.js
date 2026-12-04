@@ -6,6 +6,8 @@ import { drawIllustration, drawApple, drawBalloon, drawStar, drawDuck, hexAlpha,
 import { isDayMode } from './theme.ts';
 import { isLowEndDevice } from './perf.ts';
 import { normalizeUzDeep, normalizeUzText } from './uz-text.ts';
+import { getContentLang } from './senior-content.js';
+import { letterMode, localizeGameItems } from './content-i18n.js';
 
 const KIDS_PROGRESS_KEY = 'alif-kids-progress-v1';
 
@@ -212,18 +214,14 @@ export function getLetterWords(letter) {
   return normalizeUzDeep(matches.length >= 6 ? matches : LEARNING_WORDS.slice(0, 6));
 }
 
+const LETTER_MODE_GLYPHS = {
+  rasm: '▣', 'rasm-söz': '◉', boş: 'A', oxir: 'Z', harf: '?',
+  joy: '⌖', söz: '✎', 'böğin': '♬', soni: '#', pvp: '1v2'
+};
 export const LETTER_GAME_MODES = [
-  { id: 'rasm', glyph: '▣', title: 'Rasm ovi', sub: 'Rasmga mos sözi tap' },
-  { id: 'rasm-söz', glyph: '◉', title: 'Rasmga söz', sub: 'Rasmni sözler içidan tap' },
-  { id: 'boş', glyph: 'A', title: 'Boş harf', sub: 'Söz boşidagi harf' },
-  { id: 'oxir', glyph: 'Z', title: 'Oxirgi harf', sub: 'Söz oxiridagi harf' },
-  { id: 'harf', glyph: '?', title: 'Harf ovçisi', sub: 'Yetişmayotgan harf' },
-  { id: 'joy', glyph: '⌖', title: 'Harf örni', sub: 'Boşi, örtasi, oxiri' },
-  { id: 'söz', glyph: '✎', title: 'Söz quriş', sub: 'Harflarni tartiblab tuz' },
-  { id: 'böğin', glyph: '♬', title: 'Böğin sanaş', sub: 'Sözdagi böğinlar soni' },
-  { id: 'soni', glyph: '#', title: 'Harf soni', sub: 'Harf neçta qatnaşadi' },
-  { id: 'pvp', glyph: '1v2', title: 'Tez Duel', sub: 'Ikki öyinçi, bir ekran' }
-];
+  { id: 'rasm' }, { id: 'rasm-söz' }, { id: 'boş' }, { id: 'oxir' }, { id: 'harf' },
+  { id: 'joy' }, { id: 'söz' }, { id: 'böğin' }, { id: 'soni' }, { id: 'pvp' }
+].map((mode) => ({ ...mode, glyph: LETTER_MODE_GLYPHS[mode.id], ...letterMode(getContentLang(), mode.id) }));
 
 function letterUp(value) {
   return String(value || '').toLocaleUpperCase('uz');
@@ -277,7 +275,7 @@ function buildLetterDuelQuestions(letter, words, count) {
   });
 }
 
-export const EDU_ITEMS = normalizeUzDeep([
+const EDU_ITEMS_UZ = normalizeUzDeep([
   { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · Ş harfi', title: 'Şer va Şar', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş' } },
   { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Barça 28 harfni va ʼ tutuq belgisini suyuq şişa taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
   { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · Ö harfi', title: 'Ördak va Öt', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
@@ -321,6 +319,7 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli gildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} },
   { id: 42, glyph: 'A Ş', subGlyph: 'Ona tili · arqon', title: 'Ona Tili Arqoni', category: 'Alifbo', year: 'Tayyorlov', desc: '2 öyinçi ona tili savollariga tez javob berib arqonni öz tarafiga tortadi!', accent: '#06b6d4', art: 'kitob', bg: 'aurora', gameType: 'tug-of-war', config: { mode: 'lang' } }
 ]);
+export const EDU_ITEMS = localizeGameItems(EDU_ITEMS_UZ, getContentLang());
 
 // ── Silent SFX No-Op (audio disabled) ───────────────────────────────────────
 export function playSound() {}

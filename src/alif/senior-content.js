@@ -172,7 +172,17 @@ const S = normalizeUzCatalog({
   }
 });
 
-let currentLang = 'uz';
+function detectInitialLang() {
+  try {
+    const saved = localStorage.getItem('alif.lang');
+    if (saved && S[saved]) return saved;
+  } catch {}
+  const nav = (navigator.language || '').toLowerCase();
+  if (nav.startsWith('ru')) return 'ru';
+  if (nav.startsWith('en')) return 'en';
+  return 'uz';
+}
+let currentLang = detectInitialLang();
 export function setContentLang(code) { if (S[code]) currentLang = code; }
 export function getContentLang() { return currentLang; }
 function fmt(s, vars) {

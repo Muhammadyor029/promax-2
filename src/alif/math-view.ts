@@ -175,6 +175,12 @@ export function createMathView() {
         ru: 'Счёт прыжками',
         en: 'Skip count'
       }
+      const pickLabelByLang: Record<Lang, string> = {
+        uz: normalizeUzText('Karra tanlaş') as string,
+        kaa: 'Kóbeytiw kestesin tańlaw',
+        ru: 'Выбор таблицы умножения',
+        en: 'Choose times table'
+      }
       karraStage.innerHTML = `
         <div class="alpha-stage-meta"><span>${String(selected + 1).padStart(2, '0')} / ${topics.length}</span><span>·</span><span>${copy.section}</span></div>
         <div class="karra-head">
@@ -184,7 +190,7 @@ export function createMathView() {
           </div>
           <canvas class="alpha-stage-art karra-art" width="124" height="124"></canvas>
         </div>
-        <div class="karra-n-row" aria-label="Karra tanlaş">${numbers.map((value) => `<button type="button" class="karra-n-btn ${value === n ? 'is-active' : ''}" data-n="${value}" aria-pressed="${value === n}">${value}</button>`).join('')}</div>
+        <div class="karra-n-row" aria-label="${pickLabelByLang[getLang()]}">${numbers.map((value) => `<button type="button" class="karra-n-btn ${value === n ? 'is-active' : ''}" data-n="${value}" aria-pressed="${value === n}">${value}</button>`).join('')}</div>
         <div class="karra-table" style="--karra-accent:${topic.accent}">
           ${numbers.map((m, i) => `<div class="karra-row" style="animation-delay:${i * 35}ms"><span class="karra-eq">${n} × ${m}</span><span class="karra-eq-sign">=</span><strong class="karra-ans">${n * m}</strong><span class="karra-dots" aria-hidden="true">${Array.from({ length: Math.min(m, 10) }, () => '<i></i>').join('')}</span></div>`).join('')}
         </div>
@@ -213,7 +219,7 @@ export function createMathView() {
         <div class="alpha-stage-meta"><span>${String(selected + 1).padStart(2, '0')} / ${topics.length}</span><span>·</span><span>${copy.section}</span></div>
         <div class="alpha-stage-pair" style="--entry-accent:${topic.accent}">${topic.title}</div>
         <p class="alpha-spot-hint">${topic.desc}</p>
-        <div class="alpha-stage-words">${topic.itemIds.map((id) => { const item = EDU_ITEMS.find((x) => x.id === id); return item ? `<span class="alpha-word-chip">${item.title}</span>` : '' }).join('')}</div>
+        <div class="alpha-stage-words">${topic.itemIds.map((id) => { const item = EDU_ITEMS.find((x: any) => x.id === id); return item ? `<span class="alpha-word-chip">${item.title}</span>` : '' }).join('')}</div>
       `
       const art = document.createElement('canvas')
       art.width = 124
@@ -240,7 +246,7 @@ export function createMathView() {
     `
     const grid = dock.querySelector('.alpha-games-grid') as HTMLElement
     topic.itemIds.forEach((id) => {
-      const item = EDU_ITEMS.find((x) => x.id === id)
+      const item = EDU_ITEMS.find((x: any) => x.id === id)
       if (!item) return
       const card = document.createElement('div')
       card.className = 'alpha-game-card'

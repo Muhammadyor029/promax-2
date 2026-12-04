@@ -3,6 +3,7 @@ import gsap from 'gsap';
 window.gsap = gsap;
     import { EDU_ITEMS, drawEduCardFrame, openEduGame, closeEduGame, isEduGameOpen, onBgReady } from './edu-engine.js';
     import { t as ct, st } from './senior-content.js';
+    import { CATEGORY_ORDER, YEAR_ORDER, categoryName, yearName, getLang, uiText } from './content-i18n.js';
     import { createAlphabetView } from './alphabet-view.ts';
     import { createMathView } from './math-view.ts';
     import { initLivingBackground, initLiquidGlassNavbar, setLivingBgRoute, spawnBgPulse } from './living-bg.ts';
@@ -302,11 +303,27 @@ window.gsap = gsap;
       const hintEl = document.getElementById('gal-hint');
       const captionInner = document.getElementById('gal-caption-inner');
       const cursorLabel = document.getElementById('gal-cursor-label');
+      if (cursorLabel) cursorLabel.textContent = uiText('info');
       const overviewEl = document.getElementById('gal-overview');
       const ovTitle = document.getElementById('ov-title');
       const ovSub = document.getElementById('ov-sub');
       const ovDesc = document.getElementById('ov-desc');
       const ovClose = document.getElementById('ov-close');
+
+      const heroEl = section.querySelector('.v-hero');
+      if (heroEl) {
+        const kicker = heroEl.querySelector('.v-hero-kicker');
+        if (kicker) kicker.textContent = uiText('galleryKicker');
+        const title = heroEl.querySelector('.v-hero-title');
+        if (title) title.innerHTML = `${uiText('galleryTitleBefore')}<em>${uiText('galleryTitleEm')}</em>`;
+        const copy = heroEl.querySelector('.v-hero-copy');
+        if (copy) copy.textContent = uiText('galleryCopy');
+        const ctas = heroEl.querySelectorAll('.v-cta');
+        if (ctas[0]) ctas[0].textContent = uiText('galleryCtaLetters');
+        if (ctas[1]) ctas[1].textContent = uiText('galleryCtaGames');
+        const stats = heroEl.querySelector('.v-hero-stats');
+        if (stats) stats.innerHTML = `<span><b>28</b> ${uiText('galleryStatLetters')}</span><span><b>42</b> ${uiText('galleryStatGames')}</span><span><b>3D</b> ${uiText('galleryStatWorld')}</span>`;
+      }
 
       const galleryItems = ITEMS.slice(0, 20);
       const N = galleryItems.length;
@@ -609,7 +626,7 @@ window.gsap = gsap;
         gsap.to(zoomState, { overview: 1, duration: 0.8, ease: 'power4.out' });
         gsap.killTweensOf(overviewEl);
         gsap.fromTo(overviewEl, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', delay: 0.12 });
-        if (labelVisible) cursorLabel.textContent = 'Yopiş';
+        if (labelVisible) cursorLabel.textContent = uiText('close');
       }
 
       function closeOverview() {
@@ -620,7 +637,7 @@ window.gsap = gsap;
         gsap.to(zoomState, { overview: 0, duration: 0.8, ease: 'power4.out' });
         gsap.killTweensOf(overviewEl);
         gsap.to(overviewEl, { opacity: 0, y: 10, duration: 0.35, ease: 'power2.in' });
-        if (labelVisible) cursorLabel.textContent = "Ma'lumot";
+        if (labelVisible) cursorLabel.textContent = uiText('info');
       }
 
       function closeZoom() {
@@ -1071,7 +1088,7 @@ window.gsap = gsap;
               setCursorLabelVisible(false);
             } else {
               const overZoomed = hit && hit.index === expandedIndex;
-              setCursorLabelVisible(Boolean(overZoomed), overviewOpen ? 'Yopiş' : "Ma'lumot");
+              setCursorLabelVisible(Boolean(overZoomed), overviewOpen ? uiText('close') : uiText('info'));
             }
           }
         }
@@ -1178,6 +1195,8 @@ window.gsap = gsap;
       const section = document.getElementById('view-projects');
       const host = document.getElementById('proj-canvas');
       const bubbleEl = document.getElementById('proj-view-bubble');
+      const lang = getLang();
+      if (bubbleEl) bubbleEl.textContent = uiText('play');
 
       const filterBar = document.createElement('div');
       filterBar.className = 'proj-filter-bar';
@@ -1185,11 +1204,11 @@ window.gsap = gsap;
         <div class="proj-filter-top">
           <label class="proj-search">
             <span aria-hidden="true">⌕</span>
-            <input id="proj-search-input" type="search" placeholder="Öyin qidirish..." autocomplete="off" aria-label="Öyin qidirish" />
+            <input id="proj-search-input" type="search" placeholder="${uiText('projectSearch')}" autocomplete="off" aria-label="${uiText('projectSearchAria')}" />
           </label>
-          <span class="proj-filter-count">${ITEMS.length} / ${ITEMS.length} öyin</span>
+          <span class="proj-filter-count">${uiText('projectCount', { count: ITEMS.length, total: ITEMS.length })}</span>
         </div>
-        <div class="proj-filter-row" id="proj-filter-chips" aria-label="Öyin filtrlari"></div>
+        <div class="proj-filter-row" id="proj-filter-chips" aria-label="${uiText('projectFiltersAria')}"></div>
       `;
       section.appendChild(filterBar);
       const dockEl = document.querySelector('.dock');
@@ -1201,8 +1220,8 @@ window.gsap = gsap;
       const searchInput = filterBar.querySelector('#proj-search-input');
       const countEl = filterBar.querySelector('.proj-filter-count');
       const chipRow = filterBar.querySelector('#proj-filter-chips');
-      const categoryOrder = ['Alifbo', 'Öqiş', 'Raqamlar', 'Qöşiş', 'Ayiriş', 'Matematika', 'Mantiq', 'Ijod', 'Sinov', 'Tanlov'];
-      const yearOrder = ['İlk qadam', 'Boşlanğiç', 'Tayyorlov'];
+      const categoryOrder = CATEGORY_ORDER.map((key) => categoryName(lang, key));
+      const yearOrder = YEAR_ORDER.map((key) => yearName(lang, key));
       const orderedValues = (values, order) => ['all', ...order.filter((value) => values.includes(value)), ...values.filter((value) => value !== 'all' && !order.includes(value))];
       const categories = orderedValues([...new Set(ITEMS.map((it) => it.category))], categoryOrder);
       const years = orderedValues([...new Set(ITEMS.map((it) => it.year))], yearOrder);
@@ -1941,13 +1960,13 @@ window.gsap = gsap;
         currentScroll = 0;
         scrollVel = 0;
         layoutGrid();
-        countEl.textContent = `${shown.length} / ${tiles.length} öyin`;
+        countEl.textContent = uiText('projectCount', { count: shown.length, total: tiles.length });
         filterBar.classList.toggle('is-empty', shown.length === 0);
       }
 
-      makeChipRow(chipRow, categories, () => activeCategory, (value) => { activeCategory = value; }, (value) => value === 'all' ? 'Hammasi' : value);
+      makeChipRow(chipRow, categories, () => activeCategory, (value) => { activeCategory = value; }, (value) => value === 'all' ? uiText('projectAll') : value);
       chipRow.insertAdjacentHTML('beforeend', '<span class="proj-filter-sep" aria-hidden="true"></span>');
-      makeChipRow(chipRow, years, () => activeYear, (value) => { activeYear = value; }, (value) => value === 'all' ? 'Barcha yosh' : value);
+      makeChipRow(chipRow, years, () => activeYear, (value) => { activeYear = value; }, (value) => value === 'all' ? uiText('projectAllAges') : value);
       searchInput.addEventListener('input', () => {
         searchQuery = normalizeFilter(searchInput.value.trim());
         applyFilters();

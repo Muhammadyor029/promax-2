@@ -3,6 +3,7 @@
 
 import { UZ_ALPHABET, EDU_ITEMS, openEduGame, getLetterWords, LETTER_GAME_MODES } from './edu-engine.js';
 import { t as ct } from './senior-content.js';
+import { ALPHA_QUIZ, getLang, uiText } from './content-i18n.js';
 import { drawIllustration } from './edu-art.js';
 import { isDayMode, onThemeChange } from './theme.ts';
 
@@ -41,6 +42,8 @@ interface AlphabetCheckSchema {
   explain: string;
 }
 
+type AlphaQuizItem = { q: string; opts: string[]; a: string };
+
 function shuffleArr<T>(arr: T[]): T[] {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -51,49 +54,13 @@ function shuffleArr<T>(arr: T[]): T[] {
 }
 
 function buildCheckForLetter(entry: AlphabetEntry): AlphabetCheckSchema {
-  if (entry.upper === 'Ç') {
-    return {
-      title: '22-harf tekşiruvi',
-      prompt: '22-örindagi harf qaysi?',
-      options: shuffleArr(['Ç ç', 'Ş ş', 'T t', 'Ö ö']),
-      answer: 'Ç ç',
-      explain: 'Töğri! 22-örinda «Ç ç» turadi (masalan: Çoynak).'
-    };
-  }
-  if (entry.upper === 'Ğ') {
-    return {
-      title: '7-harf tekşiruvi',
-      prompt: '«Ğ ğ» harfi alifboda neçinçi örinda turadi?',
-      options: shuffleArr(['7 · Ğ ğ', '6 · G g', '21 · Ş ş', '16 · Ö ö']),
-      answer: '7 · Ğ ğ',
-      explain: 'Töğri! «Ğ ğ» alifboda 7-örinda turadi (masalan: Ğoz, Toğ).'
-    };
-  }
-  if (entry.upper === 'Ö') {
-    return {
-      title: '16-harf tekşiruvi',
-      prompt: '16-örinda qaysi harf turadi?',
-      options: shuffleArr(['Ö ö', 'O o', 'U u', 'Ğ ğ']),
-      answer: 'Ö ö',
-      explain: 'Töğri! «Ö ö» 16-örinda turadi (Ördak).'
-    };
-  }
-  if (entry.upper === 'Ş') {
-    return {
-      title: '21-harf tekşiruvi',
-      prompt: '«Quyoş» sözidagi 21-harf qaysi?',
-      options: shuffleArr(['Ş ş', 'S s', 'Ç ç', 'J j']),
-      answer: 'Ş ş',
-      explain: 'Töğri! 21-örinda «Ş ş» turadi (Quyoş, Şar, Şer).'
-    };
-  }
   if (entry.type === 'belgi') {
     return {
-      title: 'Tutuq belgisi tekşiruvi',
-      prompt: '«ʼ» tutuq belgisi qaysi sözda töğri işlatilgan?',
+      title: uiText('alphaMarkCheckTitle'),
+      prompt: uiText('alphaMarkCheckPrompt'),
       options: shuffleArr(['Maʼno', 'Anor', 'Şar', 'Çoynak']),
       answer: 'Maʼno',
-      explain: 'Töğri! «ʼ» — tutuq belgisi bölib, Maʼno, Aʼlo, Sanʼat kabi sözlarda qöllanadi.'
+      explain: uiText('alphaMarkCheckExplain', { word: 'Maʼno' })
     };
   }
   const distractors = shuffleArr(LETTERS.filter((l) => l.upper !== entry.upper && l.type !== 'belgi'))
@@ -103,11 +70,11 @@ function buildCheckForLetter(entry: AlphabetEntry): AlphabetCheckSchema {
   const answer = wordChoices[Math.floor(Math.random() * wordChoices.length)];
   const opts = shuffleArr([answer, ...distractors]);
   return {
-    title: `${entry.num}-harf tekşiruvi`,
-    prompt: `«${entry.upper} ${entry.lower}» harfi bilan boşlanadigan sözni tanlang:`,
+    title: uiText('alphaCheckTitle', { n: entry.num }),
+    prompt: uiText('alphaCheckPrompt', { letter: `${entry.upper} ${entry.lower}` }),
     options: opts,
     answer,
-    explain: `Barakalla! «${answer}» sözi ${entry.num}-harf «${entry.upper}» bilan boşlanadi.`
+    explain: uiText('alphaCheckExplain', { word: answer, n: entry.num, letter: entry.upper })
   };
 }
 
@@ -118,9 +85,16 @@ function accentForEntry(entry: AlphabetEntry): string {
   return '#a78bfa';
 }
 
+function entryHint(entry: AlphabetEntry): string {
+  if (entry.type === 'belgi') return uiText('alphaHintMark');
+  if (entry.type === 'yangi') return uiText('alphaHintNew', { n: entry.num, upper: entry.upper, lower: entry.lower });
+  if (entry.type === 'unli') return uiText('alphaHintVowel', { n: entry.num });
+  return uiText('alphaHintConsonant', { n: entry.num });
+}
+
 function findKidsItem(gameType: string, letter?: string) {
-  return EDU_ITEMS.find((it) => it.gameType === gameType && (!letter || (it.config as { letter?: string }).letter === letter))
-    || EDU_ITEMS.find((it) => it.gameType === gameType)
+  return EDU_ITEMS.find((it: any) => it.gameType === gameType && (!letter || (it.config as { letter?: string }).letter === letter))
+    || EDU_ITEMS.find((it: any) => it.gameType === gameType)
     || EDU_ITEMS[0];
 }
 
@@ -162,19 +136,8 @@ export function createAlphabetView() {
   let traceStrokes: Array<Array<{ x: number; y: number }>> = [];
   let traceCanvasCleanup: (() => void) | null = null;
 
-  const CARD_QUIZ_BANK = [
-    { q: '22-örinda qaysi harf turadi?', opts: ['Ç ç', 'Ş ş', 'Ö ö', 'Ğ ğ'], a: 'Ç ç' },
-    { q: '28 harfdan keyin alifboga nima qöşilgan?', opts: ['ʼ (tutuq belgisi)', 'Ng ng', 'Ş ş', 'Ç ç'], a: 'ʼ (tutuq belgisi)' },
-    { q: '16-örinda qaysi harf turadi?', opts: ['16 · Ö ö', '15 · O o', '7 · Ğ ğ', '21 · Ş ş'], a: '16 · Ö ö' },
-    { q: '21-örindagi harf qaysi?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
-    { q: '7-örindagi harf qaysi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'Ö ö (16)'], a: 'Ğ ğ (7)' },
-    { q: '«Quyosh» sözining töğri yozuvi:', opts: ['Quyoş', 'Quyos', 'Quyoç', 'Qöyoş'], a: 'Quyoş' },
-    { q: '«Maʼno» sözida tutuq belgisi qanday qöyiladi?', opts: ['Maʼno', 'Mano', 'Mağno', 'Maçno'], a: 'Maʼno' },
-    { q: '«Choynak» sözi qaysi harf bilan boşlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
-    { q: '«Toğ» sözi oxirida qaysi harf yoziladi?', opts: ['ğ', 'g', 'q', 'ç'], a: 'ğ' },
-    { q: 'Alifboda 1-örindagi unli harf qaysi?', opts: ['A a', 'O o', 'E e', 'I i'], a: 'A a' }
-  ];
-  let quizOrder = shuffleArr(CARD_QUIZ_BANK.map((_, i) => i));
+  const CARD_QUIZ_BANK = ((ALPHA_QUIZ as Record<string, AlphaQuizItem[]>)[getLang()] || ALPHA_QUIZ.uz) as AlphaQuizItem[];
+  let quizOrder = shuffleArr(CARD_QUIZ_BANK.map((_: AlphaQuizItem, i: number) => i));
   let shuffledQuizOpts = shuffleArr(CARD_QUIZ_BANK[quizOrder[0]].opts);
 
   function stopArtLoop() {
@@ -327,9 +290,9 @@ export function createAlphabetView() {
     const accent = accentForEntry(entry);
 
     const ideaTabs: Array<{ id: IdeaId; label: string; desc: string }> = [
-      { id: 'matrix', label: '1-ğoya · Studiya', desc: '28 harf + ʼ · jadval + yon maşq' },
-      { id: 'strip', label: '2-ğoya · Lenta', desc: 'Taqqoslaş + ögirgiç' },
-      { id: 'cards', label: '3-ğoya · Kartalar', desc: 'Guruhlar + tez test' }
+      { id: 'matrix', label: uiText('alphaTabMatrix'), desc: uiText('alphaTabMatrixDesc') },
+      { id: 'strip', label: uiText('alphaTabStrip'), desc: uiText('alphaTabStripDesc') },
+      { id: 'cards', label: uiText('alphaTabCards'), desc: uiText('alphaTabCardsDesc') }
     ];
 
     hostEl.innerHTML = '';
@@ -342,10 +305,10 @@ export function createAlphabetView() {
     header.className = 'alpha-studio-head';
     header.innerHTML = `
       <div class="alpha-head-title-wrap">
-        <h1 class="alpha-head-title">Özbek Alifbosi <span class="alpha-count-tag">28 harf + ʼ</span></h1>
-        <p class="alpha-head-sub">1. A a — 28. Z z · ʼ (tutuq belgisi) · Ç, Ğ, Ö, Ş örinlari</p>
+        <h1 class="alpha-head-title">${uiText('alphaTitle')} <span class="alpha-count-tag">${uiText('alphaCountTag')}</span></h1>
+        <p class="alpha-head-sub">${uiText('alphaSub')}</p>
       </div>
-      <div class="alpha-idea-switcher" role="tablist" aria-label="Alifbo dizayn ğoyalari">
+      <div class="alpha-idea-switcher" role="tablist" aria-label="${uiText('alphaIdeaAria')}">
         ${ideaTabs
           .map(
             (tab) => `
@@ -393,8 +356,8 @@ export function createAlphabetView() {
     const samples = words.slice(0, 6).map((w: { word: string }) => w.word).join(' · ');
     const baseItem = {
       id: 900 + entry.num,
-      category: 'Alifbo',
-      year: 'Harf asasi',
+      category: uiText('alphaCategory'),
+      year: uiText('alphaYear'),
       accent: accentForEntry(entry),
       art: entry.art,
       bg: 'prism'
@@ -403,9 +366,9 @@ export function createAlphabetView() {
     const duelItem = () => ({
       ...baseItem,
       glyph: '1v2',
-      subGlyph: 'Ikki öyinçi, bir ekran',
-      title: `«${letter}» Tez Duel`,
-      desc: `${letter} harfiga mos sözlar bilan jonli duel.`,
+      subGlyph: uiText('alphaDuelSub'),
+      title: uiText('alphaDuelTitle', { letter }),
+      desc: uiText('alphaDuelDesc', { letter }),
       gameType: 'pvp-duel',
       config: { track: 'lang', letter, words, directPvp: true }
     });
@@ -417,7 +380,7 @@ export function createAlphabetView() {
         glyph: mode.glyph,
         subGlyph: mode.sub,
         title: `${letter} · ${mode.title}`,
-        desc: `${letter} harfiga mos ${mode.title.toLocaleLowerCase('uz')} maşqi. Namunalar: ${samples}`,
+        desc: uiText('alphaGameDesc', { letter, mode: mode.title, samples }),
         gameType: isDuel ? 'pvp-duel' : 'letter-lab',
         config: isDuel
           ? { track: 'lang', letter, words, directPvp: true }
@@ -427,13 +390,13 @@ export function createAlphabetView() {
 
     const dock = document.createElement('section');
     dock.className = 'alpha-games-dock';
-    dock.setAttribute('aria-label', `«${letter}» harfiga mos öyinlar`);
+    dock.setAttribute('aria-label', uiText('alphaGamesAria', { letter }));
 
     dock.innerHTML = `
       <div class="alpha-games-head">
         <div>
-          <h2 class="alpha-games-title">«${letter}» harfiga ${LETTER_GAME_MODES.length} ta öyin</h2>
-          <p class="alpha-games-sub">Namunalar: ${samples}</p>
+          <h2 class="alpha-games-title">${uiText('alphaGamesTitle', { letter, count: LETTER_GAME_MODES.length })}</h2>
+          <p class="alpha-games-sub">${uiText('alphaSamples')} ${samples}</p>
         </div>
         <button type="button" class="edu-btn-primary alpha-pvp-cta" id="alpha-pvp-duel-btn">1v2 ${ct('pvp')}</button>
       </div>
@@ -455,7 +418,7 @@ export function createAlphabetView() {
           </span>
           <span class="alpha-game-go" aria-hidden="true">→</span>
         </button>
-        <button type="button" class="alpha-game-pvp-btn" data-role="pvp" title="${ct('pvp')}" aria-label="${mode.title} uçun ${ct('pvp')}">1v2</button>
+        <button type="button" class="alpha-game-pvp-btn" data-role="pvp" title="${ct('pvp')}" aria-label="${uiText('alphaPvpAria', { mode: mode.title })}">1v2</button>
       `;
       card.querySelector('[data-role="play"]')?.addEventListener('click', () => openEduGame(modeItem(mode, false)));
       card.querySelector('[data-role="pvp"]')?.addEventListener('click', () => openEduGame(modeItem(mode, true)));
@@ -468,11 +431,11 @@ export function createAlphabetView() {
   // ── IDEA 1: Glass Matrix (29 cells) + Interactive Practice Stage ──────────
   function renderMatrixIdea(shell: HTMLElement, entry: AlphabetEntry, accent: string) {
     const filters: Array<{ id: FilterId; label: string }> = [
-      { id: 'all', label: 'Hammasi (29)' },
-      { id: 'yangi', label: 'Ç Ğ Ö Ş (4)' },
-      { id: 'unli', label: 'Unlilar (5)' },
-      { id: 'undosh', label: 'Undoşlar (19)' },
-      { id: 'belgi', label: 'Tutuq belgisi (1)' }
+      { id: 'all', label: uiText('alphaAll') },
+      { id: 'yangi', label: uiText('alphaNew') },
+      { id: 'unli', label: uiText('alphaVowelsFilter') },
+      { id: 'undosh', label: uiText('alphaConsonantsFilter') },
+      { id: 'belgi', label: uiText('alphaMarkFilter') }
     ];
 
     const filterRow = document.createElement('div');
@@ -537,7 +500,7 @@ export function createAlphabetView() {
       <div class="alpha-stage-meta">
         <span>${String(entry.num).padStart(2, '0')} / 29</span>
         <span>·</span>
-        <span>${entry.type === 'belgi' ? 'Tutuq belgisi' : entry.type === 'unli' ? 'Unli' : 'Undoş'}</span>
+        <span>${entry.type === 'belgi' ? uiText('alphaMark') : entry.type === 'unli' ? uiText('alphaVowel') : uiText('alphaConsonant')}</span>
       </div>
       <div class="alpha-stage-pair" style="--entry-accent:${accent}">${displayPair}</div>
       <div class="alpha-stage-words">
@@ -558,9 +521,9 @@ export function createAlphabetView() {
     const subTabs = document.createElement('div');
     subTabs.className = 'alpha-subtabs';
     subTabs.innerHTML = `
-      <button type="button" class="alpha-subtab ${matrixSubTab === 'trace' ? 'is-active' : ''}" data-sub="trace">Yozib kör (Taxta)</button>
-      <button type="button" class="alpha-subtab ${matrixSubTab === 'check' ? 'is-active' : ''}" data-sub="check">Tekşiruv maşqi</button>
-      <button type="button" class="pill-btn alpha-open-game-btn">Katta öyin →</button>
+      <button type="button" class="alpha-subtab ${matrixSubTab === 'trace' ? 'is-active' : ''}" data-sub="trace">${uiText('alphaTrace')}</button>
+      <button type="button" class="alpha-subtab ${matrixSubTab === 'check' ? 'is-active' : ''}" data-sub="check">${uiText('alphaCheck')}</button>
+      <button type="button" class="pill-btn alpha-open-game-btn">${uiText('alphaOpenGame')}</button>
     `;
     subTabs.querySelectorAll('[data-sub]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -580,11 +543,11 @@ export function createAlphabetView() {
       const padActions = document.createElement('div');
       padActions.className = 'alpha-pad-actions';
       padActions.innerHTML = `
-        <span class="alpha-pad-hint">${entry.hint}</span>
+        <span class="alpha-pad-hint">${entryHint(entry)}</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="pill-btn" id="alpha-trace-prev" aria-label="Oldingi harf">←</button>
-          <button type="button" class="pill-btn" id="alpha-trace-next" aria-label="Keyingi harf">→</button>
-          <button type="button" class="pill-btn" id="alpha-clear-pad">Tozalaş</button>
+          <button type="button" class="pill-btn" id="alpha-trace-prev" aria-label="${uiText('alphaPrev')}">←</button>
+          <button type="button" class="pill-btn" id="alpha-trace-next" aria-label="${uiText('alphaNext')}">→</button>
+          <button type="button" class="pill-btn" id="alpha-clear-pad">${uiText('alphaClear')}</button>
         </div>
       `;
       labBody.append(padCanvas, padActions);
@@ -626,7 +589,7 @@ export function createAlphabetView() {
             msgEl.style.color = isDayMode() ? '#047857' : '#5eead4';
           } else {
             btn.classList.add('is-wrong');
-            msgEl.textContent = 'Yana bir marta urinib köring.';
+            msgEl.textContent = uiText('alphaRetry');
             msgEl.style.color = isDayMode() ? '#be123c' : '#ff8fab';
           }
         });
@@ -648,7 +611,7 @@ export function createAlphabetView() {
     prevBtn.type = 'button';
     prevBtn.className = 'alpha-nav-arrow';
     prevBtn.textContent = '←';
-    prevBtn.setAttribute('aria-label', 'Oldingi harf');
+    prevBtn.setAttribute('aria-label', uiText('alphaPrev'));
     prevBtn.addEventListener('click', () => {
       selectedIdx = (selectedIdx - 1 + LETTERS.length) % LETTERS.length;
       render();
@@ -658,7 +621,7 @@ export function createAlphabetView() {
     nextBtn.type = 'button';
     nextBtn.className = 'alpha-nav-arrow';
     nextBtn.textContent = '→';
-    nextBtn.setAttribute('aria-label', 'Keyingi harf');
+    nextBtn.setAttribute('aria-label', uiText('alphaNext'));
     nextBtn.addEventListener('click', () => {
       selectedIdx = (selectedIdx + 1) % LETTERS.length;
       render();
@@ -676,11 +639,11 @@ export function createAlphabetView() {
     const info = document.createElement('div');
     info.className = 'alpha-spot-info';
     info.innerHTML = `
-      <div class="alpha-spot-pos">Tartib raqami: <strong>${String(entry.num).padStart(2, '0')} / 29</strong></div>
+      <div class="alpha-spot-pos">${uiText('alphaOrder')} <strong>${String(entry.num).padStart(2, '0')} / 29</strong></div>
       <div class="alpha-spot-diff">
         <span class="alpha-diff-new">${entry.type === 'belgi' ? 'ʼ' : `${entry.upper} ${entry.lower}`}</span>
       </div>
-      <p class="alpha-spot-hint">${entry.hint}</p>
+      <p class="alpha-spot-hint">${entryHint(entry)}</p>
       <div class="alpha-stage-words">
         ${(entry.words || [entry.example]).map((w) => `<span class="alpha-word-chip">${w}</span>`).join('')}
       </div>
@@ -691,7 +654,7 @@ export function createAlphabetView() {
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 'edu-btn-primary';
-    playBtn.textContent = 'Bu harf bilan öyin →';
+    playBtn.textContent = uiText('alphaPlayLetter');
     playBtn.addEventListener('click', () => launchRelatedGame(entry));
     actionCol.appendChild(playBtn);
 
@@ -734,7 +697,7 @@ export function createAlphabetView() {
     quizCard.className = 'alpha-quiz-card';
     quizCard.innerHTML = `
       <div class="alpha-quiz-head">
-        <strong>Tez savol (${(quizIdx % quizOrder.length) + 1} / ${quizOrder.length})</strong>
+        <strong>${uiText('alphaQuizCount', { n: (quizIdx % quizOrder.length) + 1, total: quizOrder.length })}</strong>
         <span class="alpha-streak">★ ${quizStreak}</span>
       </div>
       <p class="alpha-quiz-q">${qData.q}</p>
@@ -748,7 +711,7 @@ export function createAlphabetView() {
         const val = (btn as HTMLElement).dataset.val || '';
         if (val === qData.a) {
           quizStreak++;
-          quizFeedback = { text: 'Töğri javob! Keyingi savolga ötamiz.', ok: true };
+          quizFeedback = { text: uiText('alphaCorrect'), ok: true };
           render();
           clearTimeout(quizTimer);
           quizTimer = window.setTimeout(() => {
@@ -768,7 +731,7 @@ export function createAlphabetView() {
           }, 950);
         } else {
           quizStreak = 0;
-          quizFeedback = { text: 'Töğri javobni qayta tanlab köring.', ok: false };
+          quizFeedback = { text: uiText('alphaWrong'), ok: false };
           render();
         }
       });
@@ -779,7 +742,7 @@ export function createAlphabetView() {
     refCard.className = 'alpha-ref-card';
     const refTitle = document.createElement('div');
     refTitle.className = 'alpha-ref-head';
-    refTitle.innerHTML = '<strong>Töliq 28 harf + ʼ tartibi</strong><span>Bosing → yozib köring</span>';
+    refTitle.innerHTML = `<strong>${uiText('alphaFullOrder')}</strong><span>${uiText('alphaClickTrace')}</span>`;
     refCard.appendChild(refTitle);
 
     const refList = document.createElement('div');
