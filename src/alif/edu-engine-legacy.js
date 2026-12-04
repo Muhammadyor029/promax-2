@@ -299,7 +299,7 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 19, glyph: '9 − 4', subGlyph: 'Şar yorib ayir', title: 'Yorib Ayiriş', category: 'Ayiriş', year: 'İlk qadam', desc: 'Avval şarçalarni yoring, söng neçtasi qolganini sanab javobni toping!', accent: '#22c55e', art: 'sar', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 10 } },
   { id: 20, glyph: '15 − 7', subGlyph: '20 içida ayir', title: 'Katta Ayiriş', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Pufakçalarni birma-bir yorib 20 içida ayirişni öz közlaringiz bilan köring!', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 20 } },
   { id: 21, glyph: '+ / −', subGlyph: 'Kosmik sinov', title: 'Hisob Raketasi', category: 'Matematika', year: 'Boşlanğiç', desc: 'Qöşiş va ayiriş misollarini tezkor lazer zarbalari bilan yeçing!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'mixed' } },
-  { id: 22, glyph: '3 × 4', subGlyph: 'Arqon tortiş · karra', title: 'Arqon Tortiş', category: 'Matematika', year: 'Tayyorlov', desc: 'Karra misollarini tez yeçib arqonni öz tarafingizga torting!', accent: '#22c55e', art: 'yulduz', bg: 'aurora', gameType: 'tug-of-war', config: {} },
+  { id: 22, glyph: '3 × 4', subGlyph: 'Arqon tortiş · karra', title: 'Arqon Tortiş', category: 'Matematika', year: 'Tayyorlov', desc: '2 öyinçi karra misollarini tez yeçib arqonni öz tarafiga tortadi!', accent: '#22c55e', art: 'yulduz', bg: 'aurora', gameType: 'tug-of-war', config: {} },
   { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini Top', category: 'Mantiq', year: 'İlk qadam', desc: 'Suyuq şişa kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
   { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Katta Bellaşuv', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
   { id: 25, glyph: '▲ ● ★', subGlyph: 'Geometriya', title: 'Şakllar Dunyosi', category: 'Mantiq', year: 'İlk qadam', desc: 'Doira, kvadrat, uçburçak, yulduz va yurak şakllarini soyasidan tanib oling!', accent: '#f97316', art: 'yulduz', bg: 'prism', gameType: 'shadow-match', config: {} },
@@ -319,7 +319,7 @@ export const EDU_ITEMS = normalizeUzDeep([
   { id: 39, glyph: '_ITOB', subGlyph: 'Boş harf ovi', title: 'Boş Harfni Top', category: 'Öqiş', year: 'İlk qadam', desc: 'Rasmga qarab sözning birinçi tuşib qolgan harfini 28 harf içidan tanlang!', accent: '#22c55e', art: 'gul', bg: 'valley', gameType: 'first-letter', config: {} },
   { id: 40, glyph: '🏆 42', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
   { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli gildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} },
-  { id: 42, glyph: 'A Ş', subGlyph: 'Ona tili · arqon', title: 'Ona Tili Arqoni', category: 'Alifbo', year: 'Tayyorlov', desc: 'Ona tili savollariga töğri javob berib arqonni mashina bilan öz tarafingizga torting!', accent: '#06b6d4', art: 'kitob', bg: 'aurora', gameType: 'tug-of-war', config: { mode: 'lang' } }
+  { id: 42, glyph: 'A Ş', subGlyph: 'Ona tili · arqon', title: 'Ona Tili Arqoni', category: 'Alifbo', year: 'Tayyorlov', desc: '2 öyinçi ona tili savollariga tez javob berib arqonni öz tarafiga tortadi!', accent: '#06b6d4', art: 'kitob', bg: 'aurora', gameType: 'tug-of-war', config: { mode: 'lang' } }
 ]);
 
 // ── Silent SFX No-Op (audio disabled) ───────────────────────────────────────
@@ -3138,7 +3138,8 @@ export function openEduGame(item, onClose) {
     const totalRounds = 6;
     let round = 0;
     let pull = 0.5;
-    let locked = false;
+    let roundResolved = false;
+    const sideLocked = { left: false, right: false };
     let mode = cfg.mode === 'lang' ? 'lang' : 'math';
 
     function nextLangQuestion() {
@@ -3317,14 +3318,23 @@ export function openEduGame(item, onClose) {
 
     function nextPull() {
       clearActiveGame();
-      locked = false;
-      if (round >= totalRounds || pull >= 0.82) {
-        const won = pull >= 0.5;
-        showVictory(won ? (mode === 'lang' ? 'Ona tili ustasi!' : 'Arqon ustasi!') : 'Yana bir marta!', won
-          ? (mode === 'lang' ? 'Ona tili savollariga töğri javob berib arqonni öz tarafingizga tortdingiz!' : 'Karra misollarini tez yeçib arqonni öz tarafingizga tortdingiz!')
-          : 'Har bir töğri javob arqonni sizga yaqinlaştiridi. Yana urinib köring!');
+      roundResolved = false;
+      sideLocked.left = false;
+      sideLocked.right = false;
+
+      if (round >= totalRounds || pull >= 0.82 || pull <= 0.18) {
+        const tied = Math.abs(pull - 0.5) < 0.001;
+        const leftWon = pull > 0.5;
+        const winner = tied ? 'Durang!' : (leftWon ? '1-Öyinçi ğolib!' : '2-Öyinçi ğolib!');
+        showVictory(
+          winner,
+          tied
+            ? 'İkkala öyinçi ham teng tortdi. Yana bir marta urinib köring!'
+            : `Arqon ${leftWon ? '1' : '2'}-öyinçi tarafiga tortildi! ${mode === 'lang' ? 'Ona tili' : 'Karra'} bellaşuvi yakunlandi.`
+        );
         return;
       }
+
       round++;
       const question = mode === 'lang' ? nextLangQuestion() : nextMathQuestion();
       const answer = question.answer;
@@ -3337,16 +3347,16 @@ export function openEduGame(item, onClose) {
             <button type="button" class="edu-tug-mode${mode === 'math' ? ' is-active' : ''}" data-mode="math">Matematika</button>
             <button type="button" class="edu-tug-mode${mode === 'lang' ? ' is-active' : ''}" data-mode="lang">Ona tili</button>
           </div>
-          <span class="edu-hud-pill" id="tug-hud">Siz: ${Math.round(pull * 100)}%</span>
+          <span class="edu-hud-pill" id="tug-hud">1: 50% · 2: 50%</span>
         </div>
         <div class="edu-banner" id="tug-banner">
-          <strong>${question.prompt}</strong> — töğri javob arqonni sizga tortadi!
+          <strong>${question.prompt}</strong> — kim tez töğri javob bersa, arqon öz tarafiga tortiladi!
         </div>
       `;
 
       modalBody.querySelectorAll('.edu-tug-mode').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (locked || btn.dataset.mode === mode) return;
+          if (roundResolved || btn.dataset.mode === mode) return;
           mode = btn.dataset.mode;
           round = 0;
           pull = 0.5;
@@ -3355,10 +3365,42 @@ export function openEduGame(item, onClose) {
       });
 
       const { canvas, ctx, w, h } = mountCanvasStage(210);
-      const ansRow = document.createElement('div');
-      ansRow.className = 'edu-options';
-      ansRow.innerHTML = opts.map((o) => `<button type="button" class="edu-opt" data-v="${o}">${o}</button>`).join('');
-      modalBody.appendChild(ansRow);
+      const answersEl = document.createElement('div');
+      answersEl.className = 'edu-tug-answers';
+      answersEl.innerHTML = `
+        <div class="edu-tug-side edu-tug-side--left">
+          <div class="edu-tug-side-head"><span class="edu-tug-dot"></span>1-Öyinçi</div>
+          <div class="edu-tug-grid" data-side="left"></div>
+        </div>
+        <div class="edu-tug-gap" aria-hidden="true"><span class="edu-tug-vs">VS</span></div>
+        <div class="edu-tug-side edu-tug-side--right">
+          <div class="edu-tug-side-head"><span class="edu-tug-dot"></span>2-Öyinçi</div>
+          <div class="edu-tug-grid" data-side="right"></div>
+        </div>
+      `;
+      modalBody.appendChild(answersEl);
+
+      const leftGrid = answersEl.querySelector('[data-side="left"]');
+      const rightGrid = answersEl.querySelector('[data-side="right"]');
+      const makeAnswerButton = (o, side) => `<button type="button" class="edu-opt" data-v="${o}" data-side="${side}">${o}</button>`;
+      leftGrid.innerHTML = shuffle(opts.slice()).map((o) => makeAnswerButton(o, 'left')).join('');
+      rightGrid.innerHTML = shuffle(opts.slice()).map((o) => makeAnswerButton(o, 'right')).join('');
+
+      function syncTugHud() {
+        const hud = modalBody.querySelector('#tug-hud');
+        if (hud) hud.textContent = `1: ${Math.round(pull * 100)}% · 2: ${Math.round((1 - pull) * 100)}%`;
+      }
+
+      function lockSide(side, result) {
+        sideLocked[side] = true;
+        const sideEl = answersEl.querySelector(`.edu-tug-side--${side}`);
+        if (sideEl) {
+          sideEl.classList.add('is-locked');
+          sideEl.classList.add(result === 'win' ? 'is-winner' : 'is-missed');
+        }
+        const grid = side === 'left' ? leftGrid : rightGrid;
+        grid.querySelectorAll('.edu-opt').forEach((b) => { b.disabled = true; });
+      }
 
       const particles = [];
       let raf = 0;
@@ -3367,6 +3409,18 @@ export function openEduGame(item, onClose) {
         const day = isDayMode();
         ctx.clearRect(0, 0, w, h);
         drawTugBackdrop(ctx, w, h, t);
+
+        const centerX = w * 0.5;
+        ctx.save();
+        ctx.setLineDash([5, 9]);
+        ctx.strokeStyle = day ? 'rgba(15,23,42,0.16)' : 'rgba(248,250,252,0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(centerX, h * 0.16);
+        ctx.lineTo(centerX, h * 0.78);
+        ctx.stroke();
+        ctx.restore();
+
         const groundY = h * 0.68;
         const machineSize = Math.min(118, w * 0.23);
         const leftX = Math.max(machineSize * 0.56, w * 0.18);
@@ -3393,12 +3447,12 @@ export function openEduGame(item, onClose) {
 
         ctx.textAlign = 'center';
         ctx.font = '800 16px "Nunito", sans-serif';
-        for (const [label, cx] of [['Siz', leftX], ['Raqib', rightX]]) {
+        for (const [label, cx, accent] of [['1-Öyinçi', leftX, '#22d3ee'], ['2-Öyinçi', rightX, '#fb923c']]) {
           const tw = ctx.measureText(label).width;
           ctx.fillStyle = day ? 'rgba(255,255,255,0.74)' : 'rgba(2,6,23,0.62)';
           roundRect(ctx, cx - tw / 2 - 12, groundY + 18, tw + 24, 24, 999);
           ctx.fill();
-          ctx.fillStyle = day ? '#0f172a' : 'rgba(255,255,255,0.9)';
+          ctx.fillStyle = accent;
           ctx.fillText(label, cx, groundY + 36);
         }
         updateAndDrawParticles(ctx, particles);
@@ -3407,26 +3461,32 @@ export function openEduGame(item, onClose) {
       raf = requestAnimationFrame(tick);
       activeCleanup = () => cancelAnimationFrame(raf);
 
-      ansRow.querySelectorAll('.edu-opt').forEach((btn) => {
+      answersEl.querySelectorAll('.edu-opt').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (locked) return;
+          const side = btn.dataset.side;
+          if (roundResolved || sideLocked[side]) return;
+
           if (btn.dataset.v === answer) {
-            locked = true;
+            roundResolved = true;
             btn.classList.add('is-correct');
+            lockSide(side, 'win');
             addStar(1);
             playSound('good');
-            pull = Math.min(0.95, pull + 0.075);
-            spawnParticles(particles, w * 0.5, h * 0.42, '#5eead4', 20);
-            const hud = modalBody.querySelector('#tug-hud');
-            if (hud) hud.textContent = `Siz: ${Math.round(pull * 100)}%`;
-            gameTimeout(nextPull, 1050);
+            pull = Math.max(0.04, Math.min(0.96, pull + (side === 'left' ? 0.085 : -0.085)));
+            syncTugHud();
+            spawnParticles(particles, side === 'left' ? w * 0.28 : w * 0.72, h * 0.44, side === 'left' ? '#22d3ee' : '#fb923c', 22);
+            answersEl.querySelectorAll('.edu-opt').forEach((b) => { b.disabled = true; });
+            gameTimeout(nextPull, 950);
           } else {
             btn.classList.add('is-wrong');
+            lockSide(side, 'miss');
             playSound('bad');
-            pull = Math.max(0.05, pull - 0.045);
-            const hud = modalBody.querySelector('#tug-hud');
-            if (hud) hud.textContent = `Siz: ${Math.round(pull * 100)}%`;
-            gameTimeout(() => btn.classList.remove('is-wrong'), 850);
+            pull = Math.max(0.04, Math.min(0.96, pull + (side === 'left' ? -0.02 : 0.02)));
+            syncTugHud();
+            if (sideLocked.left && sideLocked.right) {
+              roundResolved = true;
+              gameTimeout(nextPull, 850);
+            }
           }
         });
       });
