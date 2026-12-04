@@ -64,11 +64,11 @@ const I18N = {
     hint_spin: 'AYLANDIRIP SAYLAŃ', play_arrow: 'Baslaw →', close: 'Jabıw', scroll: 'SÚRIŃ',
     menu_intro: 'Balalar ushın reńli oyınlar',
     gallery_left: 'VESNA · 28 HÁRIP + ʼ', gallery_right: 'OYIN · REŃ · 3D',
-    tag1: 'Balalar ushın', tag2: 'Álippe', tag3: '42 oyın',
+    tag1: 'Balalar ushın', tag2: 'Álipbe', tag3: '42 oyın',
     set_every: 'Kóz dem alıw eskertiwi', set_rest: 'Dem alıw dawamlılığı', min: 'min', sec: 's',
     rest_now: 'Házir dem alamız', eye_now: 'Kóz shınıǵıwı',
     theme_mode: 'Kún / Tún rejimi', theme_day: 'Kún', theme_night: 'Tún',
-    guide_btn: 'Bağanısh', guide_title: 'VESNA KIDS — Bağanısh', guide_sub: 'Bala baqsha hám 1-klass oqıwshıları ushın',
+    guide_btn: 'Qollanba', guide_title: 'VESNA KIDS — Qollanba', guide_sub: 'Bala baqsha hám 1-klass oqıwshıları ushın',
     greet: ['Sálem! Men Vesna. Maǵan bas!', 'Birge oynayıqpa?'],
     again: 'Taǵı sálem! Dawam etemizbe?',
     prompt_now: 'Házir dem alamız', prompt_later: '5 minuttan keyin',
@@ -93,7 +93,7 @@ const I18N = {
     mail_subject: 'VESNA KIDS haqqında', err_boot: 'Sayt tolıq júklenbedi. Betti jańalań.', reload: 'Jańalaw'
   },
   ru: {
-    nav_sphere: 'Волшебная сфера', nav_games: 'Игры', nav_letters: 'Буквы', nav_math: 'Matematika', nav_alphabet: 'Инструкция', nav_contact: 'Контакты',
+    nav_sphere: 'Волшебная сфера', nav_games: 'Игры', nav_letters: 'Буквы', nav_math: 'Математика', nav_alphabet: 'Инструкция', nav_contact: 'Контакты',
     hint_spin: 'ВРАЩАЙТЕ И ВЫБИРАЙТЕ', play_arrow: 'Начать →', close: 'Закрыть', scroll: 'ЛИСТАЙТЕ',
     menu_intro: 'Яркие игры для детей',
     gallery_left: 'АЛФАВИТ · 28 + ʼ', gallery_right: 'ИГРА · ЦВЕТ · 3D',
@@ -160,8 +160,8 @@ const I18N = {
   }
 };
 const LANGS = [
-  { code: 'uz', name: 'Özbekçe', short: 'UZ' },
-  { code: 'kaa', name: 'Qaraqalpaqça', short: 'QQ' },
+  { code: 'uz', name: 'Özbekça', short: 'UZ' },
+  { code: 'kaa', name: 'Qaraqalpaqsha', short: 'QQ' },
   { code: 'ru', name: 'Русский', short: 'RU' },
   { code: 'en', name: 'English', short: 'EN' }
 ];
@@ -830,9 +830,9 @@ const GUIDE_DATA = normalizeUzCatalog({
     lead: `VESNA KIDS — 28 hárip + ʼ, ${KIDS_ITEMS.length} reńli oyın.`,
     cards: [
       { title: '1. Sehirli shar', tag: '3D saylaw', items: ['Shardı aylandırıp oyın yamasa hárip saylań.', 'Kartanı eki márte basıp «Oynaw →» túymesin basıń.'] },
-      { title: `2. Oyınlar (${KIDS_ITEMS.length})`, tag: 'Súwret awı · sóz qurıw · yad', items: ['Hár oyında juldızsha toplaydı.', 'Sorawlar qaytalanbaydı, túymeler japıraq.'] },
+      { title: `2. Oyınlar (${KIDS_ITEMS.length})`, tag: 'Súwret awı · sóz qurıw · yad', items: ['Hár durıs juwap ushın juldızsha alasız.', 'Sorawlar qaytalanbaydı, túymeler jarqın janadı.'] },
       { title: '3. PvP jarıs', tag: '1 vs 1', items: ['«⚔️ PvP» arqalı eki oyınshı jarısadı.', 'Dáslep durıs juwap bergen juldızsha aladı.'] },
-      { title: '4. Álippe', tag: '28 hárip + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç hám ʼ (tutuq belgisi).', 'Hárip kestesinen de oyın ashıw mumkin.'] }
+      { title: '4. Álipbe', tag: '28 hárip + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç hám ʼ (tutuq belgisi).', 'Hárip kestesinen de oyın ashıw mumkin.'] }
     ],
     footLeft: 'Jabıw: ESC yamasa «Jabıw».',
     footRight: st('credit')
