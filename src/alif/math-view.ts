@@ -234,7 +234,6 @@ export function createMathView() {
     }
 
     layout.append(left, stage)
-    shell.appendChild(layout)
 
     const dock = document.createElement('div')
     dock.className = 'alpha-games-dock'
@@ -262,7 +261,15 @@ export function createMathView() {
       card.querySelector('[data-role="pvp"]')?.addEventListener('click', () => openEduGame({ ...item, config: { ...(item.config || {}), pvpMode: true } }))
       grid.appendChild(card)
     })
-    shell.appendChild(dock)
+
+    if (topic.id === 'karra') {
+      layout.classList.add('math-layout--karra')
+      layout.appendChild(dock)
+      shell.appendChild(layout)
+    } else {
+      shell.appendChild(layout)
+      shell.appendChild(dock)
+    }
 
     host.appendChild(shell)
     if (isVisible) startArt()
