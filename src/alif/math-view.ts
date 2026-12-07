@@ -1,7 +1,7 @@
 import { EDU_ITEMS, openEduGame } from './edu-engine.js'
 import { drawIllustration } from './edu-art.js'
 import { isDayMode, onThemeChange } from './theme.ts'
-import { TOPIC_I18N, TOPIC_META, type Lang, type MathTopicId } from './math-copy.ts'
+import { MEASUREMENT_TOPIC, NUMBER_WORDS, TOPIC_I18N, TOPIC_META, type Lang, type MathTopicId } from './math-copy.ts'
 import { normalizeUzDeep, normalizeUzText } from './uz-text.ts'
 
 interface MathTopic {
@@ -20,9 +20,21 @@ function getLang(): Lang {
   return value === 'kaa' || value === 'ru' || value === 'en' ? value : 'uz'
 }
 
+const NUMBER_GUIDE_COPY: Record<Lang, { title: string; sub: string }> = {
+  uz: { title: "Raqam va uning nomi", sub: "Raqamni ko'rib, ona tilidagi nomini o'qing." },
+  kaa: { title: 'San hám onıń atı', sub: 'Sandı kórip, ana tilindegi atın oqıń.' },
+  ru: { title: 'Цифра и её название', sub: 'Смотрите на цифру и читайте её название.' },
+  en: { title: 'Number and its name', sub: 'Look at the digit and read its name.' }
+}
+
 function getTopics(lang: Lang): MathTopic[] {
   const pack = TOPIC_I18N[lang] || TOPIC_I18N.uz
-  return TOPIC_META.map((meta, i) => normalizeUzDeep({ ...meta, ...pack.topics[i] }, lang)) as MathTopic[]
+  const baseIds = TOPIC_META.filter((meta) => meta.id !== 'olcham').map((meta) => meta.id)
+  const combined = TOPIC_META.map((meta) => {
+    if (meta.id === 'olcham') return { ...meta, ...MEASUREMENT_TOPIC[lang] }
+    return { ...meta, ...pack.topics[baseIds.indexOf(meta.id)] }
+  })
+  return normalizeUzDeep(combined, lang) as MathTopic[]
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -190,7 +202,7 @@ export function createMathView() {
           </div>
           <canvas class="alpha-stage-art karra-art" width="124" height="124"></canvas>
         </div>
-        <div class="karra-n-row" aria-label="${pickLabelByLang[getLang()]}">${numbers.map((value) => `<button type="button" class="karra-n-btn ${value === n ? 'is-active' : ''}" data-n="${value}" aria-pressed="${value === n}">${value}</button>`).join('')}</div>
+        <div class="karra-n-row" aria-label="${pickLabelByLang[getLang()]}">${numbers.map((value) => `<button type="button" class="karra-n-btn ${value === n ? 'is-active' : ''}" data-n="${value}" aria-pressed="${value === n}"><span class="karra-n-num">${value}</span><span class="karra-n-word">${NUMBER_WORDS[getLang()][value - 1]}</span></button>`).join('')}</div>
         <div class="karra-table" style="--karra-accent:${topic.accent}">
           ${numbers.map((m, i) => `<div class="karra-row" style="animation-delay:${i * 35}ms"><span class="karra-eq">${n} × ${m}</span><span class="karra-eq-sign">=</span><strong class="karra-ans">${n * m}</strong><span class="karra-dots" aria-hidden="true">${Array.from({ length: Math.min(m, 10) }, () => '<i></i>').join('')}</span></div>`).join('')}
         </div>
@@ -228,6 +240,16 @@ export function createMathView() {
       artCanvases.push({ canvas: art, art: topic.art, accent: topic.accent, size: 96 })
       top.append(info, art)
       stage.appendChild(top)
+      if (topic.id === 'raqam') {
+        const guideCopy = NUMBER_GUIDE_COPY[getLang()]
+        const guide = document.createElement('div')
+        guide.className = 'math-number-guide'
+        guide.innerHTML = `
+          <div class="math-number-guide-head"><strong>${copy.numbers || guideCopy.title}</strong><span>${copy.numbersSub || guideCopy.sub}</span></div>
+          <div class="math-number-grid">${NUMBER_WORDS[getLang()].map((word, index) => `<div class="math-number-chip"><b>${index + 1}</b><span>${word}</span></div>`).join('')}</div>
+        `
+        stage.appendChild(guide)
+      }
       const prompt = getPrompt()
       if (!promptOpts.length) resetPrompt()
       stage.appendChild(buildQuiz(prompt, copy, ''))
@@ -236,11 +258,8 @@ export function createMathView() {
     layout.append(left, stage)
 
     const dock = document.createElement('div')
-    dock.className = 'alpha-games-dock'
+    dock.className = 'alpha-games-dock math-games-dock'
     dock.innerHTML = `
-      <div class="alpha-games-head">
-        <div><h3 class="alpha-games-title">${copy.games}</h3><p class="alpha-games-sub">${topic.title} · ${copy.gamesSub}</p></div>
-      </div>
       <div class="alpha-games-grid math-games-grid"></div>
     `
     const grid = dock.querySelector('.alpha-games-grid') as HTMLElement
@@ -262,14 +281,9 @@ export function createMathView() {
       grid.appendChild(card)
     })
 
-    if (topic.id === 'karra') {
-      layout.classList.add('math-layout--karra')
-      layout.appendChild(dock)
-      shell.appendChild(layout)
-    } else {
-      shell.appendChild(layout)
-      shell.appendChild(dock)
-    }
+    layout.classList.add('math-layout--inline-games')
+    layout.appendChild(dock)
+    shell.appendChild(layout)
 
     host.appendChild(shell)
     if (isVisible) startArt()

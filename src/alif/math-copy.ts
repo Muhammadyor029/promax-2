@@ -1,7 +1,7 @@
 import { normalizeUzCatalog } from './uz-text.ts'
 
 export type Lang = 'uz' | 'kaa' | 'ru' | 'en'
-export type MathTopicId = 'raqam' | 'qoshish' | 'ayirish' | 'mantiq' | 'karra' | 'tez'
+export type MathTopicId = 'raqam' | 'qoshish' | 'ayirish' | 'mantiq' | 'olcham' | 'karra' | 'tez'
 
 type Prompt = { q: string; options: string[]; answer: string; explain: string }
 type TopicCopy = { title: string; sub: string; desc: string; prompts: Prompt[] }
@@ -12,10 +12,66 @@ type Pack = {
   section: string
   games: string
   gamesSub: string
+  numbers?: string
+  numbersSub?: string
   next: string
   retry: string
   topics: TopicCopy[]
 }
+
+export const MEASUREMENT_TOPIC: Record<Lang, TopicCopy> = normalizeUzCatalog({
+  uz: {
+    title: "O'lchamlar",
+    sub: 'uzunlik, kattalik, vaqt',
+    desc: "Uzunlik, kattalik, og'irlik va vaqtni taqqoslashni o'rganing.",
+    prompts: [
+      { q: "Qaysi biri uzunroq: qalam yoki chizg'ich?", options: ['Qalam', "Chizg'ich", 'Ikkalasi teng', 'Bilmayman'], answer: "Chizg'ich", explain: "Chizg'ich odatda qalamdan uzunroq." },
+      { q: 'Qaysi biri kattaroq: fil yoki sichqon?', options: ['Sichqon', 'Fil', 'Ikkalasi teng', 'Tovuq'], answer: 'Fil', explain: 'Fil sichqondan ancha katta.' },
+      { q: '1 metr necha santimetr?', options: ['10 sm', '50 sm', '100 sm', '1000 sm'], answer: '100 sm', explain: '1 metr = 100 santimetr.' },
+      { q: "Qaysi biri og'irroq: 1 kg paxta yoki 1 kg temir?", options: ['Paxta', 'Temir', 'Ikkalasi teng', 'Bilmayman'], answer: 'Ikkalasi teng', explain: 'Ikkalasi ham 1 kilogramm.' }
+    ]
+  },
+  kaa: {
+    title: 'Ólshemler',
+    sub: 'uzınlıq, úlkenlik, waqıt',
+    desc: 'Uzınlıqtı, úlkenlikti, awırlıqtı hám waqıttı salıstırıwdı úyreniń.',
+    prompts: [
+      { q: 'Qaysısı uzınraq: qálem yamasa sızǵısh?', options: ['Qálem', 'Sızǵısh', 'Ekewi teń', 'Bilmiymen'], answer: 'Sızǵısh', explain: 'Sızǵısh ádette qálemnen uzınraq.' },
+      { q: 'Qaysısı úlkenirek: pil yamasa tıshqan?', options: ['Tıshqan', 'Pil', 'Ekewi teń', 'Tawıq'], answer: 'Pil', explain: 'Pil tıshqannan anaǵurlım úlken.' },
+      { q: '1 metr neshe santimetr?', options: ['10 sm', '50 sm', '100 sm', '1000 sm'], answer: '100 sm', explain: '1 metr = 100 santimetr.' },
+      { q: 'Qaysısı awırraq: 1 kg paxta yamasa 1 kg temir?', options: ['Paxta', 'Temir', 'Ekewi teń', 'Bilmiymen'], answer: 'Ekewi teń', explain: 'Ekewi de 1 kilogramm.' }
+    ]
+  },
+  ru: {
+    title: 'Измерения',
+    sub: 'длина, размер, время',
+    desc: 'Учитесь сравнивать длину, размер, вес и время.',
+    prompts: [
+      { q: 'Что длиннее: карандаш или линейка?', options: ['Карандаш', 'Линейка', 'Одинаково', 'Не знаю'], answer: 'Линейка', explain: 'Линейка обычно длиннее карандаша.' },
+      { q: 'Кто больше: слон или мышка?', options: ['Мышка', 'Слон', 'Одинаково', 'Курица'], answer: 'Слон', explain: 'Слон намного больше мышки.' },
+      { q: 'Сколько сантиметров в 1 метре?', options: ['10 см', '50 см', '100 см', '1000 см'], answer: '100 см', explain: '1 метр = 100 сантиметров.' },
+      { q: 'Что тяжелее: 1 кг ваты или 1 кг железа?', options: ['Вата', 'Железо', 'Одинаково', 'Не знаю'], answer: 'Одинаково', explain: 'Оба весят 1 килограмм.' }
+    ]
+  },
+  en: {
+    title: 'Measurements',
+    sub: 'length, size, time',
+    desc: 'Learn to compare length, size, weight and time.',
+    prompts: [
+      { q: 'Which is longer: a pencil or a ruler?', options: ['Pencil', 'Ruler', 'Same', 'Not sure'], answer: 'Ruler', explain: 'A ruler is usually longer than a pencil.' },
+      { q: 'Which is bigger: an elephant or a mouse?', options: ['Mouse', 'Elephant', 'Same', 'Chicken'], answer: 'Elephant', explain: 'An elephant is much bigger than a mouse.' },
+      { q: 'How many centimetres are in 1 metre?', options: ['10 cm', '50 cm', '100 cm', '1000 cm'], answer: '100 cm', explain: '1 metre = 100 centimetres.' },
+      { q: 'Which is heavier: 1 kg of cotton or 1 kg of iron?', options: ['Cotton', 'Iron', 'Same', 'Not sure'], answer: 'Same', explain: 'Both weigh 1 kilogram.' }
+    ]
+  }
+})
+
+export const NUMBER_WORDS = normalizeUzCatalog({
+  uz: ['bir', 'ikki', 'uch', "to'rt", 'besh', 'olti', 'yetti', 'sakkiz', "to'qqiz", "o'n", "o'n bir", "o'n ikki", "o'n uch", "o'n to'rt", "o'n besh", "o'n olti", "o'n yetti", "o'n sakkiz", "o'n to'qqiz", 'yigirma'],
+  kaa: ['bir', 'eki', 'úsh', 'tórt', 'bes', 'altı', 'jeti', 'segiz', 'toǵız', 'on', 'on bir', 'on eki', 'on úsh', 'on tórt', 'on bes', 'on altı', 'on jeti', 'on segiz', 'on toǵız', 'jigirma'],
+  ru: ['один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать', 'двадцать'],
+  en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty']
+}) as Record<Lang, string[]>
 
 export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
   uz: {
@@ -25,6 +81,8 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
     section: 'Matematika bölimi',
     games: 'Matematika öyinlari',
     gamesSub: 'bölimga mos maşqlar',
+    numbers: 'Raqam va uning nomi',
+    numbersSub: "Raqamni ko'rib, ona tilidagi nomini o'qing.",
     next: 'Keyingisi...',
     retry: 'Yana urinib köring.',
     topics: [
@@ -35,7 +93,9 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
         prompts: [
           { q: 'Qaysi son 6 dan katta?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 soni 6 dan katta.' },
           { q: '1 dan keyin qaysi son keladi?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Sanaş tartibi: 1, 2, 3...' },
-          { q: '10 va 12 orasida qaysi son bor?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 dan keyin 11, keyin 12 keladi.' }
+          { q: '10 va 12 orasida qaysi son bor?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 dan keyin 11, keyin 12 keladi.' },
+          { q: '1 sonining nomi qanday?', options: ['bir', 'ikki', 'uch', "to'rt"], answer: 'bir', explain: '1 — bir.' },
+          { q: '2 sonining nomi qanday?', options: ['bir', 'ikki', 'uch', 'besh'], answer: 'ikki', explain: '2 — ikki.' }
         ]
       },
       {
@@ -106,6 +166,8 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
     section: 'Matematika bólimi',
     games: 'Matematika oyınları',
     gamesSub: 'bólimge sáykes mashqlar',
+    numbers: 'San hám onıń atı',
+    numbersSub: 'Sandı kórip, ana tilindegi atın oqıń.',
     next: 'Keyingisi...',
     retry: 'Jáne urınıp kóriń.',
     topics: [
@@ -116,7 +178,9 @@ export const TOPIC_I18N: Record<Lang, Pack> = normalizeUzCatalog({
         prompts: [
           { q: 'Qaysı san 6 dan úlken?', options: ['4', '5', '9', '3'], answer: '9', explain: '9 sanı 6 dan úlken.' },
           { q: '1 den keyin qaysı san keledi?', options: ['0', '2', '3', '5'], answer: '2', explain: 'Sanaw tártibi: 1, 2, 3...' },
-          { q: '10 hám 12 arasında qaysı san bar?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 nan keyin 11, keyin 12 keledi.' }
+          { q: '10 hám 12 arasında qaysı san bar?', options: ['9', '11', '13', '8'], answer: '11', explain: '10 nan keyin 11, keyin 12 keledi.' },
+          { q: '1 sanınıń atı qanday?', options: ['bir', 'eki', 'úsh', 'tórt'], answer: 'bir', explain: '1 — bir.' },
+          { q: '2 sanınıń atı qanday?', options: ['bir', 'eki', 'úsh', 'bes'], answer: 'eki', explain: '2 — eki.' }
         ]
       },
       {
@@ -349,6 +413,7 @@ export const TOPIC_META: Array<{ id: MathTopicId; art: string; accent: string; i
   { id: 'qoshish', art: 'yulduz', accent: '#5eead4', itemIds: [15, 16, 17, 18] },
   { id: 'ayirish', art: 'sar', accent: '#ffd166', itemIds: [19, 20] },
   { id: 'mantiq', art: 'gul', accent: '#a78bfa', itemIds: [23, 25, 26, 31] },
+  { id: 'olcham', art: 'tarozi', accent: '#38bdf8', itemIds: [14, 30, 31, 25] },
   { id: 'karra', art: 'yulduz2', accent: '#f59e0b', itemIds: [18, 21, 22, 37] },
   { id: 'tez', art: 'raketa', accent: '#ff8fab', itemIds: [21, 37, 24, 40] }
 ]
