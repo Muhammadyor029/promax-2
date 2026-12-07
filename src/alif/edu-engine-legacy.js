@@ -3200,116 +3200,207 @@ export function openEduGame(item, onClose) {
       }
     }
 
-    function drawTugMachine(ctx, x, y, size, time, accent, facing) {
+    function drawTugKid(ctx, x, y, size, time, accent, facing, number) {
       const day = isDayMode();
       const dir = facing === 'left' ? -1 : 1;
       const s = size / 100;
-      const bob = Math.sin(time * 5 + (facing === 'left' ? 0 : 1.8)) * 1.4;
+      const phase = facing === 'left' ? 0.4 : 2.1;
+      const bob = Math.sin(time * 3.4 + phase) * 1.6;
+      const sway = Math.sin(time * 2.6 + phase) * 1.2;
+      const tug = (Math.sin(time * 6.2 + phase) + 1) * 0.5;
+      const blink = ((time * 1.1 + phase) % 4.2) > 4.02;
+      const skin = facing === 'left' ? '#f6c9a6' : '#d09468';
+      const skinShade = facing === 'left' ? '#e3a77d' : '#b9774f';
+      const hair = facing === 'left' ? '#26344d' : '#4a2b21';
       ctx.save();
       ctx.translate(x, y + bob);
       ctx.scale(dir * s, s);
 
-      ctx.fillStyle = day ? 'rgba(15, 23, 42, 0.16)' : 'rgba(2, 6, 23, 0.42)';
+      ctx.fillStyle = day ? 'rgba(15, 23, 42, 0.17)' : 'rgba(2, 6, 23, 0.45)';
       ctx.beginPath();
-      ctx.ellipse(0, 2, 46, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 36, 7, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#0b1120';
-      roundRect(ctx, -40, -26, 80, 18, 9);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.strokeStyle = '#2b3a55';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(-9, -31 + sway);
+      ctx.lineTo(-15, -13);
+      ctx.stroke();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.moveTo(8, -31 - sway);
+      ctx.lineTo(14, -13);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(-18, -3, 10, 5.5, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(17, -3, 10, 5.5, 0.08, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-27, -3);
+      ctx.lineTo(-9, -3);
+      ctx.moveTo(8, -3);
+      ctx.lineTo(26, -3);
+      ctx.stroke();
+
+      const shirt = ctx.createLinearGradient(-19, -72, 20, -25);
+      shirt.addColorStop(0, accent);
+      shirt.addColorStop(0.62, day ? '#ffffff' : '#dbeafe');
+      shirt.addColorStop(1, day ? '#cbd5e1' : '#94a3b8');
+      ctx.fillStyle = shirt;
+      roundRect(ctx, -19, -73, 38, 46, 13);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.globalAlpha = 1;
 
-      for (const wx of [-26, -6, 14]) {
-        ctx.save();
-        ctx.translate(wx, -10);
-        ctx.rotate(time * 6 + wx * 0.08);
-        ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = accent;
+      roundRect(ctx, -19, -30, 38, 8, 4);
+      ctx.fill();
+
+      ctx.save();
+      ctx.scale(dir, 1);
+      ctx.fillStyle = day ? '#0f172a' : '#f8fafc';
+      ctx.font = '900 14px "Nunito", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(number), 0, -48);
+      ctx.restore();
+
+      ctx.strokeStyle = skinShade;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(-10, -64);
+      ctx.quadraticCurveTo(12, -55, 32, -46);
+      ctx.stroke();
+
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(12, -64);
+      ctx.quadraticCurveTo(30, -57, 38, -45 + tug * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(10, -65);
+      ctx.lineTo(17, -62);
+      ctx.stroke();
+
+      ctx.fillStyle = skinShade;
+      ctx.beginPath();
+      ctx.arc(33, -46, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(39, -45 + tug * 2, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin;
+      roundRect(ctx, -5, -80, 10, 10, 4);
+      ctx.fill();
+
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.arc(0, -92, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(1, -89, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(-14, -88, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(16, -88, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (number === '2') {
+        ctx.fillStyle = accent;
         ctx.beginPath();
-        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.ellipse(-1, -99, 15, 6, -0.1, Math.PI, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        roundRect(ctx, 11, -100, 13, 4, 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = hair;
         ctx.beginPath();
-        ctx.moveTo(-6, 0);
-        ctx.lineTo(6, 0);
-        ctx.moveTo(0, -6);
-        ctx.lineTo(0, 6);
-        ctx.stroke();
-        ctx.restore();
+        ctx.arc(-8, -100, 7, Math.PI * 1.05, Math.PI * 1.92);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(6, -101, 8, Math.PI * 1.02, Math.PI * 1.9);
+        ctx.fill();
       }
 
-      const body = ctx.createLinearGradient(-38, -66, 38, -18);
-      body.addColorStop(0, accent);
-      body.addColorStop(0.5, '#172554');
-      body.addColorStop(1, '#020617');
-      ctx.fillStyle = body;
-      roundRect(ctx, -38, -66, 76, 46, 14);
-      ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.7;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      const eyeY = -91;
+      ctx.strokeStyle = '#1f2937';
+      ctx.fillStyle = '#1f2937';
+      ctx.lineWidth = 1.8;
+      for (const eyeX of [-5, 6]) {
+        if (blink) {
+          ctx.beginPath();
+          ctx.moveTo(eyeX - 3, eyeY);
+          ctx.quadraticCurveTo(eyeX, eyeY + 1.6, eyeX + 3, eyeY);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(eyeX, eyeY, 3.6, 4.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1f2937';
+          ctx.beginPath();
+          ctx.arc(eyeX + 1.2, eyeY + 0.3, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-      ctx.fillStyle = day ? '#f8fafc' : '#0b1120';
-      roundRect(ctx, -16, -88, 42, 28, 9);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.strokeStyle = '#1f2937';
       ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, -96);
+      ctx.lineTo(-3, -97);
+      ctx.moveTo(4, -97);
+      ctx.lineTo(9, -96);
       ctx.stroke();
 
-      const glass = ctx.createLinearGradient(-10, -82, 22, -66);
-      glass.addColorStop(0, day ? '#bae6fd' : '#67e8f9');
-      glass.addColorStop(1, day ? '#7dd3fc' : '#2563eb');
-      ctx.fillStyle = glass;
-      roundRect(ctx, -9, -82, 28, 15, 5);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+      ctx.beginPath();
+      ctx.arc(-9, -85, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(10, -85, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#9f1239';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(-10, -88);
-      ctx.lineTo(-10, -104);
+      ctx.arc(0, -84, 5, 0.15 * Math.PI, 0.85 * Math.PI);
       ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(-10, -107, 4, 0, Math.PI * 2);
-      ctx.fill();
 
-      ctx.fillStyle = '#fef9c3';
-      ctx.beginPath();
-      ctx.arc(36, -50, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.arc(36, -50, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(34, -34);
-      ctx.quadraticCurveTo(50, -28, 52, -6);
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(52, -3, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      for (let i = 0; i < 3; i++) {
-        const k = (time * 0.85 + i / 3) % 1;
-        ctx.fillStyle = `rgba(148, 163, 184, ${0.22 * (1 - k)})`;
+      if (tug > 0.72) {
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = (tug - 0.72) * 2.4;
         ctx.beginPath();
-        ctx.arc(-34 - k * 12, -70 - k * 20, 3 + k * 4, 0, Math.PI * 2);
+        ctx.arc(-24, -88, 2.2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-20, -94, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
       }
 
       ctx.restore();
@@ -3421,20 +3512,20 @@ export function openEduGame(item, onClose) {
         ctx.restore();
 
         const groundY = h * 0.68;
-        const machineSize = Math.min(118, w * 0.23);
-        const leftX = Math.max(machineSize * 0.56, w * 0.18);
-        const rightX = w - Math.max(machineSize * 0.56, w * 0.18);
-        drawTugMachine(ctx, leftX, groundY, machineSize, t, '#22d3ee', 'right');
-        drawTugMachine(ctx, rightX, groundY, machineSize, t + 1.2, '#fb923c', 'left');
+        const kidSize = Math.min(118, w * 0.23);
+        const leftX = Math.max(kidSize * 0.58, w * 0.18);
+        const rightX = w - Math.max(kidSize * 0.58, w * 0.18);
+        drawTugKid(ctx, leftX, groundY, kidSize, t, '#22d3ee', 'right', '1');
+        drawTugKid(ctx, rightX, groundY, kidSize, t + 1.2, '#fb923c', 'left', '2');
 
         const markerX = w * 0.5 - (pull - 0.5) * w * 0.62;
-        const ropeY = groundY - 3;
+        const ropeY = groundY - kidSize * 0.42;
         ctx.strokeStyle = day ? '#0f172a' : '#f8fafc';
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(leftX + machineSize * 0.52, ropeY);
-        ctx.lineTo(rightX - machineSize * 0.52, ropeY);
+        ctx.moveTo(leftX + kidSize * 0.40, ropeY);
+        ctx.lineTo(rightX - kidSize * 0.40, ropeY);
         ctx.stroke();
         ctx.fillStyle = '#f97316';
         ctx.beginPath();
