@@ -1,12 +1,13 @@
+import { emblem } from './quest-emblems.js';
 /* VESNA.KIDS — qöşimça qatlam:
    tillar (uz/kaa/ru/en), kontakt, sozlamalar, robot-yordamchi, köz dam oliş taymeri,
    tölqin effekti (sayt sönadi va qaytadi), köz maşqlari, xatolarni körsatish.
    Asosiy 3D kod (index.html) bilan faqat DOM va 'alif:robot-click' hodisasi orqali boğlanadi. */
 
 import { toggleTheme, onThemeChange } from './theme.ts';
+import { scenePaths } from './routes.ts';
 import { EDU_ITEMS as KIDS_ITEMS, getKidsProgress } from './edu-engine.js';
 import { setContentLang, st } from './senior-content.js';
-import { normalizeUzCatalog, normalizeUzDeep, normalizeUzText } from './uz-text.ts';
 
 // ───────────────────────── SOZLAMALAR (SHUNI O'ZGARTIR) ─────────────────────────
 const CONFIG = {
@@ -31,11 +32,11 @@ const I18N = {
     hint_spin: 'AYLANTIRIB TANLANG', play_arrow: 'Boşlaş →', close: 'Yopiş', scroll: 'SURİŞ',
     menu_intro: 'Bolalar uçun rangli öyinlar',
     gallery_left: 'VESNA · 28 HARF + ʼ', gallery_right: 'ÖYIN · RANG · 3D',
-    tag1: 'Bolalar uçun', tag2: 'Alifbo', tag3: '42 ta öyin',
+    tag1: 'Bolalar uçun', tag2: 'Yangi alifbo', tag3: KIDS_ITEMS.length + ' ta öyin',
     set_every: 'Köz uçun dam oliş eslatmasi', set_rest: 'Dam oliş davomiyligi', min: 'daq', sec: 's',
     rest_now: 'Hozir dam olamiz', eye_now: 'Köz maşqi',
     theme_mode: 'Kungi / Tungi rejim', theme_day: 'Kun', theme_night: 'Tun',
-    guide_btn: 'Yöriqnoma', guide_title: 'VESNA KIDS — Yöriqnoma', guide_sub: 'Boğça va 1-sinf öquvçilari uçun',
+    guide_btn: 'Yöriqnoma', guide_title: 'VESNA KIDS — Yöriqnoma', guide_sub: 'Bog‘cha va 1–4-sinf bolalari uchun',
     greet: ['Salom! Men Vesna. Meni bosib kör!', 'Birga öynaymizmi?'],
     again: 'Yana salom! Davom etamizmi?',
     prompt_now: 'Hozir dam olamiz', prompt_later: '5 daqiqadan keyin',
@@ -60,15 +61,15 @@ const I18N = {
     mail_subject: 'VESNA haqida', err_boot: 'Sayt töliq yuklanmadi. Sahifani yangilang.', reload: 'Yangilaş'
   },
   kaa: {
-    nav_sphere: 'Sehirli shar', nav_games: 'Oyınlar', nav_letters: 'Háripler', nav_math: 'Matematika', nav_alphabet: 'Qollanba', nav_contact: 'Baylanıs',
+    nav_sphere: 'Sehirli shar', nav_games: 'Oyınlar', nav_letters: 'Háripner', nav_math: 'Matematika', nav_alphabet: 'Bağanısh', nav_contact: 'Baylanıs',
     hint_spin: 'AYLANDIRIP SAYLAŃ', play_arrow: 'Baslaw →', close: 'Jabıw', scroll: 'SÚRIŃ',
     menu_intro: 'Balalar ushın reńli oyınlar',
     gallery_left: 'VESNA · 28 HÁRIP + ʼ', gallery_right: 'OYIN · REŃ · 3D',
-    tag1: 'Balalar ushın', tag2: 'Álipbe', tag3: '42 oyın',
+    tag1: 'Balalar ushın', tag2: 'Jańa álippe', tag3: KIDS_ITEMS.length + ' oyın',
     set_every: 'Kóz dem alıw eskertiwi', set_rest: 'Dem alıw dawamlılığı', min: 'min', sec: 's',
     rest_now: 'Házir dem alamız', eye_now: 'Kóz shınıǵıwı',
     theme_mode: 'Kún / Tún rejimi', theme_day: 'Kún', theme_night: 'Tún',
-    guide_btn: 'Qollanba', guide_title: 'VESNA KIDS — Qollanba', guide_sub: 'Bala baqsha hám 1-klass oqıwshıları ushın',
+    guide_btn: 'Bağanısh', guide_title: 'VESNA KIDS — Bağanısh', guide_sub: 'Bala baqsha hám 1–4-klass oqıwshıları ushın',
     greet: ['Sálem! Men Vesna. Maǵan bas!', 'Birge oynayıqpa?'],
     again: 'Taǵı sálem! Dawam etemizbe?',
     prompt_now: 'Házir dem alamız', prompt_later: '5 minuttan keyin',
@@ -93,15 +94,15 @@ const I18N = {
     mail_subject: 'VESNA KIDS haqqında', err_boot: 'Sayt tolıq júklenbedi. Betti jańalań.', reload: 'Jańalaw'
   },
   ru: {
-    nav_sphere: 'Волшебная сфера', nav_games: 'Игры', nav_letters: 'Буквы', nav_math: 'Математика', nav_alphabet: 'Инструкция', nav_contact: 'Контакты',
+    nav_sphere: 'Волшебная сфера', nav_games: 'Игры', nav_letters: 'Буквы', nav_math: 'Matematika', nav_alphabet: 'Инструкция', nav_contact: 'Контакты',
     hint_spin: 'ВРАЩАЙТЕ И ВЫБИРАЙТЕ', play_arrow: 'Начать →', close: 'Закрыть', scroll: 'ЛИСТАЙТЕ',
     menu_intro: 'Яркие игры для детей',
     gallery_left: 'АЛФАВИТ · 28 + ʼ', gallery_right: 'ИГРА · ЦВЕТ · 3D',
-    tag1: 'Для детей', tag2: 'Алфавит', tag3: '42 игры',
+    tag1: 'Для детей', tag2: 'Новый алфавит', tag3: KIDS_ITEMS.length + ' игр',
     set_every: 'Напоминание об отдыхе для глаз', set_rest: 'Длительность отдыха', min: 'мин', sec: 'с',
     rest_now: 'Отдохнём сейчас', eye_now: 'Зарядка для глаз',
     theme_mode: 'Дневной / Ночной режим', theme_day: 'День', theme_night: 'Ночь',
-    guide_btn: 'Инструкция', guide_title: 'VESNA KIDS — Инструкция', guide_sub: 'Для дошкольников и первоклассников',
+    guide_btn: 'Инструкция', guide_title: 'VESNA KIDS — Инструкция', guide_sub: 'Для дошкольников и учеников 1–4 классов',
     greet: ['Привет! Я Весна. Нажми на меня!', 'Давай играть вместе?'],
     again: 'Снова привет! Продолжим?',
     prompt_now: 'Отдохнём сейчас', prompt_later: 'Через 5 минут',
@@ -130,11 +131,11 @@ const I18N = {
     hint_spin: 'SPIN AND PICK', play_arrow: 'Start →', close: 'Close', scroll: 'SCROLL',
     menu_intro: 'Colorful games for kids',
     gallery_left: 'ALPHABET · 28 + ʼ', gallery_right: 'PLAY · COLOR · 3D',
-    tag1: 'For kids', tag2: 'Alphabet', tag3: '42 games',
+    tag1: 'For kids', tag2: 'New alphabet', tag3: KIDS_ITEMS.length + ' games',
     set_every: 'Eye-rest reminder', set_rest: 'Rest length', min: 'min', sec: 's',
     rest_now: 'Rest now', eye_now: 'Eye exercise',
     theme_mode: 'Day / Night mode', theme_day: 'Day', theme_night: 'Night',
-    guide_btn: 'Guide', guide_title: 'VESNA KIDS — User Guide', guide_sub: 'For kindergarten and first-grade kids',
+    guide_btn: 'Guide', guide_title: 'VESNA KIDS — User Guide', guide_sub: 'For kindergarten and grades 1–4',
     greet: ["Hi! I'm Vesna. Tap me!", "Shall we play together?"],
     again: 'Hi again! Shall we continue?',
     prompt_now: 'Rest now', prompt_later: 'In 5 minutes',
@@ -160,8 +161,8 @@ const I18N = {
   }
 };
 const LANGS = [
-  { code: 'uz', name: 'Özbekça', short: 'UZ' },
-  { code: 'kaa', name: 'Qaraqalpaqsha', short: 'QQ' },
+  { code: 'uz', name: 'Özbekçe', short: 'UZ' },
+  { code: 'kaa', name: 'Qaraqalpaqça', short: 'QQ' },
   { code: 'ru', name: 'Русский', short: 'RU' },
   { code: 'en', name: 'English', short: 'EN' }
 ];
@@ -238,14 +239,13 @@ function detectLang() {
   return CONFIG.defaultLang;
 }
 let lang = detectLang();
-function t(key) { return normalizeUzText((I18N[lang] && I18N[lang][key]) ?? I18N.uz[key] ?? key, lang); }
+function t(key) { return (I18N[lang] && I18N[lang][key]) ?? I18N.uz[key] ?? key; }
 
 function applyLang() {
   window.__alifLang = lang;
   setContentLang(lang);
   document.documentElement.lang = lang === 'kaa' ? 'kk-Latn' : lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   const cur = LANGS.find((l) => l.code === lang);
   const codeEl = $('#lang-code');
   if (codeEl) codeEl.textContent = cur ? cur.short : 'UZ';
@@ -258,9 +258,10 @@ function applyLang() {
 }
 function setLang(code) {
   if (!I18N[code]) return;
-  if (code === lang) { closeLangPop(); return; }
+  lang = code;
   store.set('lang', code);
-  location.reload();
+  applyLang();
+  closeLangPop(true);
 }
 
 // Til tanlash oynasi
@@ -279,8 +280,23 @@ LANGS.forEach((l) => {
   b.addEventListener('click', () => setLang(l.code));
   langPop.appendChild(b);
 });
-function openLangPop() { langPop.classList.add('is-open'); langBtn.setAttribute('aria-expanded', 'true'); langPop.setAttribute('aria-hidden', 'false'); }
-function closeLangPop() { langPop.classList.remove('is-open'); langBtn.setAttribute('aria-expanded', 'false'); langPop.setAttribute('aria-hidden', 'true'); }
+function openLangPop() {
+  langPop.inert = false;
+  langPop.classList.add('is-open');
+  langBtn.setAttribute('aria-expanded', 'true');
+  langPop.setAttribute('aria-hidden', 'false');
+  (langPop.querySelector('.lang-opt.is-active') || langPop.querySelector('.lang-opt'))?.focus({ preventScroll: true });
+}
+function closeLangPop(restoreFocus = false) {
+  if (!langPop.classList.contains('is-open')) return;
+  if (restoreFocus || langPop.contains(document.activeElement)) {
+    langBtn.focus({ preventScroll: true });
+  }
+  langPop.inert = true;
+  langPop.classList.remove('is-open');
+  langBtn.setAttribute('aria-expanded', 'false');
+  langPop.setAttribute('aria-hidden', 'true');
+}
 langBtn.addEventListener('click', (e) => { e.stopPropagation(); langPop.classList.contains('is-open') ? closeLangPop() : openLangPop(); });
 document.addEventListener('pointerdown', (e) => {
   if (!langPop.contains(e.target) && !langBtn.contains(e.target)) closeLangPop();
@@ -813,14 +829,14 @@ function startExercise(id) {
 }
 
 // ───────────────────────── SAYT YO'RIQNOMASI (ALIFBO BÖLIMIDA) ─────────────────────────
-const GUIDE_DATA = normalizeUzCatalog({
+const GUIDE_DATA = {
   uz: {
     lead: `VESNA KIDS — 28 harf + ʼ, ${KIDS_ITEMS.length} ta rangli öyin. Yiğgan yulduzçalaringiz: ${getKidsProgress().stars} ★`,
     cards: [
       { title: '1. 3D sfera', tag: '3D tanlov', items: ['Şarni aylantirib öyin yoki harf tanlang.', 'Kartani ikki marta bosib «Öynaş →» tugmasini bosing.'] },
-      { title: `2. Öyinlar (${KIDS_ITEMS.length})`, tag: 'Rasm ovi · söz quriş · xotira', items: ['Har bir öyinda yulduzça toplaysiz, progress paneli töladi.', 'Savollar takrorlanmaydi, tugmalar kattalaşib yorqin yonadi.'] },
-      { title: '3. PvP duel', tag: '1 vs 1', items: ['«⚔️ PvP» bilan ikki öyinçi bir ekranda bellaşadi.', 'Birinçi töğri javob bergan öyinçi yulduzça oladi.'] },
-      { title: '4. Alifbo', tag: '28 harf + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç va ʼ (tutuq belgisi).', 'Harflar jadvalidan ham öyin oçiş mumkin.'] }
+      { title: `2. Öyinlar (${KIDS_ITEMS.length})`, tag: 'Rasm ovi · söz qurish · xotira', items: ['Har bir öyinda yulduzça toplaysiz, progress paneli töladi.', 'Savollar takrorlanmaydi, tugmalar kattalashib yorqin yonadi.'] },
+      { title: '3. PvP duel', tag: '1 vs 1', items: ['«⚔️ PvP» bilan ikki öyinchi bir ekranda bellashadi.', 'Birinchi töğri javob bergan öyinchi yulduzça oladi.'] },
+      { title: '4. Yangi alifbo', tag: '28 harf + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç va ʼ (tutuq belgisi).', 'Harflar jadvalidan ham öyin ochish mumkin.'] }
     ],
     footLeft: 'Yopiş: ESC yoki «Yopiş».',
     footRight: st('credit')
@@ -829,9 +845,9 @@ const GUIDE_DATA = normalizeUzCatalog({
     lead: `VESNA KIDS — 28 hárip + ʼ, ${KIDS_ITEMS.length} reńli oyın.`,
     cards: [
       { title: '1. Sehirli shar', tag: '3D saylaw', items: ['Shardı aylandırıp oyın yamasa hárip saylań.', 'Kartanı eki márte basıp «Oynaw →» túymesin basıń.'] },
-      { title: `2. Oyınlar (${KIDS_ITEMS.length})`, tag: 'Súwret awı · sóz qurıw · yad', items: ['Hár durıs juwap ushın juldızsha alasız.', 'Sorawlar qaytalanbaydı, túymeler jarqın janadı.'] },
+      { title: `2. Oyınlar (${KIDS_ITEMS.length})`, tag: 'Súwret awı · sóz qurıw · yad', items: ['Hár oyında juldızsha toplaydı.', 'Sorawlar qaytalanbaydı, túymeler japıraq.'] },
       { title: '3. PvP jarıs', tag: '1 vs 1', items: ['«⚔️ PvP» arqalı eki oyınshı jarısadı.', 'Dáslep durıs juwap bergen juldızsha aladı.'] },
-      { title: '4. Álipbe', tag: '28 hárip + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç hám ʼ (tutuq belgisi).', 'Hárip kestesinen de oyın ashıw mumkin.'] }
+      { title: '4. Jańa álippe', tag: '28 hárip + ʼ · Ç Ğ Ö Ş', items: ['7. Ğ, 16. Ö, 21. Ş, 22. Ç hám ʼ (tutuq belgisi).', 'Hárip kestesinen de oyın ashıw mumkin.'] }
     ],
     footLeft: 'Jabıw: ESC yamasa «Jabıw».',
     footRight: st('credit')
@@ -842,7 +858,7 @@ const GUIDE_DATA = normalizeUzCatalog({
       { title: '1. Волшебная сфера', tag: '3D-выбор', items: ['Поверните шар и выберите игру или букву.', 'Нажмите на карточку дважды и выберите «Играть →».'] },
       { title: `2. Игры (${KIDS_ITEMS.length})`, tag: 'Поиск картинок · слова · память', items: ['За каждый правильный ответ вы получаете звезду.', 'Вопросы не повторяются, кнопки ярко подсвечиваются.'] },
       { title: '3. PvP-дуэль', tag: '1 на 1', items: ['Кнопка «⚔️ PvP» запускает дуэль на одном экране.', 'Звезду получает тот, кто ответил первым.'] },
-      { title: '4. Алфавит', tag: '28 букв + ʼ · Ç Ğ Ö Ş', items: ['Порядок: 7. Ğ, 16. Ö, 21. Ş, 22. Ç и ʼ (тутук-белги).', 'Игру можно открыть и из таблицы букв.'] }
+      { title: '4. Новый алфавит', tag: '28 букв + ʼ · Ç Ğ Ö Ş', items: ['Порядок: 7. Ğ, 16. Ö, 21. Ş, 22. Ç и ʼ (тутук-белги).', 'Игру можно открыть и из таблицы букв.'] }
     ],
     footLeft: 'Закрыть: ESC или «Закрыть».',
     footRight: st('credit')
@@ -853,12 +869,12 @@ const GUIDE_DATA = normalizeUzCatalog({
       { title: '1. Magic sphere', tag: '3D picker', items: ['Rotate the globe to pick a game or letter.', 'Tap a card twice and press Play →.'] },
       { title: `2. Games (${KIDS_ITEMS.length})`, tag: 'Picture hunt · words · memory', items: ['Every correct answer earns a shiny star.', 'Questions never repeat and buttons light up.'] },
       { title: '3. PvP duel', tag: '1 vs 1', items: ['Use «⚔️ PvP» for a two-player duel on one screen.', 'The first correct answer wins a star.'] },
-      { title: '4. Alphabet', tag: '28 letters + ʼ · Ç Ğ Ö Ş', items: ['Order: 7. Ğ, 16. Ö, 21. Ş, 22. Ç and ʼ (tutuq sign).', 'Games can also be opened from the letter table.'] }
+      { title: '4. New alphabet', tag: '28 letters + ʼ · Ç Ğ Ö Ş', items: ['Order: 7. Ğ, 16. Ö, 21. Ş, 22. Ç and ʼ (tutuq sign).', 'Games can also be opened from the letter table.'] }
     ],
     footLeft: 'Press ESC or Close to collapse.',
     footRight: st('credit')
   }
-});
+};
 
 const aboutGuideDock = $('#about-guide-dock');
 const aboutGuidePanel = $('#about-guide-panel');
@@ -867,10 +883,11 @@ const aboutGuideClose = $('#about-guide-close');
 const guideBody = $('#guide-body');
 const navGuideBtn = $('#nav-guide');
 const menuGuideBtn = $('#btn-guide-open');
+const isGuidePage = document.body.dataset.scene === 'about';
 
 function renderGuide() {
   if (!guideBody) return;
-  const g = normalizeUzDeep(GUIDE_DATA[lang] || GUIDE_DATA.uz, lang);
+  const g = GUIDE_DATA[lang] || GUIDE_DATA.uz;
   guideBody.innerHTML = '';
 
   const hero = document.createElement('div');
@@ -878,11 +895,12 @@ function renderGuide() {
   const lead = document.createElement('p');
   lead.className = 'guide-hero-lead';
   lead.textContent = g.lead;
+  hero.insertAdjacentHTML('afterbegin', emblem('guide'));
   hero.appendChild(lead);
 
   const grid = document.createElement('div');
   grid.className = 'guide-grid';
-  g.cards.forEach((c) => {
+  g.cards.forEach((c, index) => {
     const card = document.createElement('section');
     card.className = 'guide-card';
     const head = document.createElement('div');
@@ -893,6 +911,7 @@ function renderGuide() {
     const tag = document.createElement('span');
     tag.className = 'guide-card-tag';
     tag.textContent = c.tag;
+    head.insertAdjacentHTML('afterbegin', emblem(['sphere', 'letters', 'math', 'games', 'special', 'guide'][index] || 'guide'));
     head.append(title, tag);
 
     const list = document.createElement('ul');
@@ -921,21 +940,26 @@ function isGuideOpen() {
   return Boolean(aboutGuidePanel && aboutGuidePanel.classList.contains('is-open'));
 }
 
-function openGuide(navigateToAbout = false) {
-  if (navigateToAbout && window.location.hash !== '#about') {
-    window.location.hash = '#about';
+function openGuide(navigateToAbout = false, moveFocus = false) {
+  if (navigateToAbout && !isGuidePage) {
+    location.assign(scenePaths.about);
+    return;
   }
   if (!aboutGuidePanel) return;
   closeLangPop();
   renderGuide();
+  aboutGuidePanel.inert = false;
   aboutGuidePanel.classList.add('is-open');
   aboutGuidePanel.setAttribute('aria-hidden', 'false');
   if (aboutGuideToggle) aboutGuideToggle.setAttribute('aria-expanded', 'true');
   if (aboutGuideDock) aboutGuideDock.classList.add('is-open');
+  if (moveFocus) aboutGuideClose?.focus({ preventScroll: true });
 }
 
 function closeGuide() {
   if (!aboutGuidePanel || !isGuideOpen()) return;
+  if (aboutGuidePanel.contains(document.activeElement)) aboutGuideToggle?.focus({ preventScroll: true });
+  aboutGuidePanel.inert = true;
   aboutGuidePanel.classList.remove('is-open');
   aboutGuidePanel.setAttribute('aria-hidden', 'true');
   if (aboutGuideToggle) aboutGuideToggle.setAttribute('aria-expanded', 'false');
@@ -946,7 +970,7 @@ if (aboutGuideToggle) {
   aboutGuideToggle.addEventListener('click', (e) => {
     e.stopPropagation();
     if (isGuideOpen()) closeGuide();
-    else openGuide(false);
+    else openGuide(false, true);
   });
 }
 if (aboutGuideClose) {
@@ -957,19 +981,24 @@ if (aboutGuideClose) {
 }
 if (navGuideBtn) {
   navGuideBtn.addEventListener('click', () => {
-    if (window.location.hash === '#about' && isGuideOpen()) closeGuide();
-    else openGuide(true);
+    if (isGuidePage && isGuideOpen()) closeGuide();
+    else openGuide(true, true);
   });
 }
 if (menuGuideBtn) {
   menuGuideBtn.addEventListener('click', () => {
     const menuBtn = $('#dock-menu-btn');
     if (menuBtn && menuBtn.classList.contains('is-open')) menuBtn.click();
-    openGuide(true);
+    openGuide(true, true);
   });
 }
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && isGuideOpen()) closeGuide();
+  if (e.key !== 'Escape') return;
+  if (langPop.classList.contains('is-open')) {
+    closeLangPop(true);
+  } else if (isGuideOpen()) {
+    closeGuide();
+  }
 });
 
 // ───────────────────────── ULASH: tugmalar va hodisalar ─────────────────────────
@@ -1018,6 +1047,7 @@ setInterval(() => { if (state === 'awake' && paused) resumeSite(); }, 1500);
 // ───────────────────────── BOSHLASH ─────────────────────────
 renderPicker();
 applyLang();
+if (isGuidePage) openGuide();
 const visited = store.get('visited', '');
 store.set('visited', '1');
 setTimeout(() => {

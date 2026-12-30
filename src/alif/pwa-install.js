@@ -1,29 +1,29 @@
-import { normalizeUzCatalog, normalizeUzDeep } from './uz-text.ts';
+import { registerServiceWorker } from './pwa-registration.ts';
 
-const TEXTS = normalizeUzCatalog({
+const TEXTS = {
   uz: {
-    title: "VESNA KIDS ni örnating",
-    sub: "Tez oçiladi, oflayn ham işlaydi",
-    button: "Örnatiş",
-    close: "Yopiş",
-    help: "Chrome: menyu -> Örnatiş yoki Ilovani qöşiş. Safari: Ulaşiş -> Ekranga qöşiş.",
-    done: "Yöriqnoma körsetildi"
+    title: "VESNA KIDS ni o'rnating",
+    sub: "Tez ochiladi, oflayn ham ishlaydi",
+    button: "O'rnatish",
+    close: "Yopish",
+    help: "Chrome: menyu -> O'rnatish yoki Ilovani qo'shish. Safari: Ulashish -> Ekranga qo'shish.",
+    done: "Yo'riqnoma ko'rsatildi"
   },
   kaa: {
-    title: "VESNA KIDS ti ornatıw",
-    sub: "Tez ashıladı, oflayn da isleydi",
+    title: "VESNA KIDS ti ornatıń",
+    sub: "Tez ashıladı, internetsiz de isleydi",
     button: "Ornatıw",
     close: "Jabıw",
-    help: "Chrome: menyu -> Ornatıw. Safari: Bólisiw -> Ekranǵa qosıw.",
+    help: "Chrome menyusınan ornatıwdı tańlań. Safari de bólisiw menyusınan bas ekranǵa qosıń.",
     done: "Kórsetpe kórsetildi"
   },
   ru: {
     title: "Установить VESNA KIDS",
-    sub: "Открывается быстро и работает офлайн",
+    sub: "Быстро открывается и работает без интернета",
     button: "Установить",
     close: "Закрыть",
-    help: "Chrome: меню -> Установить. Safari: Поделиться -> На домашний экран.",
-    done: "Инструкция показана"
+    help: "В Chrome выберите установку в меню. В Safari откройте «Поделиться» и выберите «На экран Домой».",
+    done: "Инструкция открыта"
   },
   en: {
     title: "Install VESNA KIDS",
@@ -33,23 +33,18 @@ const TEXTS = normalizeUzCatalog({
     help: "Chrome: menu -> Install or Add to Home screen. Safari: Share -> Add to Home Screen.",
     done: "Instructions shown"
   }
-});
+};
 
 const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch { return; } }
 };
 
-let lang = document.documentElement.lang || 'uz';
-const getText = () => normalizeUzDeep(TEXTS[lang] || TEXTS.uz, lang);
+const lang = document.documentElement.lang || 'uz';
+const t = TEXTS[lang] || TEXTS.uz;
 const standalone = navigator.standalone === true || ['standalone', 'fullscreen', 'minimal-ui'].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches);
 
-const registerServiceWorker = () => {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-};
-
-if (document.readyState === 'complete') registerServiceWorker();
-else window.addEventListener('load', registerServiceWorker);
+registerServiceWorker();
 
 if (!standalone && store.get('vesna-pwa-installed') !== '1') {
   const host = document.createElement('div');
@@ -72,49 +67,53 @@ if (!standalone && store.get('vesna-pwa-installed') !== '1') {
   const closeBtn = document.getElementById('pwa-install-close');
   const help = document.getElementById('pwa-install-help');
   let deferred = null;
+  let closed = false;
 
-  const applyText = () => {
-    const t = getText();
-    document.getElementById('pwa-install-title').textContent = t.title;
-    document.getElementById('pwa-install-sub').textContent = t.sub;
-    if (!help.hidden) installBtn.textContent = t.done; else installBtn.textContent = t.button;
-    closeBtn.textContent = '×';
-    closeBtn.setAttribute('aria-label', t.close);
-    help.textContent = t.help;
-  };
-  applyText();
-  window.addEventListener('alif:lang', (e) => { lang = e.detail?.lang || document.documentElement.lang || 'uz'; applyText(); });
+  document.getElementById('pwa-install-title').textContent = t.title;
+  document.getElementById('pwa-install-sub').textContent = t.sub;
+  installBtn.textContent = t.button;
+  closeBtn.textContent = '×';
+  closeBtn.setAttribute('aria-label', t.close);
+  help.textContent = t.help;
 
-  const dismissed = store.get('vesna-pwa-dismissed') === '1';
   const mobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || window.matchMedia('(max-width: 900px)').matches;
-  if (!dismissed && mobile) banner.hidden = false;
+  function updateBanner() {
+    const home = document.body.dataset.scene === 'gallery';
+    const dismissed = store.get('vesna-pwa-dismissed') === '1';
+    banner.hidden = !home || closed || dismissed || (!mobile && !deferred);
+  }
+
+  updateBanner();
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferred = event;
-    if (store.get('vesna-pwa-dismissed') !== '1') banner.hidden = false;
+    updateBanner();
   });
 
   installBtn.addEventListener('click', async () => {
     if (!deferred) {
       help.hidden = false;
-      installBtn.textContent = getText().done;
+      installBtn.textContent = t.done;
       return;
     }
     deferred.prompt();
     const choice = await deferred.userChoice;
     deferred = null;
-    banner.hidden = true;
+    closed = true;
+    updateBanner();
     if (choice.outcome === 'accepted') store.set('vesna-pwa-installed', '1');
   });
 
   closeBtn.addEventListener('click', () => {
+    closed = true;
     store.set('vesna-pwa-dismissed', '1');
-    banner.hidden = true;
+    updateBanner();
   });
 
   window.addEventListener('appinstalled', () => {
+    closed = true;
     store.set('vesna-pwa-installed', '1');
-    banner.hidden = true;
+    updateBanner();
   });
 }

@@ -1,0 +1,143 @@
+.sphere-copy,
+.sphere-lessons-link {
+  display: none;
+}
+
+body[data-scene='gallery'] .sphere-copy {
+  --lesson-surface: linear-gradient(145deg, #594088db, #2a1b49ef 78%);
+  --lesson-edge: #d8c5ff57;
+  --lesson-accent: #e0d4ff;
+  --lesson-action: #dcccff;
+  --lesson-action-ink: #261642;
+  position: fixed;
+  z-index: 7;
+  display: block;
+  top: calc(50% + 26px);
+  left: clamp(24px, 4vw, 76px);
+  width: clamp(220px, 21vw, 302px);
+  padding: clamp(18px, 1.65vw, 24px);
+  border: 1px solid var(--lesson-edge);
+  border-radius: 25px;
+  background: var(--lesson-surface);
+  box-shadow: inset 0 1px #ffffff27, 0 16px 36px #190f343d;
+  color: var(--ink);
+}
+
+html[data-theme='light'] body[data-scene='gallery'] .sphere-copy {
+  --lesson-surface: linear-gradient(150deg, #fffcffef, #ece2ffec);
+  --lesson-edge: #7052af40;
+  --lesson-accent: #56389c;
+  --lesson-action: #56389c;
+  --lesson-action-ink: #fff;
+}
+
+.sphere-copy h1 {
+  margin: 0;
+  color: var(--lesson-accent);
+  font-size: clamp(1.85rem, 2.75vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+}
+
+.sphere-intro {
+  margin: 9px 0 17px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.sphere-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.sphere-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 1px solid var(--lesson-edge);
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.sphere-actions .sphere-start {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 12px;
+  border-color: transparent;
+  background: var(--lesson-action);
+  color: var(--lesson-action-ink);
+}
+
+.sphere-actions a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.21em;
+}
+
+.sphere-actions a:focus-visible {
+  outline: 2px solid var(--lesson-accent);
+  outline-offset: 2px;
+}
+
+body[data-scene='gallery']:is(.is-game-open, :has(#gal-overview.is-open)) .sphere-copy {
+  visibility: hidden;
+}
+
+@media (width < 1160px), (height < 660px) {
+  html:has(> body[data-scene='gallery']) {
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  body[data-scene='gallery'] {
+    height: auto;
+    overflow: visible;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  body[data-scene='gallery'] #view-gallery {
+    position: relative;
+    inset: auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  body[data-scene='gallery'] .sphere-copy {
+    position: relative;
+    top: auto;
+    left: auto;
+    z-index: 1;
+    width: min(420px, calc(100% - 32px));
+    margin: 12px auto 0;
+    padding: 22px;
+    scroll-margin-top: calc(86px + env(safe-area-inset-top));
+  }
+
+  body[data-scene='gallery'] .sphere-lessons-link {
+    display: inline-flex;
+    justify-content: center;
+    gap: 4px;
+    min-width: max-content;
+    min-height: 44px;
+    padding-inline: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--pill);
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+}

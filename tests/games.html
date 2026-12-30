@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>VESNA · O‘yinlarni tekshirish</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
+    <style>
+      #cases {position: fixed; inset:0; padding:16px; display:flex; align-content:flex-start; flex-wrap:wrap; gap:6px; overflow:auto; z-index:2; background:var(--glass-panel);}
+      #cases button {padding: 12px; border: 1px solid var(--line); color: var(--ink); background:var(--glass-tile); border-radius:12px; font: 750 16px Nunito,sans-serif; cursor:pointer;}
+    </style>
+  </head>
+  <body>
+    <main id="cases" aria-label="O‘yinlar sinovi"><button id="mode">Kun / tun</button></main>
+    <!--VESNA_INTERACTIVE_SHELL-->
+    <script type="module">
+      import '/src/alif/base.css';
+      import '/src/alif/alif.css';
+      import '/src/alif/liquid-glass.css';
+      import '/src/alif/kids.css';
+      import { toggleTheme } from '/src/alif/theme.ts';
+      import { EDU_ITEMS, openEduGame } from '/src/alif/edu-engine.js';
+      document.querySelector('#mode').onclick = toggleTheme;
+      for (const item of EDU_ITEMS) {
+        const button = document.createElement('button');
+        button.textContent = item.id + '. ' + item.title;
+        button.onclick = () => openEduGame(item);
+        document.querySelector('#cases').appendChild(button);
+      }
+    </script>
+  </body>
+</html>

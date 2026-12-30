@@ -12,5 +12,6 @@ export function isLowEndDevice(): boolean {
   const small = window.matchMedia?.('(max-width: 820px), (max-height: 600px)').matches ?? Math.min(window.innerWidth, window.innerHeight) <= 768;
   const saveData = nav.connection?.saveData ?? false;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  return reduced || saveData || (coarse && (small || cores <= 4 || memory <= 4));
+  const fewResources = (nav.hardwareConcurrency != null && cores <= 4) || (nav.deviceMemory != null && memory <= 4);
+  return reduced || saveData || fewResources || (coarse && small);
 }

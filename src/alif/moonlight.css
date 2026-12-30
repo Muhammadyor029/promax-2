@@ -1,0 +1,510 @@
+html[data-theme="dark"] {
+  --ink: #f2f5ff;
+  --quest-text: #f7f8ff;
+  --quest-muted: #dce1ff;
+  --quest-focus: #def2ff;
+  --quest-edge: #becbeaab;
+  --quest-glow: #9dbeff59;
+  --quest-cut-shadow: #11173999;
+  --quest-face: linear-gradient(153deg,#504e8b,#2f315f 56%,#403971);
+  --quest-panel-face: linear-gradient(142deg,#393b6af6,#191d42f9 52%,#2f2853fa);
+  --quest-panel-light: radial-gradient(ellipse at top left,#b7d2ff2e,transparent 65%);
+  --quest-reflection: linear-gradient(150deg,#edf5ff30,transparent 49%,#b9c3ff13 78%,#d9f3ff20);
+  --moon-active: linear-gradient(140deg,#696ab0,#494887 55%,#514580);
+  --moon-accent: #d1e6ff;
+  --moon-wash: linear-gradient(165deg,#10164419,#28236226 55%,#a2ccff2b);
+  --moon-shadow: #11133863;
+  --moon-glass: #1e214791;
+}
+html[data-theme="light"] {
+  --ink: #282e51;
+  --quest-text: #242747;
+  --quest-muted: #484a70;
+  --quest-edge: #8392b9;
+  --quest-glow: #b1cdffb0;
+  --quest-focus: #47458f;
+  --quest-face: linear-gradient(155deg,#fbfdff,#e0e6fa 52%,#eeeaff);
+  --quest-panel-face: linear-gradient(145deg,#f8fcfff7,#e2e9faef 57%,#e5e4fdf8);
+  --quest-panel-light: radial-gradient(ellipse at top left,#ffffffb0,transparent 65%);
+  --moon-active: linear-gradient(145deg,#dbefff,#c3cff9 66%,#d4ccfc);
+  --moon-accent: #464493;
+  --moon-wash: linear-gradient(165deg,#ddecffbf,#bfc5ff64 62%,#ebf6ff85);
+  --moon-shadow: #272b6636;
+  --moon-glass: #f7fbffbf;
+}
+html[data-theme] {
+  --quest-cut-metal: linear-gradient(134deg,#8f9fbe,#f5fcff 12%,#becaea 25%,#fff 43%,#8087ab 61%,#edf5ff 82%,#acb4db);
+  --quest-muted-edge: var(--quest-cut-metal);
+  --quest-panel-edge: var(--quest-cut-metal);
+  --moon-rim: inset 0 1px 0 #f1f8ffcf,inset 0 0 0 1px #c7d2eda8,inset 0 -2px 3px #828bbc69;
+  --moon-halo: inset 0 1px 0 #fff, inset 0 0 22px #fffaf362, 0 0 0 1px #fffdf8, 0 0 14px 2px #fffaf299, 0 0 32px 6px #fff9ed66, 0 0 55px 9px #fffaf42e;
+  --moon-rise: 1.12s cubic-bezier(.37,0,.2,1);
+}
+html[data-theme] body:not([data-scene="projects"]) .site-bg {
+  background: #454286 url('/assets/vesna-moon.webp') center 24% / cover no-repeat;
+  background-blend-mode: luminosity;
+}
+html[data-theme] body:not([data-scene="projects"]) .site-bg::after { background: var(--moon-wash); }
+html[data-theme] body:not([data-scene="projects"]) .site-bg::before { opacity: .28; }
+.winter-sky,.winter-sky::before,.winter-sky::after,.snowfall {
+  position: absolute;
+  pointer-events: none;
+}
+.winter-sky {
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
+  --jewel: min(18vw,36vh,346px);
+}
+.winter-sky::before,.winter-sky::after {
+  content: "";
+  top: 0;
+  width: var(--jewel);
+  aspect-ratio: 32/45;
+  background: url('/assets/vesna-pendant.svg') center top / contain no-repeat;
+  opacity: .86;
+}
+.winter-sky::before { left: 1.5%; }
+.winter-sky::after { right: 5.2%; transform: scaleX(-1); width: calc(var(--jewel) * .76); }
+body[data-scene="projects"] .winter-sky { --jewel: min(9vw,21vh,176px); }
+body[data-scene="projects"] .winter-sky::before,
+body[data-scene="projects"] .winter-sky::after { opacity: .58; }
+body[data-scene="projects"] .winter-sky::after { right: 1.5%; }
+.snowfall {
+  inset: -538px -55px 0;
+  background: url('/assets/vesna-snow.svg') repeat 0 0 / 512px 512px;
+  opacity: .85;
+}
+.snowfall { display: block; }
+.snowfall.far {
+  background-position: 105px 72px;
+  background-size: 353px 353px;
+  opacity: .46;
+}
+@keyframes snow-near {
+  from { transform: translate3d(0,0,0); }
+  28% { transform: translate3d(30px,143.36px,0); }
+  72% { transform: translate3d(-14px,368.64px,0); }
+  to { transform: translate3d(0,512px,0); }
+}
+@keyframes snow-far {
+  from { transform: translate3d(0,0,0); }
+  45% { transform: translate3d(-24px,158.85px,0); }
+  to { transform: translate3d(0,353px,0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snowfall { animation: snow-near 12s linear infinite; }
+  .snowfall.far { animation: snow-far 19s linear infinite; }
+  :is(.quest-paused,.is-game-open) .snowfall,:is(.quest-paused,.is-game-open) .snowfall.far { animation-play-state: paused; }
+}
+.is-low-end .snowfall.far { display: none; }
+@media (max-width: 800px) {
+  .winter-sky { --jewel: min(28vw,24vh); }
+  .winter-sky::before,.winter-sky::after { top: 65px; }
+  .winter-sky::after { right: 1%; }
+}
+@media (max-width: 560px) {
+  .winter-sky::before,.winter-sky::after { top: 111px; }
+  .winter-sky::before { left: -2%; }
+  .winter-sky::after { right: -1%; }
+  .snowfall { background-size: 410px 512px; }
+}
+#gal-canvas canvas { position: relative; }
+body[data-scene="gallery"]:has(#view-gallery.card-zoomed) .sphere-copy { visibility: hidden; }
+html[data-theme] body[data-scene="gallery"] .sphere-copy {
+  border-radius: 28px;
+  border: 2px solid transparent;
+  background: var(--quest-panel-material);
+  box-shadow: var(--quest-engraved-edge),0 14px 44px var(--moon-shadow);
+}
+html[data-theme] .sphere-copy h1 { color: var(--quest-text); letter-spacing: -.02em; }
+.sphere-copy .sphere-actions { gap: 9px; }
+html[data-theme] .sphere-actions a.quest-selector { padding: 8px 11px; text-decoration: none; }
+html[data-theme] :is(#dock,.dock-menu-panel,.lang-pop,.gal-overview,.about-guide-panel,#edu-modal .edu-stage,.rest-panel) {
+  border-radius: 22px;
+}
+html[data-theme] #dock { gap: 5px; padding: 6px; }
+html[data-theme] :is(#dock,.sphere-actions,.alpha-host) :is(.quest-selector,.dock-tab,.dock-icon,.dock-menu-btn,.letters-back,.counting-board button) {
+  color: var(--quest-text);
+  border: 1px solid transparent;
+  background: var(--quest-facing);
+  border-radius: 15px;
+  box-shadow: inset 0 0 0 1px var(--quest-engrave),0 2px 6px var(--moon-shadow);
+}
+html[data-theme] :is(#dock,.sphere-actions,.alpha-host) .quest-selector::after,
+html[data-theme] :is(#dock,.sphere-actions,.alpha-host) .quest-selector::before { display: none; }
+html[data-theme] :is(#dock,.sphere-actions,.alpha-host) :is(.sphere-start,.is-selected,.is-active,[aria-current="page"],[aria-pressed="true"],[aria-selected="true"]):is(a,button) {
+  background: var(--moon-active) padding-box,var(--quest-cut-metal) border-box;
+  color: var(--quest-text);
+  box-shadow: inset 0 0 0 1px var(--moon-accent),inset 0 0 14px #d1e6ff39,0 2px 12px var(--moon-shadow);
+}
+html[data-theme] :is(.alpha-host,#edu-modal,.dock-menu-panel,.lang-pop) :is(.alpha-filter-btn,.alpha-subtab,.alpha-check-opt,.alpha-game-btn,.alpha-open-game-btn,.alpha-game-pvp-btn,.karra-n-btn,.pill-btn,.edu-btn-primary,.chip,.lang-opt) {
+  border-radius: 14px;
+}
+html[data-theme] :is(.quest-level,.quest-search) {
+  background: linear-gradient(160deg,#484980ef,#191c44f7);
+  box-shadow: var(--moon-rim),0 4px 12px #171d4645;
+}
+html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) :is(#dock,.sphere-actions,.dock-menu-panel) :is(.quest-case,.quest-inlay,.quest-flare),
+#view-projects .quest-search :is(.quest-case,.quest-inlay,.quest-flare) {
+  display: none;
+}
+html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) :is(#dock,.sphere-actions,.dock-menu-panel) .quest-emblem,
+#view-projects .quest-search .quest-emblem {
+  scale: 1.34;
+  filter: none;
+}
+html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) :is(#dock,.sphere-actions) :is(.dock-tab,.quest-selector,.dock-icon,.dock-menu-btn,.sphere-lessons-link) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--quest-text);
+}
+html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) :is(#dock,.sphere-actions) :is(.dock-tab,.quest-selector,.dock-icon,.dock-menu-btn,.sphere-lessons-link):not(:focus-visible),
+html[data-theme] body #view-projects .quest-filters button:not(:focus-visible) {
+  outline: none;
+}
+html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) #dock .dock-tab:is(.is-active,[aria-current="page"]),
+html[data-theme] .sphere-copy .sphere-actions a.sphere-start {
+  background: var(--moon-active);
+  box-shadow: var(--moon-rim);
+}
+html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) #dock #kids-total { border-color: transparent; }
+#view-projects .quest-filters {
+  gap: 5px 8px;
+  padding: 8px;
+  border-radius: 20px;
+  background: linear-gradient(110deg,#22274ede,#353368e6,#212649de);
+  box-shadow: inset 0 1px #ccdfff94,inset 0 -1px #cad7ff6b,0 7px 20px #0a14373d;
+}
+#view-projects .quest-filters::before,
+#view-projects .quest-filters .quest-selector::before,
+#view-projects .quest-filters .quest-selector::after { content: none; }
+#view-projects .quest-filters .quest-selector {
+  justify-content: center;
+  border-radius: 12px;
+  padding: 7px 4px;
+  min-height: 44px;
+  color: #f0f3ff;
+  text-shadow: 0 1px 2px #1d2248;
+  background: transparent;
+  box-shadow: none;
+}
+#view-projects .quest-filters .quest-selector[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(145deg,#686cac,#474d8d);
+  box-shadow: inset 0 0 0 1px #e4ecffbb;
+}
+#view-projects .quest-filters .quest-selector > span { padding-bottom: 0; }
+#view-projects .quest-insignia { width: 24px; filter: none; }
+@media (max-width: 702px) {
+  #view-projects .quest-filters { padding: 5px; gap: 3px; }
+  #view-projects .quest-insignia { display: none; }
+  #view-projects .quest-filters .quest-selector { font-size: clamp(12px,3.2vw,15px); }
+}
+
+html[data-theme] .alpha-host :is(.alpha-studio-head,.alpha-games-dock,.alpha-stage-card,.alpha-matrix-board,.alpha-game-card,.alpha-spotlight,.alpha-card,.alpha-converter-card,.alpha-quiz-card,.alpha-key-card) {
+  border-radius: 22px;
+  border-width: 2px;
+}
+html[data-theme] .alpha-host :is(.alpha-stage-art,.alpha-spot-art,.alpha-key-art) {
+  border-radius: 25%;
+  background: radial-gradient(ellipse,#e3f3ffb8,#b7c2ff61 51%,transparent 72%);
+  box-shadow: none;
+}
+html[data-theme] .alpha-host .alpha-stage-card { scroll-margin-block-start: 105px; }
+html[data-theme] .alpha-host .alpha-idea-switcher { gap: 7px; }
+html[data-theme] #alpha-host .alpha-matrix-board {
+  grid-template-columns: repeat(auto-fit,minmax(min(154px,100%),1fr));
+  gap: 10px;
+  padding: 12px;
+}
+html[data-theme] #alpha-host .alpha-matrix-cell {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 42%;
+  grid-template-rows: auto auto;
+  gap: 3px;
+  min-height: 82px;
+  min-width: 0;
+  align-items: center;
+  align-content: center;
+  padding: 9px 8px 9px 12px;
+  border-radius: 18px;
+  font-family: var(--sans);
+}
+html[data-theme] #alpha-host .alpha-matrix-cell::before,
+#alpha-host .alpha-cell-num { display: none; }
+#alpha-host .letter-picture {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  justify-self: center;
+  width: min(100%,62px);
+  height: auto;
+  border-radius: 50%;
+  background: radial-gradient(#eef5ffb8,transparent 73%);
+  transition: transform .25s;
+}
+html[data-theme] #alpha-host .alpha-cell-glyph { font-size: clamp(25px,2vw,30px); letter-spacing: -.03em; white-space: nowrap; }
+html[data-theme] #alpha-host .alpha-cell-glyph small { font-size: .8em; color: var(--moon-accent); }
+html[data-theme] #alpha-host .alpha-cell-word { font-size: 14px; white-space: normal; overflow-wrap: anywhere; color: var(--quest-muted); }
+html[data-theme] #alpha-host .alpha-matrix-cell.is-selected {
+  background: var(--moon-active) padding-box,var(--quest-cut-metal) border-box;
+  box-shadow: inset 0 0 0 2px var(--moon-accent),inset 0 0 15px #cce2ff52,0 0 10px var(--quest-glow);
+}
+.letters-back { display: none; }
+@media (min-width: 961px) and (min-height: 760px) {
+  #alpha-host .alpha-stage-card { position: sticky; top: 100px; }
+}
+#math-host .math-layout { grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); }
+.math-lessons { min-width: 0; display: grid; gap: 16px; }
+html[data-theme] #math-host .math-topic-board {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  padding: 11px;
+  gap: 9px;
+}
+html[data-theme] #math-host .math-topic-cell {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 10px;
+  min-height: 78px;
+  text-align: start;
+  gap: 9px;
+}
+#math-host .topic-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 45%;
+  font: 900 1.55rem var(--sans);
+  color: #2c315a;
+  background: radial-gradient(circle at 35% 20%,#fbfdff,#c9e6ff 57%,#aaaef5);
+  box-shadow: var(--moon-rim),0 3px 10px var(--moon-shadow);
+}
+#math-host .math-topic-cell:is(:first-child,:nth-child(4)) .topic-mark { font-size: .94rem; }
+html[data-theme] #math-host .math-topic-cell .alpha-cell-glyph small { font: 850 16px/1.15 var(--sans); color: var(--quest-text); }
+#math-host .alpha-cell-word { font-size: 13px; white-space: normal; }
+#math-host .math-round { color: var(--moon-accent); font: 800 14px var(--sans); text-align: center; }
+#math-host .alpha-check-opt { min-height: 55px; font-size: 1.25rem; }
+.counting-board {
+  container-type: inline-size;
+  display: grid;
+  gap: 14px;
+  padding: clamp(12px,2vw,22px);
+  min-width: 0;
+  text-align: center;
+  border: 2px solid transparent;
+  border-radius: 22px;
+  background: var(--quest-panel-material);
+  box-shadow: var(--quest-engraved-edge),0 12px 24px var(--moon-shadow);
+  color: var(--quest-text);
+}
+.counting-board h2 { margin: 0; font: 850 1.25rem/1.2 var(--sans); }
+.counting-board button,.letters-back {
+  cursor: pointer;
+  font: 800 1rem var(--sans);
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.counting-board button:disabled { cursor: default; opacity: .46; }
+.bead-modes,.bead-number,.bead-equation { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bead-number { gap: 2px; }
+.bead-equation { font: 800 22px var(--sans); font-variant-numeric: tabular-nums; }
+.bead-number strong { min-width: 1.45em; }
+.bead-equation output { min-width: 2em; color: var(--moon-accent); }
+.bead-modes button,.bead-number button { min-width: 44px; font-size: 22px; padding: 3px; }
+.bead-modes button { flex: 1; }
+.bead-tray {
+  display: grid;
+  grid-template-columns: repeat(var(--columns),minmax(0,19px));
+  justify-content: center;
+  gap: 5px;
+  align-content: center;
+  min-height: 62px;
+  border-radius: 15px;
+  padding: 11px;
+  background: var(--moon-glass);
+  box-shadow: inset 0 3px 12px var(--moon-shadow);
+}
+.bead-tray i {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 26%,#fff,#ffe8af 22%,#ffb152 65%,#ba5560);
+  box-shadow: 0 2px 4px var(--moon-shadow);
+}
+.bead-tray .second { background: radial-gradient(circle at 36% 26%,white,#ffc4ef 22%,#df76c8 65%,#9839a9); }
+.bead-tray .taken { background: #987ea6; }
+.bead-tray .taken::after {
+  content: "";
+  position: absolute;
+  inset: 43% -10%;
+  rotate: -45deg;
+  background: var(--quest-text);
+}
+@container (width < 365px) {
+  .bead-equation { gap: 6px; }
+  .bead-number { flex-direction: column-reverse; gap: 5px; }
+  .bead-number button { width: 56px; }
+}
+@media (max-width: 960px) {
+  #alpha-host .alpha-matrix-layout,#math-host .math-layout { grid-template-columns: minmax(0,1fr); }
+  #math-host .math-lessons { display: contents; }
+  #math-host .counting-board { order: 1; }
+  .letters-back { display: block; margin-bottom: 10px; }
+}
+@media (max-width: 520px) {
+  html[data-theme] #alpha-host .alpha-matrix-board { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 7px; gap: 7px; }
+  html[data-theme] #alpha-host .alpha-matrix-cell { min-height: 78px; padding: 7px; }
+  html[data-theme] #alpha-host .alpha-cell-word { font-size: 13px; }
+  html[data-theme] #math-host .math-topic-board { gap: 6px; padding: 7px; }
+  html[data-theme] #math-host .math-topic-cell { padding: 7px; gap: 6px; }
+  #math-host .topic-mark { width: 31px; height: 34px; font-size: 20px; }
+  #math-host .math-topic-cell:is(:first-child,:nth-child(4)) .topic-mark { font-size: .73rem; }
+  html[data-theme] #math-host .math-topic-cell .alpha-cell-glyph small { font-size: 14px; }
+  #math-host .math-topic-cell .alpha-cell-word { display: none; }
+
+}
+html[data-theme] body :is(button,.sphere-actions a,.dock-tab,.sphere-lessons-link):not(.quest-portal,.is-selected,.is-active,[aria-pressed="true"],.is-correct,.is-wrong,.is-matched) {
+  outline: 1px solid #dbe3f5a6;
+  outline-offset: -1px;
+}
+html[data-theme] body :is(button,.sphere-actions a,.dock-tab,.sphere-lessons-link):focus-visible {
+  outline: 3px solid var(--quest-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme] body :is(button,.dock-tab,.sphere-actions a,.sphere-lessons-link),
+  html[data-theme] body :is(#dock,.sphere-copy,.alpha-host,#edu-modal,#view-projects,.dock-menu-panel,.lang-pop) :is(button,a) {
+    transition: box-shadow var(--moon-rise),transform .34s ease,filter var(--moon-rise),border-color var(--moon-rise),scale .2s;
+  }
+  html[data-theme] :is(#dock,.sphere-copy,.alpha-host,#edu-modal,#view-projects) :is(button,a):not(:disabled):active { scale: .97; }
+  #alpha-host .alpha-matrix-cell:is(:hover,:focus-visible) .letter-picture { transform: scale(1.09) rotate(-4deg); }
+}
+@media (hover: hover) {
+  html[data-theme] body:not([data-scene="alphabet"],[data-scene="math"]) :is(#dock,.sphere-actions) :is(.dock-tab,.quest-selector,.dock-icon,.dock-menu-btn,.sphere-lessons-link):not(:disabled):hover,
+  html[data-theme] body :is(button,a.dock-tab,.sphere-actions a,.sphere-lessons-link):not(:disabled):hover,
+  html[data-theme] body :is(#dock,#view-projects,#alpha-host,#math-host) :is(.quest-portal,.quest-selector,.alpha-matrix-cell,.dock-tab):not(:disabled):hover,
+  html[data-theme] body :is(#dock,#edu-modal,#view-projects,#alpha-host,#math-host,.sphere-copy) :is(button,a):not(:disabled):hover {
+    box-shadow: var(--moon-halo);
+    filter: brightness(1.1) drop-shadow(0 0 7px #fffaf361);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body :is(button,.quest-selector,.letter-picture) { transition: none; }
+}
+
+html[data-theme] #dock #kids-total { border-radius: 13px; }
+html[data-theme] .alpha-host :is(.alpha-mini-pad,.alpha-check-form,.alpha-word-chip,.alpha-count-tag) { border-radius: 15px; }
+html[data-theme] .alpha-host .alpha-head-title { letter-spacing: -.024em; font-size: clamp(25px,3.35vw,46px); }
+html[data-theme] .alpha-host .alpha-count-tag {
+  padding: 4px 9px;
+  color: var(--quest-text);
+  letter-spacing: normal;
+  white-space: nowrap;
+  background: var(--quest-facing);
+  border: 1px solid transparent;
+}
+html[data-theme] #alpha-host .alpha-filter-row {
+  flex-wrap: wrap;
+  gap: 7px;
+  overflow: visible;
+}
+html[data-theme] #alpha-host .alpha-idea-btn { padding: 10px; column-gap: 10px; --emblem-size: 34px; }
+html[data-theme] #alpha-host .alpha-idea-btn strong { font-size: 15px; }
+#math-host .karra-stage { display: grid; gap: 12px; min-width: 0; }
+#math-host .karra-head { display: flex; align-items: center; gap: 8px; }
+#math-host .karra-head canvas { width: min(21%,94px); height: auto; }
+#math-host .karra-n-row,#math-host .karra-table {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 6px;
+}
+#math-host .karra-n-btn { min-height: 44px; cursor: pointer; font: 800 18px var(--sans); }
+#math-host .karra-table { grid-template-columns: repeat(2,minmax(0,1fr)); }
+html[data-theme] #math-host .karra-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font: 750 17px var(--sans);
+  font-variant-numeric: tabular-nums;
+  padding: 8px 2px;
+  border-radius: 12px;
+}
+html[data-theme] #math-host .karra-ans { color: var(--moon-accent); }
+#math-host .karra-skip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-weight: 750; }
+#math-host .karra-skip-chip { border-radius: 9px; padding: 4px; }
+html[data-theme] #math-host .math-topic-cell .alpha-cell-glyph { font-size: 16px; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  html[data-theme] body #dock {
+    padding: 4px;
+    gap: 4px 3px;
+    grid-template-columns: 1fr 1fr 1fr 1.2fr 1.15fr;
+  }
+  html[data-theme] body #dock .dock-tab {
+    height: auto;
+    min-height: 48px;
+    padding: 3px 0;
+    gap: 1px;
+    --emblem-size: 21px;
+    border-radius: 13px;
+  }
+  html[data-theme] body #dock .dock-tab-label {
+    text-align: center;
+    letter-spacing: -.02em;
+    font-size: clamp(10px,2.68vw,12px);
+    line-height: 1.12;
+    overflow: visible;
+  }
+  html[data-theme] .alpha-host { padding-top: calc(max(12px,env(safe-area-inset-top)) + 119px); }
+  html[data-theme] .alpha-host .alpha-stage-card { scroll-margin-block-start: calc(max(12px,env(safe-area-inset-top)) + 117px); }
+  html[data-theme] #alpha-host .alpha-idea-switcher { gap: 5px; }
+  html[data-theme] #alpha-host .alpha-idea-btn {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: 5px 2px;
+    --emblem-size: 25px;
+  }
+  html[data-theme] #alpha-host .alpha-idea-btn strong { font-size: 13px; }
+  #alpha-host .alpha-idea-btn > span { display: none; }
+  html[data-theme] #alpha-host .alpha-filter-btn { padding-inline: 9px; flex: auto; font-size: 12px; }
+  html[data-theme] #math-host .karra-row { font-size: clamp(13px,3.9vw,17px); gap: 4px; }
+  #math-host .karra-head canvas { display: none; }
+  html[data-theme] #math-host .math-topic-cell { min-height: 64px; }
+  html[data-theme] .alpha-host .alpha-studio-head { gap: 12px; }
+}
+@media (max-width: 370px) {
+  html[data-theme] body #dock { column-gap: 2px; padding-inline: 2px; }
+  html[data-theme] body #dock .dock-tab-label { font-size: 10px; }
+  html[data-theme] #math-host .math-topic-cell { flex-direction: column; justify-content: center; text-align: center; }
+}
+@media (max-width: 1120px) {
+  body #dock :is(.dock-brand,#nav-guide,.dock-sep) { display: none; }
+}
+
+html[data-theme] #pwa-install {
+  background: var(--quest-panel-material);
+  border: 1px solid transparent;
+  color: var(--quest-text);
+}
+html[data-theme] #pwa-install :is(button,.pwa-install-mark) {
+  background: var(--moon-active);
+  color: var(--quest-text);
+  border-radius: 13px;
+  min-height: 38px;
+}
+body.is-game-open #pwa-install,body:has(#view-gallery.card-zoomed) #pwa-install { display: none; }
+@media (max-width: 1159px), (max-height: 659px) {
+  body[data-scene="gallery"] #pwa-install {
+    position: relative;
+    inset: auto;
+    margin: 14px auto 0;
+    transform: none;
+    animation: none;
+    width: min(420px,100% - 32px);
+    z-index: 1;
+  }
+}

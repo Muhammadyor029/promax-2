@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 210" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#1c2356"/><stop offset=".35" stop-color="#545399"/><stop offset=".66" stop-color="#979ae6"/><stop offset=".9" stop-color="#d5e7fd"/><stop offset="1" stop-color="#f5fbff"/>
+    </linearGradient>
+    <radialGradient id="moon">
+      <stop stop-color="#f2fcff" stop-opacity=".99"/><stop offset=".55" stop-color="#e8f0ff" stop-opacity=".6"/><stop offset=".76" stop-color="#c3dcff" stop-opacity=".3"/><stop offset="1" stop-color="#a0caff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="foil" x2=".82" y2=".78">
+      <stop stop-color="#ffffff"/><stop offset=".24" stop-color="#8285c8"/><stop offset=".41" stop-color="#fcfdff"/><stop offset=".65" stop-color="#aaa7da"/><stop offset="1" stop-color="#fcf6ff"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".3" y2="1">
+      <stop stop-color="#575ca3"/><stop offset="1" stop-color="#ece7ff"/>
+    </linearGradient>
+    <path id="star" d="M0-9 1.3-1.4 6 0 1.3 1.4 0 9-1.3 1.4-6 0-1.3-1.4Z" fill="#fff"/>
+    <g id="tower">
+      <path fill="url(#ice)" d="M0 0 3 16 12 30 9 34 9 84H-9V34L-12 30-3 16Z"/>
+      <path fill="#d6dfff" d="M0 0 0 14-4 29-12 30-3 16ZM-9 35H9L5 39H-9ZM-9 42-4 47V83H-9Z"/>
+      <path fill="#fdf9ff" d="M0 39Q7 47 2 57H-2Q-7 47 0 39"/>
+      <use href="#star" y="2"/>
+    </g>
+    <g id="city">
+      <path d="M0 98Q44 171 95 165L117 214H0Z" fill="#dadfff" opacity=".58"/>
+      <path d="M0 119Q28 150 65 164V182L0 180Z" fill="#7475bf"/>
+      <path d="M0 133Q44 156 66 171V180Q30 156 0 143Z" fill="#f1e9ff"/>
+      <use href="#tower" transform="translate(31 102) scale(.89 1.18)"/>
+      <use href="#tower" transform="translate(52 134) scale(.65 .83)"/>
+      <use href="#tower" transform="translate(7 72) scale(1.5 1.6)"/>
+      <path d="M0 160 13 171 16 155 28 179 48 168 46 181 90 189 115 210H0" fill="#dadfff"/>
+      <path d="M0 166 34 191 42 175 50 187 84 186 121 197V210H0" fill="#fcfaff" opacity=".72"/>
+    </g>
+    <g id="edge">
+      <path d="M4 47V4H56L46 7H26L7 26V41Z" fill="url(#foil)"/>
+      <path fill="none" d="M8 34 20 22 18 15 13 14 14 18 19 19 34 8M8 38 24 22 24 16 32 16 40 8" stroke="#e9eaff"/>
+      <path fill="#d6ddff" d="M16 40 20 47 16 55 12 47Z M33 12 36 21 33 25 30 21Z"/>
+      <path stroke="#c8cdff" stroke-width=".7" d="M16 26V71M33 7V32M45 7V62" opacity=".7"/>
+      <use href="#star" x="16" y="73"/>
+      <use href="#star" transform="translate(45 61) scale(.57)"/>
+      <use href="#star" x="31" y="85"/>
+      <use href="#star" transform="translate(71 48) scale(.67)"/>
+      <path d="M45 33 48 39 45 45 42 39Z" fill="#eef"/>
+    </g>
+  </defs>
+  <path fill="url(#dusk)" d="M0 0H240V210H0Z"/>
+  <g opacity=".68" fill="#eef6ff">
+    <circle cx="31" cy="55" r="1"/><circle cx="90" cy="36" r=".8"/><circle cx="56" cy="89" r="1.2"/><circle cx="154" cy="48" r="1.1"/><circle cx="187" cy="102" r="1"/><circle cx="202" cy="68" r="1.2"/><circle cx="71" cy="121" r="1"/><circle cx="133" cy="165" r="1.3"/>
+  </g>
+  <circle cx="120" cy="111" r="100" fill="url(#moon)"/>
+  <use href="#star" x="51" y="111"/><use href="#star" x="189" y="111"/>
+  <g opacity=".8"><use href="#city"/><use href="#city" transform="translate(240 0) scale(-1 1)"/></g>
+  <ellipse cx="120" cy="186" rx="105" ry="26" fill="url(#moon)"/>
+  <use href="#edge"/><use href="#edge" transform="translate(240 0) scale(-1 1)"/>
+</svg>

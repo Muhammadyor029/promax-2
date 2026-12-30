@@ -1,27 +1,26 @@
-import * as THREE from 'three';
+let THREE;
 import gsap from 'gsap';
+import { createQuestCatalog } from './quest-catalog.js';
+import { scenePaths } from './routes.ts';
+import { loadCatalogOrder, orderCatalog } from './catalog-order.ts';
 window.gsap = gsap;
-    import { EDU_ITEMS, drawEduCardFrame, openEduGame, closeEduGame, isEduGameOpen, onBgReady } from './edu-engine.js';
+    import { createPortalLaunch } from './portal-launch.js';
+    import { loadPortalLandscape } from './portal-frame.js';
+    import { EDU_ITEMS, drawEduCardFrame, openEduGame, closeEduGame, isEduGameOpen } from './edu-engine.js';
     import { t as ct, st } from './senior-content.js';
-    import { CATEGORY_ORDER, YEAR_ORDER, categoryName, yearName, getLang, uiText } from './content-i18n.js';
     import { createAlphabetView } from './alphabet-view.ts';
     import { createMathView } from './math-view.ts';
-    import { initLivingBackground, initLiquidGlassNavbar, setLivingBgRoute, spawnBgPulse } from './living-bg.ts';
-    import { createCrystalField } from './crystal-bg.ts';
+    import { initLiquidGlassNavbar, setLivingBgRoute, spawnBgPulse } from './living-bg.ts';
+
     import { getTheme, isDayMode, onThemeChange } from './theme.ts';
     import { initMotionSensor, getMotionParallax } from './motion-sensor.ts';
     import { isLowEndDevice } from './perf.ts';
-    // gsap imported from module
-    // Shrift yuklanguncha (max 1.5s) kutamiz, canvas matnlari töğri chiqsin
-    try {
-      await Promise.race([
-        Promise.all([document.fonts.load('800 24px Nunito'), document.fonts.load('400 14px Nunito')]),
-        new Promise((r) => setTimeout(r, 1500))
-      ]);
-    } catch (_) {}
     window.__alifBoot = 'modules-ok';
 
-    const isSoftwareGl = (() => {
+    const page = document.body.dataset.scene;
+    const currentRoute = page && Object.hasOwn(scenePaths, page) ? page : 'gallery';
+    const needs3D = currentRoute === 'gallery' || currentRoute === 'about';
+    const isSoftwareGl = needs3D && (() => {
       try {
         const c = document.createElement('canvas');
         const gl = c.getContext('webgl2') || c.getContext('webgl');
@@ -38,19 +37,14 @@ window.gsap = gsap;
     const lowEnd = isLowEndDevice() || isSoftwareGl;
     document.body.classList.toggle('is-low-end', lowEnd);
 
-    initMotionSensor();
-    initLivingBackground();
+    if (needs3D) initMotionSensor();
     const syncDockPill = initLiquidGlassNavbar();
 
     // ── 1. Media Data & Helpers ───────────────────────────────────────────
-    const ITEMS = EDU_ITEMS;
-    const PALETTE = {
-      night: 0x08031a,
-      violet: 0xa855f7,
-      violetDeep: 0x5b21b6,
-      cyan: 0x22e6ff,
-      magenta: 0xff4fd8
-    };
+    let ITEMS = EDU_ITEMS;
+    const catalogReady = loadCatalogOrder(import.meta.env.VITE_VESNA_CATALOG_URL).then(() => {
+      ITEMS = orderCatalog(EDU_ITEMS, 'games', (item) => item.id);
+    });
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isTouchDevice = () => ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -60,12 +54,12 @@ window.gsap = gsap;
         : Math.min(window.devicePixelRatio || 1, window.innerWidth >= 1440 ? 1.25 : (isTouchDevice() ? 1.5 : desktopMax))
     );
 
-    function createEduCardCanvas(item, w = 480, h = 270) {
+    function createEduCardCanvas(item, w = 480, h = 270, drawFrame = drawEduCardFrame, active = 0) {
       const c = document.createElement('canvas');
       c.width = w;
       c.height = h;
       const ctx = c.getContext('2d');
-      drawEduCardFrame(ctx, w, h, item, 0, 0);
+      drawFrame(ctx, w, h, item, 0, active);
       return { canvas: c, ctx, w, h };
     }
 
@@ -140,6 +134,8 @@ window.gsap = gsap;
     const dockEl = document.getElementById('dock');
     const menuBtn = document.getElementById('dock-menu-btn');
     const menuPanel = document.getElementById('dock-menu-panel');
+    menuPanel.inert = true;
+    menuBtn.setAttribute('aria-controls', menuPanel.id);
     const tabEls = Array.from(dockEl.querySelectorAll('.dock-tab'));
     let dockRevealed = false;
     let menuOpen = false;
@@ -163,11 +159,13 @@ window.gsap = gsap;
       menuBtn.setAttribute('aria-expanded', String(open));
       menuPanel.classList.toggle('is-open', open);
       menuPanel.setAttribute('aria-hidden', String(!open));
+      menuPanel.inert = !open;
     }
 
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       setMenuOpen(!menuOpen);
+      if (menuOpen && e.detail === 0) menuPanel.querySelector('button:not(:disabled)')?.focus();
     });
 
     document.addEventListener('pointerdown', (e) => {
@@ -176,10 +174,56 @@ window.gsap = gsap;
       }
     });
 
+    function tryWebGLRenderer(options) {
+      try {
+        return new THREE.WebGLRenderer(options);
+      } catch {
+        return null;
+      }
+    }
+
+    function createSimpleView(el, route) {
+      const panel = document.createElement('div');
+      panel.className = 'scene-fallback';
+      const title = document.createElement('h1');
+      const actions = document.createElement('div');
+      actions.className = 'scene-fallback-actions';
+
+      function useDockLabel(element, key) {
+        const label = tabEls.find((tab) => tab.dataset.route === key)?.querySelector('.dock-tab-label');
+        if (!label) return;
+        element.textContent = label.textContent;
+        if (label.dataset.i18n) element.dataset.i18n = label.dataset.i18n;
+      }
+
+      if (route === 'gallery') title.textContent = 'VESNA KIDS';
+      else useDockLabel(title, route);
+      if (route === 'projects') {
+        for (const item of ITEMS) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'pill-btn';
+          button.textContent = item.title;
+          button.addEventListener('click', () => openEduGame(item));
+          actions.appendChild(button);
+        }
+      } else {
+        for (const target of ['alphabet', 'math', 'projects']) {
+          const link = document.createElement('a');
+          link.className = 'pill-btn';
+          link.href = scenePaths[target];
+          useDockLabel(link, target);
+          actions.appendChild(link);
+        }
+      }
+
+      panel.append(title, actions);
+      el.appendChild(panel);
+      el.classList.add('is-simple-view');
+      return { el, enter() {}, leave() {} };
+    }
+
     const viewBuilders = {};
-    const viewInstances = {};
-    let currentRoute = null;
-    let isSwitching = false;
     let activeViewDriver = null;
 
     window.addEventListener('alif:gamemodal', () => {
@@ -195,11 +239,12 @@ window.gsap = gsap;
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || document.getElementById('lang-pop')?.classList.contains('is-open')) return;
       const ag = document.getElementById('about-guide-panel');
       if (ag && ag.classList.contains('is-open')) return;
       if (menuOpen) {
         setMenuOpen(false);
+        menuBtn.focus();
         return;
       }
       if (isEduGameOpen()) {
@@ -207,92 +252,15 @@ window.gsap = gsap;
       }
     });
 
-    function parseHash() {
-      const h = (window.location.hash || '#gallery').replace('#', '').toLowerCase();
-      return (h === 'projects' || h === 'alphabet' || h === 'math' || h === 'about' || h === 'gallery') ? h : 'gallery';
-    }
-
     function updateDockTabs(route) {
       for (const tab of tabEls) {
-        tab.classList.toggle('is-active', tab.dataset.route === route);
+        const active = tab.dataset.route === route;
+        tab.classList.toggle('is-active', active);
+        if (active) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
       }
       requestAnimationFrame(syncDockPill);
     }
-
-    function switchRoute(nextRoute) {
-      if (nextRoute === currentRoute && viewInstances[nextRoute]) return;
-      setMenuOpen(false);
-      updateDockTabs(nextRoute);
-      setLivingBgRoute(nextRoute);
-
-      const prevRoute = currentRoute;
-      currentRoute = nextRoute;
-
-      const ensureInstance = (r) => {
-        if (!viewInstances[r]) {
-          viewInstances[r] = viewBuilders[r]();
-        }
-        return viewInstances[r];
-      };
-
-      if (!prevRoute) {
-        const inst = ensureInstance(nextRoute);
-        inst.el.style.visibility = 'visible';
-        inst.el.style.opacity = '1';
-        inst.enter(true);
-        if (nextRoute !== 'gallery' || reducedMotion) {
-          revealDock(nextRoute !== 'gallery' && reducedMotion);
-        }
-        return;
-      }
-
-      const prevInst = viewInstances[prevRoute];
-      const nextInst = ensureInstance(nextRoute);
-
-      gsap.killTweensOf(prevInst.el);
-      gsap.killTweensOf(nextInst.el);
-      isSwitching = true;
-
-      gsap.to(prevInst.el, {
-        opacity: 0,
-        duration: reducedMotion ? 0 : 0.35,
-        ease: 'power2.in',
-        onComplete: () => {
-          prevInst.leave();
-          prevInst.el.style.visibility = 'hidden';
-
-          nextInst.el.style.visibility = 'visible';
-          nextInst.el.style.opacity = '0';
-          nextInst.enter(false);
-          revealDock(false);
-
-          gsap.to(nextInst.el, {
-            opacity: 1,
-            duration: reducedMotion ? 0 : 0.5,
-            ease: 'power2.out',
-            onComplete: () => {
-              isSwitching = false;
-            }
-          });
-        }
-      });
-    }
-
-    window.addEventListener('hashchange', () => {
-      switchRoute(parseHash());
-    });
-
-    document.querySelectorAll('[data-route]').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        const target = el.getAttribute('href');
-        if (target && target.startsWith('#')) {
-          setMenuOpen(false);
-          if (window.location.hash === target) {
-            e.preventDefault();
-          }
-        }
-      });
-    });
 
     // ── 3. View 1: Gallery (Sphere of Videos) ─────────────────────────────
     viewBuilders.gallery = () => {
@@ -303,35 +271,20 @@ window.gsap = gsap;
       const hintEl = document.getElementById('gal-hint');
       const captionInner = document.getElementById('gal-caption-inner');
       const cursorLabel = document.getElementById('gal-cursor-label');
-      if (cursorLabel) cursorLabel.textContent = uiText('info');
       const overviewEl = document.getElementById('gal-overview');
       const ovTitle = document.getElementById('ov-title');
       const ovSub = document.getElementById('ov-sub');
       const ovDesc = document.getElementById('ov-desc');
       const ovClose = document.getElementById('ov-close');
 
-      const heroEl = section.querySelector('.v-hero');
-      if (heroEl) {
-        const kicker = heroEl.querySelector('.v-hero-kicker');
-        if (kicker) kicker.textContent = uiText('galleryKicker');
-        const title = heroEl.querySelector('.v-hero-title');
-        if (title) title.innerHTML = `${uiText('galleryTitleBefore')}<em>${uiText('galleryTitleEm')}</em>`;
-        const copy = heroEl.querySelector('.v-hero-copy');
-        if (copy) copy.textContent = uiText('galleryCopy');
-        const ctas = heroEl.querySelectorAll('.v-cta');
-        if (ctas[0]) ctas[0].textContent = uiText('galleryCtaLetters');
-        if (ctas[1]) ctas[1].textContent = uiText('galleryCtaGames');
-        const stats = heroEl.querySelector('.v-hero-stats');
-        if (stats) stats.innerHTML = `<span><b>28</b> ${uiText('galleryStatLetters')}</span><span><b>42</b> ${uiText('galleryStatGames')}</span><span><b>3D</b> ${uiText('galleryStatWorld')}</span>`;
-      }
-
       const galleryItems = ITEMS.slice(0, 20);
       const N = galleryItems.length;
       const touch = isTouchDevice();
 
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !touch && !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
+      const renderer = tryWebGLRenderer({ alpha: true, antialias: !touch && !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
+      if (!renderer) return createSimpleView(section, 'gallery');
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.setClearColor(PALETTE.night, 0);
+      renderer.setClearColor(0x0c0c0d, 0);
       renderer.setPixelRatio(getCapDpr());
       renderer.setSize(window.innerWidth, window.innerHeight);
       host.appendChild(renderer.domElement);
@@ -348,13 +301,13 @@ window.gsap = gsap;
         const isPhone = vw <= 640;
         const isMid = vw >= 1025 && vw <= 1440;
         const bigScale = vw > 1440 ? Math.min(1.55, Math.min(vw / 1380, vh / 860)) : (isMid ? 0.84 : 1);
-        const planeSize = isPhone ? 74 : Math.round(108 * bigScale);
+        const planeSize = isPhone ? Math.min(84, vw * .216) : Math.round(130 * bigScale);
         const phoneRad = Math.max(90, vw / 2 - 24 - planeSize / 2);
         const radX = isPhone ? phoneRad : Math.round(255 * bigScale);
         const radY = isPhone ? phoneRad : Math.round(255 * bigScale);
         const radZ = isPhone ? phoneRad : Math.round(255 * bigScale);
         const centerScale = planeSize * (120 / 82);
-        const circleRadius = isPhone ? 240 * 0.75 : Math.round(240 * Math.max(1, bigScale * 0.92));
+        const circleRadius = isPhone ? Math.min(180, phoneRad) : Math.round(240 * Math.max(1, bigScale * 0.92));
         return { vw, vh, isPhone, planeSize, radX, radY, radZ, centerScale, circleRadius };
       }
 
@@ -407,20 +360,43 @@ window.gsap = gsap;
       scene.add(sphereGroup);
 
       const planeGeo = new THREE.PlaneGeometry(1, 1);
+      let auraProgress = 0;
+      const auraCanvas = document.createElement('canvas');
+      auraCanvas.width = 384;
+      auraCanvas.height = 256;
+      const auraCtx = auraCanvas.getContext('2d');
+      auraCtx.fillStyle = '#fffcf6';
+      auraCtx.beginPath();
+      auraCtx.roundRect(64, 66, 256, 124, 16);
+      for (const radius of [34, 13]) {
+        auraCtx.shadowBlur = radius;
+        auraCtx.shadowColor = '#fffaf3';
+        auraCtx.fill();
+      }
+      const glowMap = new THREE.CanvasTexture(auraCanvas);
+      glowMap.colorSpace = THREE.SRGBColorSpace;
+      const aura = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({
+        map: glowMap, transparent: true, opacity: 0, depthWrite: false
+      }));
+      aura.scale.set(1.5, 256 / 124, 1);
+      aura.position.z = -.003;
+      aura.visible = false;
       const planes = [];
 
-      onThemeChange((theme) => {
-        const day = theme === 'light';
+      function refreshCards() {
+        const day = isDayMode();
         wordmarkMesh.material.color.setHex(day ? 0x0f172a : 0xededeb);
         planes.forEach((p) => {
           if (p.card && p.texture) {
             drawEduCardFrame(p.card.ctx, p.card.w, p.card.h, p.item, p.index * 0.55, 0);
             p.texture.needsUpdate = true;
           } else if (p.mat) {
-            p.mat.color.setHex(day ? 0xdbeafe : PALETTE.violetDeep);
+            p.mat.color.setHex(day ? 0xdbeafe : 0x1b1b1d);
           }
         });
-      });
+      }
+      onThemeChange(refreshCards);
+      loadPortalLandscape(refreshCards);
 
       function fibonacciUnit(i, total) {
         const y = i * (2 / total) - 1 + 1 / total;
@@ -433,7 +409,7 @@ window.gsap = gsap;
         const item = galleryItems[i];
         const unit = fibonacciUnit(i, N);
         const mat = new THREE.MeshBasicMaterial({
-          color: isDayMode() ? 0xdbeafe : PALETTE.violetDeep,
+          color: isDayMode() ? 0xdbeafe : 0x1b1b1d,
           transparent: true,
           opacity: 0,
           side: THREE.DoubleSide,
@@ -446,7 +422,7 @@ window.gsap = gsap;
           mesh,
           mat,
           unit,
-          aspect: 16 / 9,
+          aspect: 2.06,
           texture: null,
           hasFrame: false,
           loadStarted: false,
@@ -484,7 +460,7 @@ window.gsap = gsap;
             if (p.hasFrame) return;
             p.hasFrame = true;
             const texW = window.innerWidth >= 1440 ? 520 : 400;
-            const texH = Math.round(texW * (9 / 16));
+            const texH = Math.round(texW / p.aspect);
             const card = createEduCardCanvas(p.item, texW, texH);
             p.card = card;
             const tex = new THREE.CanvasTexture(card.canvas);
@@ -512,14 +488,6 @@ window.gsap = gsap;
           }, idx * 80);
         });
 
-        onBgReady(() => {
-          planes.forEach((p) => {
-            if (p.card && p.texture) {
-              drawEduCardFrame(p.card.ctx, p.card.w, p.card.h, p.item, 0, 0);
-              p.texture.needsUpdate = true;
-            }
-          });
-        });
       }
 
       // Spin state
@@ -538,6 +506,7 @@ window.gsap = gsap;
       const _qPitch = new THREE.Quaternion();
       const _qIdle = new THREE.Quaternion();
       const _invGroupQuat = new THREE.Quaternion();
+      const depthAxis = new THREE.Vector3();
       const _wp = new THREE.Vector3();
       const _dir = new THREE.Vector3();
       const _localTarget = new THREE.Vector3();
@@ -602,8 +571,34 @@ window.gsap = gsap;
         }
       }
 
+      const launch = createPortalLaunch();
+      const topLeft = new THREE.Vector3();
+      const bottomRight = new THREE.Vector3();
+
+      function launchZoomed() {
+        if (expandedIndex === null || launch.light) return;
+        const item = planes[expandedIndex].item;
+        launch.start(host, () => {
+          closeZoom();
+          if (currentRoute === 'gallery' && !isEduGameOpen()) openEduGame(item);
+        });
+      }
+
+      function positionLight(light, plane) {
+        const dx = .5 - .025 / plane.aspect;
+        plane.mesh.localToWorld(topLeft.set(-dx,.475,0)).project(camera);
+        plane.mesh.localToWorld(bottomRight.set(dx,-.475,0)).project(camera);
+        const height = (topLeft.y - bottomRight.y) * layout.vh / 2;
+        light.style.left = (1 + topLeft.x) * layout.vw / 2 + 'px';
+        light.style.top = (1 - topLeft.y) * layout.vh / 2 + 'px';
+        light.style.width = (bottomRight.x - topLeft.x) * layout.vw / 2 + 'px';
+        light.style.height = height + 'px';
+        light.style.setProperty('--trace-radius', height * .105 / .95 + 'px');
+      }
+
       function openZoom(idx) {
         expandedIndex = idx;
+        section.classList.add("card-zoomed");
         overviewOpen = false;
         updateCaption(null);
         hoveredIndex = null;
@@ -615,6 +610,7 @@ window.gsap = gsap;
 
       function openOverview() {
         if (expandedIndex === null) return;
+        launch.cancel();
         overviewOpen = true;
         const item = planes[expandedIndex].item;
         ovTitle.textContent = item.title;
@@ -626,7 +622,7 @@ window.gsap = gsap;
         gsap.to(zoomState, { overview: 1, duration: 0.8, ease: 'power4.out' });
         gsap.killTweensOf(overviewEl);
         gsap.fromTo(overviewEl, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', delay: 0.12 });
-        if (labelVisible) cursorLabel.textContent = uiText('close');
+        if (labelVisible) cursorLabel.textContent = 'Yopiş';
       }
 
       function closeOverview() {
@@ -637,12 +633,14 @@ window.gsap = gsap;
         gsap.to(zoomState, { overview: 0, duration: 0.8, ease: 'power4.out' });
         gsap.killTweensOf(overviewEl);
         gsap.to(overviewEl, { opacity: 0, y: 10, duration: 0.35, ease: 'power2.in' });
-        if (labelVisible) cursorLabel.textContent = uiText('info');
+        if (labelVisible) cursorLabel.textContent = "Ma'lumot";
       }
 
       function closeZoom() {
+        launch.cancel();
         if (expandedIndex === null) return;
         const prevIdx = expandedIndex;
+        section.classList.remove("card-zoomed");
         expandedIndex = null;
         if (overviewOpen) closeOverview();
         setCursorLabelVisible(false);
@@ -665,7 +663,8 @@ window.gsap = gsap;
       ovPlay.addEventListener('click', (e) => {
         e.stopPropagation();
         if (expandedIndex !== null) {
-          openEduGame(planes[expandedIndex].item);
+          closeOverview();
+          launchZoomed();
         }
       });
 
@@ -676,10 +675,22 @@ window.gsap = gsap;
 
       // Pointer & Raycaster
       const raycaster = new THREE.Raycaster();
+      const cardMeshes = planes.map(p => p.mesh);
       const pointerNdc = new THREE.Vector2(-99, -99);
       let pointerClientX = window.innerWidth / 2;
       let pointerClientY = window.innerHeight / 2;
       let pointerDirty = false;
+      let canHoverCard = false;
+      let lastHoverCheck = 0;
+      function clearCardHover() {
+        canHoverCard = false;
+        pointerDirty = false;
+        hoveredIndex = null;
+        updateCaption(null);
+        setCursorLabelVisible(false);
+      }
+      host.addEventListener('pointerleave', clearCardHover);
+      window.addEventListener('blur', clearCardHover);
       let isDragging = false;
       let downX = 0;
       let downY = 0;
@@ -712,8 +723,7 @@ window.gsap = gsap;
         pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointerNdc, camera);
-        const meshes = planes.map((p) => p.mesh);
-        const hits = raycaster.intersectObjects(meshes, false);
+        const hits = raycaster.intersectObjects(cardMeshes, false);
         if (!hits.length) return null;
         if (expandedIndex !== null) {
           const zHit = hits.find((h) => h.object.userData.planeState.index === expandedIndex);
@@ -724,6 +734,7 @@ window.gsap = gsap;
 
       host.addEventListener('pointerdown', (e) => {
         if (introPhase !== 'sphere') return;
+        clearCardHover();
         isDragging = true;
         downX = prevX = e.clientX;
         downY = prevY = e.clientY;
@@ -737,7 +748,8 @@ window.gsap = gsap;
         if (currentRoute !== 'gallery') return;
         pointerClientX = e.clientX;
         pointerClientY = e.clientY;
-        pointerDirty = true;
+        canHoverCard = e.pointerType !== 'touch' && host.contains(e.target);
+        pointerDirty = canHoverCard;
 
         if (!touch) {
           labelQuickX(e.clientX + 14);
@@ -778,8 +790,10 @@ window.gsap = gsap;
               userInteracted = true;
               spawnBgPulse(e.clientX, e.clientY, hit.item?.accent);
               openZoom(hit.index);
+              launchZoomed();
             }
           } else {
+            if (launch.light && zoomState.expand < .95) return;
             if (hit && hit.index === expandedIndex) {
               if (overviewOpen) closeOverview();
               else openOverview();
@@ -788,7 +802,8 @@ window.gsap = gsap;
             }
           }
         }
-        pointerDirty = true;
+        canHoverCard = e.pointerType !== 'touch' && host.contains(e.target);
+        pointerDirty = canHoverCard;
       });
 
       host.addEventListener('wheel', (e) => {
@@ -871,7 +886,7 @@ window.gsap = gsap;
           ease: 'power1.out',
           onUpdate: updateCounterDisplay,
           onComplete: () => {
-            gsap.to(counterEl, { yPercent: -120, duration: 0.5, ease: 'power2.in' });
+            gsap.to(counterEl, { yPercent: -120, autoAlpha: 0, duration: 0.5, ease: 'power2.in' });
           }
         });
 
@@ -1037,7 +1052,7 @@ window.gsap = gsap;
               sphereGroup.quaternion.premultiply(_qPitch);
             }
 
-            if (!userInteracted && !reducedMotion) {
+            if (!userInteracted && !reducedMotion && hoveredIndex === null) {
               _qIdle.setFromAxisAngle(idleAxis, 0.001 * frameScale);
               sphereGroup.quaternion.premultiply(_qIdle);
             }
@@ -1075,7 +1090,8 @@ window.gsap = gsap;
           }
 
           // Batched hover raycast
-          if (pointerDirty && !isDragging) {
+          if (canHoverCard && !isDragging && (pointerDirty || elapsed - lastHoverCheck > .1)) {
+            lastHoverCheck = elapsed;
             pointerDirty = false;
             const hit = raycastAt(pointerClientX, pointerClientY);
             updateCursorStyle(hit);
@@ -1088,15 +1104,25 @@ window.gsap = gsap;
               setCursorLabelVisible(false);
             } else {
               const overZoomed = hit && hit.index === expandedIndex;
-              setCursorLabelVisible(Boolean(overZoomed), overviewOpen ? uiText('close') : uiText('info'));
+              setCursorLabelVisible(Boolean(overZoomed), overviewOpen ? 'Yopiş' : "Ma'lumot");
             }
           }
         }
 
         // Update plane transforms and opacities
         _invGroupQuat.copy(sphereGroup.quaternion).invert();
+        depthAxis.set(0, 0, 1).applyQuaternion(_invGroupQuat);
         const exp = zoomState.expand;
         const ov = zoomState.overview;
+        const target = expandedIndex === null && hoveredIndex !== null ? planes[hoveredIndex].mesh : null;
+        if (target && target !== aura.parent) {
+          target.add(aura);
+          auraProgress = 0;
+        }
+        const step = reducedMotion ? 1 : dt / 1.12;
+        auraProgress = THREE.MathUtils.clamp(auraProgress + (target ? step : -step), 0, 1);
+        aura.material.opacity = THREE.MathUtils.smoothstep(auraProgress, 0, 1);
+        aura.visible = aura.material.opacity > .004;
 
         for (let i = 0; i < N; i++) {
           const p = planes[i];
@@ -1129,9 +1155,12 @@ window.gsap = gsap;
             }
           } else {
             p.mesh.position.copy(p.localPos);
-            const wPx = p.sizePx;
+            const emphasis = hoveredIndex === i ? 1 : 0;
+            p.lift = reducedMotion ? 0 : THREE.MathUtils.lerp(p.lift || 0, emphasis, 1 - Math.pow(.83, frameScale));
+            const wPx = p.sizePx * (1 + .095 * p.lift);
             p.mesh.scale.set(px(wPx), px(wPx / p.aspect), 1);
-            p.mat.opacity = p.baseOpacity;
+            const depth = introPhase === 'sphere' ? THREE.MathUtils.smoothstep(p.unit.dot(depthAxis), -.95, .2) : 1;
+            p.mat.opacity = p.baseOpacity * (.62 + .38 * Math.max(depth, emphasis));
           }
         }
 
@@ -1142,6 +1171,7 @@ window.gsap = gsap;
         camera.lookAt(0, 0, 0);
 
         renderer.render(scene, camera);
+        if (launch.light && expandedIndex !== null) positionLight(launch.light, planes[expandedIndex]);
       });
 
       function onResize() {
@@ -1182,1149 +1212,15 @@ window.gsap = gsap;
           if (!isEduGameOpen()) driver.start();
         },
         leave() {
+          closeZoom();
           if (activeViewDriver === driver) activeViewDriver = null;
           driver.stop();
-          setCursorLabelVisible(false);
-          updateCaption(null);
+          clearCardHover();
         }
       };
     };
 
-    // ── 4. View 2: Projects (WebGL Grid + Glass-Lens Post Pass) ──────────
-    viewBuilders.projects = () => {
-      const section = document.getElementById('view-projects');
-      const host = document.getElementById('proj-canvas');
-      const bubbleEl = document.getElementById('proj-view-bubble');
-      const lang = getLang();
-      if (bubbleEl) bubbleEl.textContent = uiText('play');
-
-      const filterBar = document.createElement('div');
-      filterBar.className = 'proj-filter-bar';
-      filterBar.innerHTML = `
-        <div class="proj-filter-top">
-          <label class="proj-search">
-            <span aria-hidden="true">⌕</span>
-            <input id="proj-search-input" type="search" placeholder="${uiText('projectSearch')}" autocomplete="off" aria-label="${uiText('projectSearchAria')}" />
-          </label>
-          <span class="proj-filter-count">${uiText('projectCount', { count: ITEMS.length, total: ITEMS.length })}</span>
-        </div>
-        <div class="proj-filter-row" id="proj-filter-chips" aria-label="${uiText('projectFiltersAria')}"></div>
-      `;
-      section.appendChild(filterBar);
-      const dockEl = document.querySelector('.dock');
-      const syncFilterTop = () => {
-        if (!dockEl) return;
-        filterBar.style.top = `${Math.round(dockEl.getBoundingClientRect().bottom + 10)}px`;
-      };
-      syncFilterTop();
-      const searchInput = filterBar.querySelector('#proj-search-input');
-      const countEl = filterBar.querySelector('.proj-filter-count');
-      const chipRow = filterBar.querySelector('#proj-filter-chips');
-      const categoryOrder = CATEGORY_ORDER.map((key) => categoryName(lang, key));
-      const yearOrder = YEAR_ORDER.map((key) => yearName(lang, key));
-      const orderedValues = (values, order) => ['all', ...order.filter((value) => values.includes(value)), ...values.filter((value) => value !== 'all' && !order.includes(value))];
-      const categories = orderedValues([...new Set(ITEMS.map((it) => it.category))], categoryOrder);
-      const years = orderedValues([...new Set(ITEMS.map((it) => it.year))], yearOrder);
-      let activeCategory = 'all';
-      let activeYear = 'all';
-      let searchQuery = '';
-
-      const projItems = [
-        ...ITEMS.filter((it) => it.id === 22 || it.id === 42),
-        ...ITEMS.filter((it) => it.id !== 22 && it.id !== 42)
-      ];
-      const touch = isTouchDevice();
-
-      const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
-      renderer.setClearColor(isDayMode() ? 0xe4edfa : PALETTE.night, 1);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = isDayMode() ? 1.06 : 1.15;
-      const getDpr = () => getCapDpr();
-      renderer.setPixelRatio(getDpr());
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      host.appendChild(renderer.domElement);
-
-      const gl = renderer.getContext();
-      const canFloatRt = renderer.capabilities.isWebGL2 && Boolean(gl.getExtension('EXT_color_buffer_float'));
-
-      let rt = null;
-      function makeRenderTarget() {
-        const dpr = getDpr();
-        const rw = Math.max(1, Math.floor(window.innerWidth * dpr));
-        const rh = Math.max(1, Math.floor(window.innerHeight * dpr));
-        const vw = window.innerWidth;
-        if (rt) rt.dispose();
-        rt = new THREE.WebGLRenderTarget(rw, rh, {
-          samples: (lowEnd || isSoftwareGl || touch || vw >= 1440) ? 0 : 2,
-          type: lowEnd ? THREE.UnsignedByteType : (canFloatRt ? THREE.HalfFloatType : THREE.UnsignedByteType),
-          minFilter: THREE.LinearFilter,
-          magFilter: THREE.LinearFilter
-        });
-      }
-      makeRenderTarget();
-
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : PALETTE.night);
-
-      // Photorealistic Living 3D Quartz Crystal Backdrop + Multi-Depth Dust inside Projects scene
-      const projCrystal = createCrystalField({
-        renderer,
-        scale: 175,
-        shardCount: 14,
-        spreadX: 1550,
-        spreadY: 960,
-        spreadZ: 420,
-        opacity: 0.92,
-        includeFlanks: true,
-        theme: getTheme()
-      });
-      scene.add(projCrystal.group);
-
-      const fov = 35;
-      const camera = new THREE.PerspectiveCamera(fov, window.innerWidth / Math.max(1, window.innerHeight), 1, 8000);
-      let baseCamZ = 1000;
-      function syncCamera() {
-        const w = window.innerWidth;
-        const h = Math.max(1, window.innerHeight);
-        baseCamZ = (h / 2) / Math.tan((fov * Math.PI / 180) / 2);
-        camera.aspect = w / h;
-        camera.position.set(w / 2, -h / 2, baseCamZ);
-        camera.lookAt(w / 2, -h / 2, 0);
-        camera.updateProjectionMatrix();
-
-        const crystalRatio = Math.max(0.55, Math.min(1.25, Math.min(w, h) / 900));
-        projCrystal.group.position.set(w / 2, -h / 2, -520);
-        projCrystal.group.scale.setScalar(crystalRatio);
-      }
-      syncCamera();
-
-      const scrollGroup = new THREE.Group();
-      scene.add(scrollGroup);
-
-      // Post-processing glass-lens pass
-      const postScene = new THREE.Scene();
-      const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      const postMat = new THREE.ShaderMaterial({
-        uniforms: {
-          tDiffuse: { value: rt.texture }
-        },
-        vertexShader: `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = vec4(position.xy, 0.0, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D tDiffuse;
-          varying vec2 vUv;
-
-          void main() {
-            float band = 0.08;
-            float t = 0.0;
-            float dir = 0.0;
-            if (vUv.y > 1.0 - band) {
-              t = (vUv.y - (1.0 - band)) / band;
-              dir = -1.0;
-            } else if (vUv.y < band) {
-              t = (band - vUv.y) / band;
-              dir = 1.0;
-            }
-
-            vec3 col;
-            if (t > 0.0) {
-              float sag = 1.0 - sqrt(max(0.0, 1.0 - t * t));
-              float distortion = sag * band * 1.0;
-              vec2 baseUv = vec2(vUv.x, clamp(vUv.y + dir * distortion, 0.0, 1.0));
-
-              vec3 acc = vec3(0.0);
-              vec3 wSum = vec3(0.0);
-              for (int i = 0; i < 16; i++) {
-                float fi = float(i) / 15.0;
-                float off = (fi - 0.5) * 0.01 * distortion * 30.0;
-                vec2 suv = clamp(baseUv + vec2(0.0, off), 0.0, 1.0);
-                vec3 s = texture2D(tDiffuse, suv).rgb;
-                float wr = smoothstep(0.8, 0.2, fi);
-                float wg = smoothstep(0.0, 0.5, fi) * smoothstep(1.0, 0.5, fi);
-                float wb = smoothstep(0.2, 0.8, fi);
-                vec3 w = vec3(wr, wg, wb);
-                acc += s * w;
-                wSum += w;
-              }
-              col = acc / max(wSum, vec3(0.0001));
-            } else {
-              col = texture2D(tDiffuse, vUv).rgb;
-            }
-
-            gl_FragColor = vec4(col, 1.0);
-            #include <colorspace_fragment>
-          }
-        `,
-        depthTest: false,
-        depthWrite: false
-      });
-      postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
-
-      // Fallback 1x1 dark texture
-      const dummyTex = new THREE.DataTexture(new Uint8Array([22, 22, 24, 255]), 1, 1);
-      dummyTex.colorSpace = THREE.SRGBColorSpace;
-      dummyTex.needsUpdate = true;
-
-      // Headline canvas mesh with scramble animation
-      const headlineCanvas = document.createElement('canvas');
-      const headlineCtx = headlineCanvas.getContext('2d', { willReadFrequently: true });
-      const headlineTex = new THREE.CanvasTexture(headlineCanvas);
-      headlineTex.colorSpace = THREE.SRGBColorSpace;
-      headlineTex.minFilter = THREE.LinearFilter;
-      headlineTex.magFilter = THREE.LinearFilter;
-      headlineTex.generateMipmaps = false;
-
-      const headlineMat = new THREE.MeshBasicMaterial({ map: headlineTex, transparent: true, opacity: 0, depthWrite: false });
-      const headlineMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), headlineMat);
-      scrollGroup.add(headlineMesh);
-
-      const SCRAMBLE_GLYPHS = ['.', ':', '·', ',', ';', '_'];
-      const headlineRuns = () => ({
-        desktop: [
-          { text: `${st('hero1')} `, font: '500 16px "Nunito", ui-sans-serif, sans-serif', tracking: -0.16, color: '#ededeb' },
-          { text: st('hero2'), font: '400 17px "Nunito", ui-serif, serif', tracking: 0, color: '#ededeb' }
-        ],
-        phone: [
-          { text: `${st('hero1')} `, font: '500 16px "Nunito", ui-sans-serif, sans-serif', tracking: -0.16, color: '#ededeb' },
-          { text: st('short'), font: '400 17px "Nunito", ui-serif, serif', tracking: 0, color: '#ededeb' }
-        ]
-      });
-
-      const scrambleSeeds = [];
-      for (let i = 0; i < 80; i++) {
-        scrambleSeeds.push({
-          rand: Math.random(),
-          glyph: SCRAMBLE_GLYPHS[Math.floor(Math.random() * SCRAMBLE_GLYPHS.length)]
-        });
-      }
-
-      function drawTrackedText(ctx, text, x, y, tracking) {
-        if (!tracking) {
-          ctx.fillText(text, x, y);
-          return ctx.measureText(text).width;
-        }
-        let cx = x;
-        for (let i = 0; i < text.length; i++) {
-          const ch = text[i];
-          ctx.fillText(ch, cx, y);
-          cx += ctx.measureText(ch).width + tracking;
-        }
-        return cx - x;
-      }
-
-      function measureTracked(ctx, text, tracking) {
-        if (!tracking) return ctx.measureText(text).width;
-        let w = 0;
-        for (let i = 0; i < text.length; i++) {
-          w += ctx.measureText(text[i]).width + (i < text.length - 1 ? tracking : 0);
-        }
-        return w;
-      }
-
-      let headlineProg = reducedMotion ? 1 : 0;
-
-      function drawHeadline(progress) {
-        const vw = window.innerWidth;
-        const isPhone = vw <= 640;
-        const dpr = getDpr();
-        const cw = vw;
-        const ch = isPhone ? 56 : 36;
-        if (headlineCanvas.width !== Math.floor(cw * dpr) || headlineCanvas.height !== Math.floor(ch * dpr)) {
-          headlineCanvas.width = Math.floor(cw * dpr);
-          headlineCanvas.height = Math.floor(ch * dpr);
-        }
-        const ctx = headlineCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, cw, ch);
-        ctx.textBaseline = 'middle';
-
-        const resolveStr = (str, offsetIdx) => {
-          if (progress >= 1) return str;
-          let out = '';
-          const len = str.length || 1;
-          for (let i = 0; i < str.length; i++) {
-            const ch = str[i];
-            if (ch === ' ') { out += ' '; continue; }
-            const pos = (offsetIdx + i) / 55;
-            const seed = scrambleSeeds[(offsetIdx + i) % scrambleSeeds.length];
-            const threshold = 0.7 * pos + 0.3 * seed.rand;
-            out += progress >= threshold ? ch : seed.glyph;
-          }
-          return out;
-        };
-
-        const inkColor = isDayMode() ? '#0f172a' : '#ededeb';
-
-        if (!isPhone) {
-          const runs = headlineRuns().desktop;
-          ctx.font = runs[0].font;
-          const w0 = measureTracked(ctx, runs[0].text, runs[0].tracking);
-          ctx.font = runs[1].font;
-          const w1 = measureTracked(ctx, runs[1].text, runs[1].tracking);
-          const totalW = w0 + w1;
-          let sx = (cw - totalW) / 2;
-          const cy = ch / 2;
-
-          ctx.font = runs[0].font;
-          ctx.fillStyle = inkColor;
-          drawTrackedText(ctx, resolveStr(runs[0].text, 0), sx, cy, runs[0].tracking);
-          sx += w0;
-          ctx.font = runs[1].font;
-          ctx.fillStyle = inkColor;
-          drawTrackedText(ctx, resolveStr(runs[1].text, runs[0].text.length), sx, cy, runs[1].tracking);
-        } else {
-          const runs = headlineRuns().phone;
-          ctx.textAlign = 'center';
-          ctx.font = runs[0].font;
-          ctx.fillStyle = inkColor;
-          ctx.fillText(resolveStr(runs[0].text, 0), cw / 2, 16);
-          ctx.font = runs[1].font;
-          ctx.fillStyle = inkColor;
-          ctx.fillText(resolveStr(runs[1].text, runs[0].text.length), cw / 2, 36);
-          ctx.textAlign = 'left';
-        }
-
-        headlineTex.needsUpdate = true;
-        headlineMesh.scale.set(cw, ch, 1);
-        const topOffset = Math.max(150, Math.round(window.innerHeight * 0.16));
-        headlineMesh.position.set(cw / 2, -(topOffset + ch / 2), 0);
-      }
-
-      // Footer mesh
-      const footerCanvas = document.createElement('canvas');
-      const footerCtx = footerCanvas.getContext('2d', { willReadFrequently: true });
-      const footerTex = new THREE.CanvasTexture(footerCanvas);
-      footerTex.colorSpace = THREE.SRGBColorSpace;
-      footerTex.minFilter = THREE.LinearFilter;
-      footerTex.magFilter = THREE.LinearFilter;
-      footerTex.generateMipmaps = false;
-      const footerMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1, 1),
-        new THREE.MeshBasicMaterial({ map: footerTex, transparent: true, depthWrite: false })
-      );
-      scrollGroup.add(footerMesh);
-
-      function drawFooter(yTop) {
-        const vw = window.innerWidth;
-        const isPhone = vw <= 640;
-        const dpr = getDpr();
-        const ch = 28;
-        footerCanvas.width = Math.floor(vw * dpr);
-        footerCanvas.height = Math.floor(ch * dpr);
-        const ctx = footerCtx;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, vw, ch);
-        ctx.font = '400 13px "Nunito", ui-serif, serif';
-        ctx.fillStyle = isDayMode() ? '#475569' : '#8a8a88';
-        ctx.textBaseline = 'middle';
-        if (!isPhone) {
-          ctx.textAlign = 'center';
-          ctx.fillText(`VESNA KIDS — ${st('subtitle')}`, vw / 2, ch / 2);
-        } else {
-          ctx.textAlign = 'left';
-          ctx.fillText('VESNA', 8, ch / 2);
-          ctx.textAlign = 'right';
-          ctx.fillText('Boşlanğiç · Ş Ç Ö Ğ', vw - 8, ch / 2);
-        }
-        footerTex.needsUpdate = true;
-        footerMesh.scale.set(vw, ch, 1);
-        footerMesh.position.set(vw / 2, -(yTop + ch / 2), 0);
-      }
-
-      // Text caption helper for tile title/category
-      function makeCaptionTexture(text, font, color) {
-        const dpr = getDpr();
-        const c = document.createElement('canvas');
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        ctx.font = font;
-        const w = Math.ceil(ctx.measureText(text).width + 6);
-        const h = 20;
-        c.width = w * dpr;
-        c.height = h * dpr;
-        ctx.scale(dpr, dpr);
-        ctx.font = font;
-        ctx.fillStyle = color;
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, 1, h / 2);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.minFilter = THREE.LinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.generateMipmaps = false;
-        return { tex, w, h };
-      }
-
-      function makeChipLabel(indexNum, category) {
-        const dpr = getDpr();
-        const txt = `${String(indexNum + 1).padStart(2, '0')}  ${category}`;
-        const c = document.createElement('canvas');
-        const ctx = c.getContext('2d', { willReadFrequently: true });
-        const font = '500 12px "Nunito", ui-sans-serif, sans-serif';
-        ctx.font = font;
-        const tw = Math.ceil(ctx.measureText(txt).width);
-        const w = tw + 16; // 8px sides
-        const h = 12 + 6 + 4; // 6px top, 4px bottom
-        c.width = w * dpr;
-        c.height = h * dpr;
-        ctx.scale(dpr, dpr);
-        ctx.font = font;
-        ctx.fillStyle = '#ededeb';
-        ctx.textBaseline = 'top';
-        ctx.fillText(txt, 8, 6);
-        const tex = new THREE.CanvasTexture(c);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.minFilter = THREE.LinearFilter;
-        tex.magFilter = THREE.LinearFilter;
-        tex.generateMipmaps = false;
-        return { tex, w, h };
-      }
-
-      const tileGeo = new THREE.PlaneGeometry(1, 1);
-      const tiles = [];
-
-      const TILE_VERT = `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `;
-
-      const TILE_FRAG = `
-        uniform sampler2D uTex;
-        uniform sampler2D uTex2;
-        uniform float uMix;
-        uniform float uReveal;
-        uniform float uOpacity;
-        uniform float uTime;
-        uniform float uDayMix;
-        varying vec2 vUv;
-
-        void main() {
-          float sweep = fract(uTime * 0.6);
-          float band = smoothstep(0.18, 0.0, abs((vUv.x + vUv.y) * 0.5 - sweep)) * 0.035;
-          vec3 skelDark = vec3(0.085 + band);
-          vec3 skelLight = vec3(0.86 + band * 0.8, 0.91 + band * 0.8, 0.98);
-          vec3 skel = mix(skelDark, skelLight, uDayMix);
-          vec3 m0 = texture2D(uTex, vUv).rgb;
-          vec3 m1 = texture2D(uTex2, vUv).rgb;
-          vec3 media = mix(m0, m1, uMix);
-
-          // Liquid Glass specular edge & diagonal caustic sheen
-          float ex = min(vUv.x, 1.0 - vUv.x);
-          float ey = min(vUv.y, 1.0 - vUv.y);
-          float edge = pow(1.0 - clamp(min(ex, ey) * 14.0, 0.0, 1.0), 2.0);
-          float diag = vUv.x * 0.75 + vUv.y * 0.55 - fract(uTime * 0.16) * 2.2 + 0.5;
-          float caustic = smoothstep(0.18, 0.0, abs(diag)) * (0.05 + 0.08 * uMix);
-          vec3 glowCol = mix(vec3(0.72, 0.88, 1.0), vec3(1.0, 1.0, 1.0), uDayMix);
-          media += glowCol * (edge * (0.09 + 0.14 * uMix) + caustic * mix(1.0, 0.55, uDayMix));
-
-          vec3 col = mix(skel, media, uReveal);
-          gl_FragColor = vec4(col, uOpacity);
-        }
-      `;
-
-      const CHIP_FRAG = `
-        uniform sampler2D uTex;
-        uniform sampler2D uTex2;
-        uniform sampler2D uLabelTex;
-        uniform vec4 uTileRect;
-        uniform vec2 uBlurRadiusUv;
-        uniform vec2 uChipSize;
-        uniform float uMix;
-        uniform float uReveal;
-        uniform float uOpacity;
-        uniform float uDayMix;
-        varying vec2 vUv;
-
-        float roundedBoxSDF(vec2 p, vec2 b, float r) {
-          vec2 q = abs(p) - b + r;
-          return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-        }
-
-        void main() {
-          vec2 p = (vUv - 0.5) * uChipSize;
-          float d = roundedBoxSDF(p, uChipSize * 0.5, 4.0);
-          float alphaMask = 1.0 - smoothstep(-0.75, 0.75, d);
-          if (alphaMask <= 0.001) discard;
-
-          vec2 tileUv = vec2(
-            mix(uTileRect.x, uTileRect.z, vUv.x),
-            mix(uTileRect.y, uTileRect.w, vUv.y)
-          );
-
-          vec3 blurCol = vec3(0.0);
-          for (int i = 0; i < 12; i++) {
-            float fi = float(i);
-            float r = sqrt((fi + 0.5) / 12.0);
-            float theta = fi * 2.39996323;
-            vec2 off = vec2(cos(theta), sin(theta)) * r * uBlurRadiusUv;
-            vec2 suv = clamp(tileUv + off, 0.0, 1.0);
-            vec3 s0 = texture2D(uTex, suv).rgb;
-            vec3 s1 = texture2D(uTex2, suv).rgb;
-            blurCol += mix(s0, s1, uMix);
-          }
-          blurCol /= 12.0;
-
-          vec3 skelChip = mix(vec3(0.085), vec3(0.90, 0.94, 0.99), uDayMix);
-          vec3 mediaBlur = mix(skelChip, blurCol, uReveal);
-          vec3 tintTarget = mix(vec3(0.05), vec3(0.97, 0.985, 1.0), uDayMix);
-          vec3 bg = mix(mediaBlur, tintTarget, mix(0.45, 0.62, uDayMix));
-          vec4 lbl = texture2D(uLabelTex, vUv);
-          vec3 lblTint = mix(lbl.rgb, vec3(0.06, 0.09, 0.16), uDayMix);
-          vec3 col = mix(bg, lblTint, lbl.a);
-          gl_FragColor = vec4(col, alphaMask * uOpacity);
-        }
-      `;
-
-      const initialDayMix = isDayMode() ? 1 : 0;
-      for (let i = 0; i < projItems.length; i++) {
-        const item = projItems[i];
-        const tileMat = new THREE.ShaderMaterial({
-          uniforms: {
-            uTex: { value: dummyTex },
-            uTex2: { value: dummyTex },
-            uMix: { value: 0 },
-            uReveal: { value: 0 },
-            uOpacity: { value: 0 },
-            uTime: { value: 0 },
-            uDayMix: { value: initialDayMix }
-          },
-          vertexShader: TILE_VERT,
-          fragmentShader: TILE_FRAG,
-          transparent: true,
-          depthWrite: false
-        });
-        const tileMesh = new THREE.Mesh(tileGeo, tileMat);
-
-        const chipLbl = makeChipLabel(i, item.category);
-        const chipMat = new THREE.ShaderMaterial({
-          uniforms: {
-            uTex: { value: dummyTex },
-            uTex2: { value: dummyTex },
-            uLabelTex: { value: chipLbl.tex },
-            uTileRect: { value: new THREE.Vector4(0, 0, 1, 1) },
-            uBlurRadiusUv: { value: new THREE.Vector2(0.08, 0.14) },
-            uChipSize: { value: new THREE.Vector2(chipLbl.w, chipLbl.h) },
-            uMix: { value: 0 },
-            uReveal: { value: 0 },
-            uOpacity: { value: 0 },
-            uDayMix: { value: initialDayMix }
-          },
-          vertexShader: TILE_VERT,
-          fragmentShader: CHIP_FRAG,
-          transparent: true,
-          depthWrite: false
-        });
-        const chipMesh = new THREE.Mesh(tileGeo, chipMat);
-        chipMesh.renderOrder = 2;
-
-        const titleInfo = makeCaptionTexture(item.title, '500 12px "Nunito", ui-sans-serif, sans-serif', '#ffffff');
-        const titleMat = new THREE.MeshBasicMaterial({
-          map: titleInfo.tex,
-          color: isDayMode() ? 0x0f172a : 0xededeb,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false
-        });
-        const titleMesh = new THREE.Mesh(tileGeo, titleMat);
-
-        const catInfo = makeCaptionTexture(`${item.category}, ${item.year}`, '400 13px "Nunito", ui-serif, serif', '#ffffff');
-        const catMat = new THREE.MeshBasicMaterial({
-          map: catInfo.tex,
-          color: isDayMode() ? 0x475569 : 0x8a8a88,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false
-        });
-        const catMesh = new THREE.Mesh(tileGeo, catMat);
-
-        scrollGroup.add(tileMesh, chipMesh, titleMesh, catMesh);
-
-        const tState = {
-          index: i,
-          item,
-          tileMesh,
-          tileMat,
-          chipMesh,
-          chipMat,
-          chipW: chipLbl.w,
-          chipH: chipLbl.h,
-          titleMesh,
-          titleMat,
-          titleW: titleInfo.w,
-          titleH: titleInfo.h,
-          catMesh,
-          catMat,
-          catW: catInfo.w,
-          catH: catInfo.h,
-          col: 0,
-          row: 0,
-          x: 0,
-          yTop: 0,
-          tileW: 100,
-          tileH: 56,
-          riseOffset: reducedMotion ? 0 : 60,
-          opacityVal: reducedMotion ? 1 : 0,
-          loading: false,
-          stillReady: false,
-          videoTex: null
-        };
-        tileMesh.userData.tileState = tState;
-        tiles.push(tState);
-      }
-
-      let pageHeight = 1000;
-      let targetScroll = 0;
-      let currentScroll = 0;
-      let scrollVel = 0;
-
-      let lastFooterTop = 0;
-
-      function layoutGrid() {
-        const vw = window.innerWidth;
-        const vh = Math.max(1, window.innerHeight);
-        const isPhone = vw <= 640;
-        const isBig = vw >= 1440;
-        const cols = vw >= 1840 ? 5 : (vw > 960 ? 4 : (vw > 600 ? 3 : 2));
-        const pad = isBig ? Math.round(Math.min(44, vw * 0.022)) : 12;
-        const colGap = isBig ? 16 : 12;
-        const rowGap = isBig ? 40 : 32;
-        const tileW = (vw - pad * 2 - (cols - 1) * colGap) / cols;
-        const tileH = tileW * (9 / 16);
-
-        drawHeadline(headlineProg);
-        const headlineH = isPhone ? 56 : 36;
-        const topOffset = Math.max(150, Math.round(vh * 0.16));
-        const gridTop = topOffset + headlineH + (isBig ? 56 : 48);
-        const blockHeight = tileH + 10 + 16 + 4 + 16; // tile + 10px + title + 4px + cat
-
-        let maxBottom = gridTop;
-        const shownTiles = tiles.filter((t) => !t.filtered);
-        for (let i = 0; i < shownTiles.length; i++) {
-          const t = shownTiles[i];
-          const col = i % cols;
-          const row = Math.floor(i / cols);
-          const xLeft = pad + col * (tileW + colGap);
-          const yTop = gridTop + row * (blockHeight + rowGap);
-
-          const chipMaxW = Math.max(40, tileW - 16);
-          const chipScale = t.chipW > chipMaxW ? chipMaxW / t.chipW : 1;
-          t.drawChipW = t.chipW * chipScale;
-          t.drawChipH = t.chipH * chipScale;
-
-          const titleScale = t.titleW > tileW ? tileW / t.titleW : 1;
-          t.drawTitleW = t.titleW * titleScale;
-          t.drawTitleH = t.titleH * titleScale;
-
-          const catScale = t.catW > tileW ? tileW / t.catW : 1;
-          t.drawCatW = t.catW * catScale;
-          t.drawCatH = t.catH * catScale;
-
-          t.col = col;
-          t.row = row;
-          t.x = xLeft;
-          t.yTop = yTop;
-          t.tileW = tileW;
-          t.tileH = tileH;
-
-          t.tileMesh.scale.set(tileW, tileH, 1);
-          t.chipMesh.scale.set(t.drawChipW, t.drawChipH, 1);
-          t.titleMesh.scale.set(t.drawTitleW, t.drawTitleH, 1);
-          t.catMesh.scale.set(t.drawCatW, t.drawCatH, 1);
-
-          const u0 = 8 / tileW;
-          const u1 = (8 + t.drawChipW) / tileW;
-          const v1 = 1 - 8 / tileH;
-          const v0 = 1 - (8 + t.drawChipH) / tileH;
-          t.chipMat.uniforms.uTileRect.value.set(u0, v0, u1, v1);
-          t.chipMat.uniforms.uBlurRadiusUv.value.set(40 / tileW, 40 / tileH);
-
-          maxBottom = Math.max(maxBottom, yTop + blockHeight);
-        }
-
-        const footerTop = maxBottom + 240;
-        lastFooterTop = footerTop;
-        drawFooter(footerTop);
-        pageHeight = Math.max(vh, footerTop + 100);
-        const maxScroll = Math.max(0, pageHeight - vh);
-        targetScroll = Math.min(targetScroll, maxScroll);
-        currentScroll = Math.min(currentScroll, maxScroll);
-      }
-
-      layoutGrid();
-
-      onThemeChange((theme) => {
-        const day = theme === 'light';
-        const bgHex = day ? 0xe4edfa : PALETTE.night;
-        scene.background.setHex(bgHex);
-        renderer.setClearColor(bgHex, 1);
-        renderer.toneMappingExposure = day ? 1.06 : 1.15;
-        projCrystal.setTheme(theme);
-        drawHeadline(headlineProg);
-        if (lastFooterTop > 0) drawFooter(lastFooterTop);
-        const titleHex = day ? 0x0f172a : 0xededeb;
-        const catHex = day ? 0x475569 : 0x8a8a88;
-        const dayMix = day ? 1 : 0;
-        tiles.forEach((t) => {
-          t.titleMat.color.setHex(titleHex);
-          t.catMat.color.setHex(catHex);
-          t.tileMat.uniforms.uDayMix.value = dayMix;
-          t.chipMat.uniforms.uDayMix.value = dayMix;
-          if (t.stillCard && t.stillTex) {
-            drawEduCardFrame(t.stillCard.ctx, t.stillCard.w, t.stillCard.h, t.item, 0, 0);
-            t.stillTex.needsUpdate = true;
-          }
-          if (t.liveCard && t.videoTex) {
-            drawEduCardFrame(t.liveCard.ctx, t.liveCard.w, t.liveCard.h, t.item, 0, 1);
-            t.videoTex.needsUpdate = true;
-          }
-        });
-      });
-
-      let entrancePlayed = false;
-
-      function makeChipRow(row, values, getActive, setActive, labelFor) {
-        const start = row.children.length;
-        row.insertAdjacentHTML('beforeend', values.map((value) => {
-          const active = value === getActive();
-          return `<button type="button" class="proj-filter-chip${active ? ' is-active' : ''}" data-value="${value}" aria-pressed="${active}">${labelFor(value)}</button>`;
-        }).join(''));
-        const added = Array.from(row.children).slice(start);
-        added.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            setActive(btn.dataset.value);
-            row.querySelectorAll('.proj-filter-chip').forEach((b) => {
-              const on = b === btn;
-              b.classList.toggle('is-active', on);
-              b.setAttribute('aria-pressed', String(on));
-            });
-            btn.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-            applyFilters();
-          });
-        });
-      }
-
-      function normalizeFilter(value) {
-        return String(value || '')
-          .toLocaleLowerCase('uz')
-          .replace(/[ʻ‘’`ʼ]/g, "'");
-      }
-
-      function itemMatchesFilter(t) {
-        if (activeCategory !== 'all' && t.item.category !== activeCategory) return false;
-        if (activeYear !== 'all' && t.item.year !== activeYear) return false;
-        if (!searchQuery) return true;
-        const haystack = normalizeFilter([
-          t.item.title,
-          t.item.subGlyph,
-          t.item.category,
-          t.item.year,
-          t.item.desc,
-          t.item.glyph
-        ].join(' '));
-        return haystack.includes(searchQuery);
-      }
-
-      function applyFilters() {
-        const shown = [];
-        for (const t of tiles) {
-          t.filtered = !itemMatchesFilter(t);
-          const on = !t.filtered;
-          t.tileMesh.visible = on;
-          t.chipMesh.visible = on;
-          t.titleMesh.visible = on;
-          t.catMesh.visible = on;
-          if (on) {
-            shown.push(t);
-            if (entrancePlayed || reducedMotion) {
-              t.opacityVal = 1;
-              t.riseOffset = 0;
-            }
-          } else {
-            gsap.killTweensOf(t, 'opacityVal,riseOffset');
-            t.opacityVal = 0;
-            t.riseOffset = 60;
-          }
-        }
-        hoveredTile = null;
-        mobileCenterTile = null;
-        setActiveVideoTile(null, false);
-        targetScroll = 0;
-        currentScroll = 0;
-        scrollVel = 0;
-        layoutGrid();
-        countEl.textContent = uiText('projectCount', { count: shown.length, total: tiles.length });
-        filterBar.classList.toggle('is-empty', shown.length === 0);
-      }
-
-      makeChipRow(chipRow, categories, () => activeCategory, (value) => { activeCategory = value; }, (value) => value === 'all' ? uiText('projectAll') : value);
-      chipRow.insertAdjacentHTML('beforeend', '<span class="proj-filter-sep" aria-hidden="true"></span>');
-      makeChipRow(chipRow, years, () => activeYear, (value) => { activeYear = value; }, (value) => value === 'all' ? uiText('projectAllAges') : value);
-      searchInput.addEventListener('input', () => {
-        searchQuery = normalizeFilter(searchInput.value.trim());
-        applyFilters();
-      });
-
-      function playEntrance() {
-        if (entrancePlayed) return;
-        entrancePlayed = true;
-
-        if (reducedMotion) {
-          headlineProg = 1;
-          headlineMat.opacity = 1;
-          drawHeadline(1);
-          tiles.forEach((t) => {
-            t.opacityVal = 1;
-            t.riseOffset = 0;
-          });
-          return;
-        }
-
-        gsap.to(headlineMat, { opacity: 1, duration: 0.3, ease: 'power2.out' });
-        const hp = { p: 0 };
-        gsap.to(hp, {
-          p: 1,
-          duration: 1.1,
-          ease: 'power2.out',
-          onUpdate: () => {
-            headlineProg = hp.p;
-            drawHeadline(hp.p);
-          }
-        });
-
-        tiles.forEach((t) => {
-          const delay = 0.35 + 0.08 * t.col + 0.06 * t.row;
-          gsap.to(t, { opacityVal: 1, duration: 0.9, delay, ease: 'power2.out' });
-          gsap.to(t, { riseOffset: 0, duration: 1.2, delay, ease: 'expo.out' });
-        });
-      }
-
-      function loadTileMedia(t) {
-        if (t.loading) return;
-        t.loading = true;
-
-        const texW = window.innerWidth >= 1440 ? 520 : 400;
-        const texH = Math.round(texW * (9 / 16));
-        const stillCard = createEduCardCanvas(t.item, texW, texH);
-        const stillTex = new THREE.CanvasTexture(stillCard.canvas);
-        stillTex.colorSpace = THREE.SRGBColorSpace;
-        stillTex.minFilter = THREE.LinearFilter;
-        stillTex.magFilter = THREE.LinearFilter;
-        stillTex.generateMipmaps = false;
-
-        const liveCard = createEduCardCanvas(t.item, texW, texH);
-        drawEduCardFrame(liveCard.ctx, liveCard.w, liveCard.h, t.item, 0, 1);
-        const liveTex = new THREE.CanvasTexture(liveCard.canvas);
-        liveTex.colorSpace = THREE.SRGBColorSpace;
-        liveTex.minFilter = THREE.LinearFilter;
-        liveTex.magFilter = THREE.LinearFilter;
-        liveTex.generateMipmaps = false;
-
-        t.stillCard = stillCard;
-        t.stillTex = stillTex;
-        t.liveCard = liveCard;
-        t.videoTex = liveTex;
-        t.tileMat.uniforms.uTex.value = stillTex;
-        t.tileMat.uniforms.uTex2.value = liveTex;
-        t.chipMat.uniforms.uTex.value = stillTex;
-        t.chipMat.uniforms.uTex2.value = liveTex;
-        t.stillReady = true;
-
-        gsap.to(t.tileMat.uniforms.uReveal, { value: 1, duration: 0.8, ease: 'power2.out' });
-        gsap.to(t.chipMat.uniforms.uReveal, { value: 1, duration: 0.8, ease: 'power2.out' });
-      }
-
-      onBgReady(() => {
-        tiles.forEach((t) => {
-          if (t.stillCard && t.stillTex) {
-            drawEduCardFrame(t.stillCard.ctx, t.stillCard.w, t.stillCard.h, t.item, 0, 0);
-            t.stillTex.needsUpdate = true;
-          }
-          if (t.liveCard && t.videoTex) {
-            drawEduCardFrame(t.liveCard.ctx, t.liveCard.w, t.liveCard.h, t.item, 0, 1);
-            t.videoTex.needsUpdate = true;
-          }
-        });
-      });
-
-      // Hover & View Bubble
-      const bubbleX = gsap.quickTo(bubbleEl, 'x', { duration: 0.5, ease: 'power3.out' });
-      const bubbleY = gsap.quickTo(bubbleEl, 'y', { duration: 0.5, ease: 'power3.out' });
-      let bubbleShown = false;
-      let hoveredTile = null;
-      let mobileCenterTile = null;
-
-      function setBubbleVisible(show) {
-        if (touch || window.innerWidth <= 1024) show = false;
-        if (show === bubbleShown) return;
-        bubbleShown = show;
-        gsap.killTweensOf(bubbleEl, 'opacity,scale');
-        gsap.to(bubbleEl, {
-          opacity: show ? 1 : 0,
-          scale: show ? 1 : 0.6,
-          duration: show ? 0.75 : 0.6,
-          ease: 'power4.out'
-        });
-      }
-
-      function setActiveVideoTile(nextTile, isDesktopHover) {
-        for (const t of tiles) {
-          if (t.filtered) continue;
-          const active = t === nextTile;
-          const targetMix = active ? 1 : 0;
-          if (Math.abs(t.tileMat.uniforms.uMix.value - targetMix) > 0.001) {
-            gsap.to(t.tileMat.uniforms.uMix, { value: targetMix, duration: 0.45, ease: 'power2.out' });
-            gsap.to(t.chipMat.uniforms.uMix, { value: targetMix, duration: 0.45, ease: 'power2.out' });
-          }
-        }
-        if (isDesktopHover) {
-          host.style.cursor = nextTile ? 'pointer' : 'default';
-          setBubbleVisible(Boolean(nextTile));
-        }
-      }
-
-      // Open playable educational game
-      let lightboxOpen = false;
-      function openLightbox(item) {
-        lightboxOpen = true;
-        setBubbleVisible(false);
-        openEduGame(item, () => {
-          lightboxOpen = false;
-        });
-      }
-
-      function closeLightbox() {
-        if (!lightboxOpen) return;
-        lightboxOpen = false;
-        closeEduGame();
-      }
-
-      // Scroll & Raycast Input
-      const raycaster = new THREE.Raycaster();
-      const ndc = new THREE.Vector2(-99, -99);
-      let pointerX = -999;
-      let pointerY = -999;
-      let pointerDirty = false;
-      let touchStartY = 0;
-      let touchLastY = 0;
-      let touchMoved = 0;
-      let isTouchDown = false;
-
-      host.addEventListener('wheel', (e) => {
-        if (isEduGameOpen()) return;
-        e.preventDefault();
-        const maxS = Math.max(0, pageHeight - window.innerHeight);
-        targetScroll = Math.max(0, Math.min(maxS, targetScroll + e.deltaY));
-        pointerDirty = true;
-      }, { passive: false });
-
-      host.addEventListener('touchstart', (e) => {
-        if (isEduGameOpen() || e.touches.length !== 1) return;
-        isTouchDown = true;
-        touchStartY = touchLastY = e.touches[0].clientY;
-        touchMoved = 0;
-        scrollVel = 0;
-      }, { passive: true });
-
-      host.addEventListener('touchmove', (e) => {
-        if (!isTouchDown || isEduGameOpen() || e.touches.length !== 1) return;
-        const y = e.touches[0].clientY;
-        const dy = touchLastY - y;
-        touchMoved += Math.abs(dy);
-        touchLastY = y;
-        scrollVel = dy;
-        const maxS = Math.max(0, pageHeight - window.innerHeight);
-        targetScroll = Math.max(0, Math.min(maxS, targetScroll + dy));
-      }, { passive: true });
-
-      host.addEventListener('touchend', () => {
-        isTouchDown = false;
-      });
-
-      window.addEventListener('pointermove', (e) => {
-        if (currentRoute !== 'projects' || isEduGameOpen()) return;
-        pointerX = e.clientX;
-        pointerY = e.clientY;
-        pointerDirty = true;
-        if (!touch && window.innerWidth > 1024) {
-          bubbleX(e.clientX - 32);
-          bubbleY(e.clientY - 32);
-        }
-      });
-
-      host.addEventListener('pointerleave', () => {
-        if (!touch && window.innerWidth > 1024) {
-          hoveredTile = null;
-          setActiveVideoTile(null, true);
-        }
-      });
-
-      host.addEventListener('click', (e) => {
-        if (isEduGameOpen() || touchMoved > 10) return;
-        const rect = renderer.domElement.getBoundingClientRect();
-        ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(ndc, camera);
-        const hits = raycaster.intersectObjects(tiles.filter((t) => !t.filtered).map((t) => t.tileMesh), false);
-        if (hits.length) {
-          openLightbox(hits[0].object.userData.tileState.item);
-        }
-      });
-
-      const driver = makeLoopDriver(renderer, (dt, elapsed) => {
-        const frameScale = dt * 60;
-        const vh = window.innerHeight;
-        const vw = window.innerWidth;
-        const maxS = Math.max(0, pageHeight - vh);
-
-        if (!isTouchDown && Math.abs(scrollVel) > 0.05) {
-          scrollVel *= Math.pow(0.95, frameScale);
-          targetScroll = Math.max(0, Math.min(maxS, targetScroll + scrollVel * frameScale));
-        }
-
-        const ease = 1 - Math.pow(1 - 0.12, frameScale);
-        currentScroll += (targetScroll - currentScroll) * ease;
-        scrollGroup.position.y = currentScroll;
-
-        // Visible loading & tile updates
-        const minLoadY = currentScroll - 0.6 * vh;
-        const maxLoadY = currentScroll + 2.6 * vh;
-
-        let closestCenterTile = null;
-        let closestDist = Infinity;
-        const viewCenterY = currentScroll + vh / 2;
-
-        for (let i = 0; i < tiles.length; i++) {
-          const t = tiles[i];
-          const yBottom = t.yTop + t.tileH;
-          if (!t.filtered && !t.loading && yBottom >= minLoadY && t.yTop <= maxLoadY) {
-            loadTileMedia(t);
-          }
-
-          t.tileMat.uniforms.uTime.value = elapsed;
-          t.tileMat.uniforms.uOpacity.value = t.opacityVal;
-          t.chipMat.uniforms.uOpacity.value = t.opacityVal;
-          t.titleMat.opacity = t.opacityVal;
-          t.catMat.opacity = t.opacityVal;
-
-          const rise = t.riseOffset;
-          const cx = t.x + t.tileW / 2;
-          const cy = -(t.yTop + t.tileH / 2 + rise);
-          t.tileMesh.position.set(cx, cy, 0);
-          const cw = t.drawChipW || t.chipW;
-          const ch = t.drawChipH || t.chipH;
-          const tw = t.drawTitleW || t.titleW;
-          const th = t.drawTitleH || t.titleH;
-          const ctw = t.drawCatW || t.catW;
-          const cth = t.drawCatH || t.catH;
-          t.chipMesh.position.set(t.x + 8 + cw / 2, -(t.yTop + 8 + ch / 2 + rise), 0.1);
-          t.titleMesh.position.set(t.x + tw / 2, -(t.yTop + t.tileH + 10 + th / 2 + rise), 0);
-          t.catMesh.position.set(t.x + ctw / 2, -(t.yTop + t.tileH + 10 + 16 + 4 + cth / 2 + rise), 0);
-
-          if (t.filtered) continue;
-          const tileCenterY = t.yTop + t.tileH / 2;
-          const dist = Math.abs(tileCenterY - viewCenterY);
-          if (dist < closestDist) {
-            closestDist = dist;
-            closestCenterTile = t;
-          }
-        }
-
-        const activeTile = (touch || vw <= 1024) ? mobileCenterTile : hoveredTile;
-        if (!reducedMotion && !isEduGameOpen()) {
-          const nowMs = performance.now();
-          if (activeTile && activeTile.liveCard && activeTile.videoTex && (!activeTile.lastAnimMs || nowMs - activeTile.lastAnimMs > 46)) {
-            activeTile.lastAnimMs = nowMs;
-            drawEduCardFrame(activeTile.liveCard.ctx, activeTile.liveCard.w, activeTile.liveCard.h, activeTile.item, elapsed, 1);
-            activeTile.videoTex.needsUpdate = true;
-          }
-          const visibleTiles = tiles.filter(
-            (t) => !t.filtered && t.stillReady && t.yTop + t.tileH >= currentScroll - 80 && t.yTop <= currentScroll + vh + 80
-          );
-          if (visibleTiles.length > 0) {
-            if (typeof makeLoopDriver.__projAnimCursor !== 'number') makeLoopDriver.__projAnimCursor = 0;
-            const vt = visibleTiles[makeLoopDriver.__projAnimCursor % visibleTiles.length];
-            if (vt && vt !== activeTile && (!vt.lastAnimMs || nowMs - vt.lastAnimMs >= 115)) {
-              vt.lastAnimMs = nowMs;
-              const mix = vt.tileMat.uniforms.uMix.value;
-              if (mix < 0.98 && vt.stillCard && vt.stillTex) {
-                drawEduCardFrame(vt.stillCard.ctx, vt.stillCard.w, vt.stillCard.h, vt.item, elapsed, 0);
-                vt.stillTex.needsUpdate = true;
-              }
-              if (mix > 0.02 && vt.liveCard && vt.videoTex) {
-                drawEduCardFrame(vt.liveCard.ctx, vt.liveCard.w, vt.liveCard.h, vt.item, elapsed, 1);
-                vt.videoTex.needsUpdate = true;
-              }
-            }
-            makeLoopDriver.__projAnimCursor = (makeLoopDriver.__projAnimCursor + 1) % visibleTiles.length;
-          }
-        }
-
-        if (touch || vw <= 1024) {
-          if (closestCenterTile !== mobileCenterTile) {
-            mobileCenterTile = closestCenterTile;
-            setActiveVideoTile(mobileCenterTile, false);
-          }
-        } else if (pointerDirty && !isEduGameOpen()) {
-          pointerDirty = false;
-          const rect = renderer.domElement.getBoundingClientRect();
-          ndc.x = ((pointerX - rect.left) / rect.width) * 2 - 1;
-          ndc.y = -((pointerY - rect.top) / rect.height) * 2 + 1;
-          raycaster.setFromCamera(ndc, camera);
-          const hits = raycaster.intersectObjects(tiles.filter((t) => !t.filtered).map((t) => t.tileMesh), false);
-          const hitTile = hits.length ? hits[0].object.userData.tileState : null;
-          if (hitTile !== hoveredTile) {
-            hoveredTile = hitTile;
-            setActiveVideoTile(hoveredTile, true);
-          }
-        }
-
-        const motion = getMotionParallax();
-        camera.position.set(vw / 2 + motion.x * 58, -vh / 2 - motion.y * 38, baseCamZ);
-        camera.lookAt(vw / 2, -vh / 2, 0);
-        projCrystal.update(elapsed, motion.x, motion.y);
-
-        renderer.setRenderTarget(rt);
-        renderer.render(scene, camera);
-        renderer.setRenderTarget(null);
-        renderer.render(postScene, postCam);
-      });
-
-      function onResize() {
-        renderer.setPixelRatio(getDpr());
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        makeRenderTarget();
-        postMat.uniforms.tDiffuse.value = rt.texture;
-        syncFilterTop();
-        syncCamera();
-        layoutGrid();
-      }
-      window.addEventListener('resize', onResize);
-
-      return {
-        el: section,
-        enter() {
-          onResize();
-          syncFilterTop();
-          playEntrance();
-          activeViewDriver = driver;
-          if (!isEduGameOpen()) driver.start();
-        },
-        leave() {
-          if (activeViewDriver === driver) activeViewDriver = null;
-          driver.stop();
-          setBubbleVisible(false);
-          closeLightbox();
-        }
-      };
-    };
+    viewBuilders.projects = () => createQuestCatalog(document.getElementById("view-projects"), ITEMS);
 
     // ── 5. View 3: About (Chrome Bot + Magnetic Horizontal Track) ─────────
     viewBuilders.about = () => {
@@ -2334,8 +1230,9 @@ window.gsap = gsap;
       const scrollArrow = document.getElementById('about-scroll-arrow');
       const touch = isTouchDevice();
 
-      const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
-      renderer.setClearColor(isDayMode() ? 0xe4edfa : PALETTE.night, 1);
+      const renderer = tryWebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
+      if (!renderer) return createSimpleView(section, 'about');
+      renderer.setClearColor(isDayMode() ? 0xe4edfa : 0x05070e, 1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.NoToneMapping;
       const getDpr = () => getCapDpr();
@@ -2361,14 +1258,14 @@ window.gsap = gsap;
       makeBgTarget();
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : PALETTE.night);
+      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : 0x05070e);
 
       const fov = 45;
       const camera = new THREE.PerspectiveCamera(fov, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
       camera.position.set(0, 0, 13);
 
       // Photorealistic Living 3D Quartz Crystal Backdrop + Multi-Depth Dust inside About scene
-      const aboutCrystal = createCrystalField({
+      const aboutCrystal = THREE.createCrystalField({
         renderer,
         scale: 1.5,
         shardCount: 14,
@@ -2417,8 +1314,8 @@ window.gsap = gsap;
         uHover: { value: 0 },
         uBotCenter: { value: new THREE.Vector3(0, 0, -1) },
         uBotScale: { value: 1 },
-        uLiquidTint: { value: new THREE.Color(PALETTE.violet) },
-        uMeniscusColor: { value: new THREE.Color(PALETTE.cyan) }
+        uLiquidTint: { value: new THREE.Color(0x8fa0ff) },
+        uMeniscusColor: { value: new THREE.Color(0x1621ff) }
       };
 
       function enhanceBotMaterial(mat) {
@@ -2612,7 +1509,7 @@ window.gsap = gsap;
           uDissolve: { value: 0 },
           uGlow: { value: 11.0 },
           uNovaColor: { value: new THREE.Color(0xffffff) },
-          uRingColor: { value: new THREE.Color(PALETTE.violet) }
+          uRingColor: { value: new THREE.Color(0x252ba7) }
         },
         vertexShader: `
           varying vec2 vLocalPos;
@@ -2920,7 +1817,7 @@ window.gsap = gsap;
           headlineMeshes.push({ mesh: hObj.mesh, baseXPx: 0 });
 
           // Background-coloured overlay over "Ş · Ç · Ö · Ğ" (clickable to open 29-letter alphabet board)
-          const nfMat = new THREE.MeshBasicMaterial({ color: day ? 0xe4edfa : PALETTE.night, transparent: true, opacity: 0, depthWrite: false });
+          const nfMat = new THREE.MeshBasicMaterial({ color: day ? 0xe4edfa : 0x0c0c0d, transparent: true, opacity: 0, depthWrite: false });
           const nfMesh = new THREE.Mesh(new THREE.PlaneGeometry(px8(nfBounds.w), px8(nfBounds.h)), nfMat);
           nfMesh.position.set(px8(nfBounds.x), px8(nfBounds.y), Z_TEXT + 0.02);
           nfMesh.renderOrder = 2;
@@ -3117,7 +2014,7 @@ window.gsap = gsap;
 
       onThemeChange((theme) => {
         const day = theme === 'light';
-        const bgHex = day ? 0xe4edfa : PALETTE.night;
+        const bgHex = day ? 0xe4edfa : 0x05070e;
         scene.background.setHex(bgHex);
         renderer.setClearColor(bgHex, 1);
         aboutCrystal.setTheme(theme);
@@ -3343,9 +2240,10 @@ window.gsap = gsap;
         if (linkHits.length) {
           const act = linkHits[0].object.userData.action;
           if (act === 'alphabet') {
-            openEduGame(ITEMS[4]);
+            const alphabetGame = EDU_ITEMS.find((item) => item.id === 5);
+            if (alphabetGame) openEduGame(alphabetGame);
           } else if (act === 'projects') {
-            window.location.hash = '#projects';
+            location.assign(scenePaths.projects);
           }
         }
       });
@@ -3565,25 +2463,47 @@ window.gsap = gsap;
     // ── 5b. View 3: 28-Letter + ʼ Alphabet Studio ───────────────────────
     viewBuilders.alphabet = () => createAlphabetView();
 
+    // ?? 5c. View 4: Matematika Studio ???????????????????????????????????????
     viewBuilders.math = () => createMathView();
 
     // ── 6. Boot ───────────────────────────────────────────────────────────
-    async function boot() {
-      await Promise.allSettled([
-        document.fonts.load('600 64px "Nunito"'),
-        document.fonts.load('500 16px "Nunito"'),
-        document.fonts.load('400 18px "Nunito"'),
-        document.fonts.load('300 75px "Nunito"'),
-        document.fonts.load('400 18px "Nunito"'),
-        document.fonts.load('italic 300 40px "Nunito"')
-      ]);
-      await document.fonts.ready;
+    function redirectLegacyRoute() {
+      const route = location.hash.slice(1).toLowerCase();
+      if (!Object.hasOwn(scenePaths, route)) return false;
+      location.replace(scenePaths[route]);
+      return true;
+    }
 
-      const initial = parseHash();
-      switchRoute(initial);
-      if (initial !== 'gallery') {
-        revealDock(false);
+    async function boot() {
+      if (currentRoute === 'gallery') {
+        if (redirectLegacyRoute()) return;
+        window.addEventListener('hashchange', redirectLegacyRoute);
       }
+      updateDockTabs(currentRoute);
+      setLivingBgRoute(currentRoute);
+      revealDock(true);
+
+      const graphics = needs3D ? import('./scene-graphics.js').then(module => { THREE = module; }).catch(() => null) : null;
+      const fontsReady = !needs3D ? null : Promise.race([
+        Promise.allSettled([
+          document.fonts.load('800 24px Nunito'),
+          document.fonts.load('600 64px Nunito'),
+          document.fonts.load('500 16px Nunito'),
+          document.fonts.load('400 18px Nunito'),
+          document.fonts.load('300 75px Nunito'),
+          document.fonts.load('italic 300 40px Nunito')
+        ]),
+        new Promise((resolve) => setTimeout(resolve, 1500))
+      ]);
+      await Promise.all([catalogReady, fontsReady, graphics]);
+      const view = needs3D && !THREE
+        ? createSimpleView(document.getElementById('view-'+currentRoute),currentRoute)
+        : viewBuilders[currentRoute]();
+      view.el.style.visibility = 'visible';
+      view.el.style.opacity = '1';
+      view.enter(true);
+      document.querySelector('.quest-loading')?.remove();
+      window.dispatchEvent(new Event('alif:ready'));
     }
 
     boot();

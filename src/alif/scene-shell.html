@@ -1,0 +1,188 @@
+    <div class="site-bg" id="site-bg" aria-hidden="true">
+      <div class="winter-sky"><i class="snowfall"></i><i class="snowfall far"></i></div>
+    </div>
+
+    <!-- View 1: Gallery -->
+    <section id="view-gallery" class="view" aria-label="Sfera">
+      <div id="gal-canvas" class="canvas-host"></div>
+      <div class="gal-side gal-side--left"><span class="gal-side-inner" data-i18n="gallery_left">VESNA · 28 HARF + ʼ</span></div>
+      <div class="gal-side gal-side--right"><span class="gal-side-inner" data-i18n="gallery_right">ÖYIN · RANG · 3D</span></div>
+      <div class="gal-counter-wrap"><span class="gal-counter" id="gal-counter">001</span></div>
+      <div class="gal-caption" aria-live="polite">
+        <div class="gal-caption-inner" id="gal-caption-inner"></div>
+      </div>
+      <div class="gal-hint" id="gal-hint" data-i18n="hint_spin">AYLANTIRIB TANLANG</div>
+      <div class="gal-overview" id="gal-overview" aria-hidden="true">
+        <div class="ov-head">
+          <div class="ov-meta">
+            <span class="ov-title" id="ov-title"></span>
+            <span class="ov-sub" id="ov-sub"></span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="pill-btn" id="ov-play" data-i18n="play_arrow">Öynaş →</button>
+            <button type="button" class="pill-btn" id="ov-close" data-i18n="close">Yopiş</button>
+          </div>
+        </div>
+        <p class="ov-desc" id="ov-desc"></p>
+        <div class="ov-tags">
+          <span class="ov-tag" data-i18n="tag1">Bolalar uçun</span>
+          <span class="ov-tag" data-i18n="tag2">Yangi alifbo</span>
+          <span class="ov-tag" data-i18n="tag3">54 ta öyin</span>
+        </div>
+      </div>
+    </section>
+
+    <aside id="vesna-darslar" class="sphere-copy" lang="uz" aria-labelledby="sphere-title" tabindex="-1">
+      <h1 id="sphere-title">Sehrli shar</h1>
+      <p class="sphere-intro">Harflarni o‘rgan, sanashni mashq qil va o‘yinlarni sinab ko‘r.</p>
+      <nav class="sphere-actions" aria-label="Darslar">
+        <a class="sphere-start quest-selector" href="/harflar/" data-quest-emblem="letters"><span>Harflardan boshlash</span><span aria-hidden="true">→</span></a>
+        <a class="quest-selector" href="/matematika/" data-quest-emblem="math"><span>Matematika</span></a>
+        <a class="quest-selector" href="/oyinlar/" data-quest-emblem="games"><span>O‘yinlar</span></a>
+      </nav>
+    </aside>
+
+    <!-- View 2: Projects -->
+    <section id="view-projects" class="view" aria-label="Maşqlar">
+      
+    </section>
+
+    <!-- View 3: 28-Letter + ʼ Alphabet Studio -->
+    <section id="view-alphabet" class="view view-scroll" aria-label="Harflar">
+      <div id="alpha-host" class="alpha-host"></div>
+    </section>
+
+    <!-- View 4: Matematika Studio -->
+    <section id="view-math" class="view view-scroll" aria-label="Matematika">
+      <div id="math-host" class="alpha-host"></div>
+    </section>
+
+    <!-- View 5: Alifbo (3D Robot + Inline Yo'riqnoma) -->
+    <section id="view-about" class="view" aria-label="Alifbo">
+      <div id="about-canvas" class="canvas-host"></div>
+      <div class="about-guide-dock" id="about-guide-dock">
+        <button type="button" class="pill-btn about-guide-toggle" id="about-guide-toggle" data-quest-emblem="guide" aria-expanded="false" aria-controls="about-guide-panel">
+          
+          <span data-i18n="guide_btn">Sayt yöriqnomasi</span>
+        </button>
+        <aside class="about-guide-panel" id="about-guide-panel" aria-hidden="true" aria-labelledby="guide-title" inert>
+          <div class="about-guide-head">
+            <div>
+              <h2 class="about-guide-title" id="guide-title" data-i18n="guide_title">VESNA KIDS — Yöriqnoma</h2>
+              <p class="about-guide-sub" id="guide-sub" data-i18n="guide_sub">Bog‘cha va 1–4-sinf bolalari uchun</p>
+            </div>
+            <button type="button" class="pill-btn about-guide-close" id="about-guide-close" data-i18n="close">Yopiş</button>
+          </div>
+          <div class="guide-body" id="guide-body"></div>
+        </aside>
+      </div>
+      <div class="about-scroll-hint" id="about-scroll-hint">
+        <span data-i18n="scroll">SURİŞ</span><span class="about-scroll-arrow" id="about-scroll-arrow">→</span>
+      </div>
+    </section>
+
+    <!-- Floating Cursors -->
+    <div class="gal-cursor-label" id="gal-cursor-label">Ma'lumot</div>
+    <div class="proj-view-bubble" id="proj-view-bubble">Öynaş</div>
+
+    <!-- Interactive Game Modal -->
+    <div class="edu-modal" id="edu-modal" aria-hidden="true">
+      <div class="edu-stage">
+        <div class="edu-top">
+          <div class="edu-top-meta" data-quest-emblem="games">
+            <span class="edu-top-title" id="edu-title"></span>
+            <span class="edu-top-sub" id="edu-sub"></span>
+          </div>
+          <div class="edu-top-right">
+            <span class="edu-score" id="edu-score">★ 0</span>
+            <button type="button" class="pill-btn" id="edu-close" data-i18n="close">Yopiş</button>
+          </div>
+        </div>
+        <div id="edu-body"></div>
+      </div>
+    </div>
+
+
+
+    <!-- Shared Liquid Glass Dock Navbar & Settings Panel -->
+    <div class="dock-menu-panel" id="dock-menu-panel" aria-hidden="true">
+      <p class="menu-avail" data-i18n="menu_intro">Yangi özbek alifbosi: Ç · Ğ · Ö · Ş · ʼ</p>
+      <div class="menu-group">
+        <span class="menu-label" data-i18n="set_every">Köz dam olişi har</span>
+        <div class="chips" id="chips-interval"></div>
+      </div>
+      <div class="menu-group">
+        <span class="menu-label" data-i18n="set_rest">Dam oliş vaqti</span>
+        <div class="chips" id="chips-rest"></div>
+      </div>
+      <button type="button" class="menu-row menu-btn" id="btn-theme-toggle" role="switch" aria-checked="false">
+        <span data-i18n="theme_mode">Kungi / Tungi rejim</span>
+        <span class="vesna-theme-switch is-menu" id="menu-theme-switch" aria-hidden="true">
+          <span class="vts-glow"></span>
+          <span class="vts-stars"><i></i><i></i></span>
+          <span class="vts-thumb">
+            <svg class="vts-icon vts-moon" viewBox="0 0 24 24" fill="none"><path d="M20.2 14.5A8.2 8.2 0 0 1 9.5 3.8a8.4 8.4 0 1 0 10.7 10.7Z" fill="currentColor"/></svg>
+            <svg class="vts-icon vts-sun" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+        </span>
+      </button>
+      <button type="button" class="menu-row menu-btn" id="btn-guide-open" data-quest-emblem="guide">
+        <span data-i18n="guide_btn">Sayt yöriqnomasi</span><span class="menu-row-num">📖</span>
+      </button>
+      <button type="button" class="menu-row menu-btn" id="btn-rest-now">
+        <span data-i18n="rest_now">Hozir dam olamiz</span><span class="menu-row-num">🌙</span>
+      </button>
+      <button type="button" class="menu-row menu-btn" id="btn-eye-now">
+        <span data-i18n="eye_now">Köz maşqi</span><span class="menu-row-num">👀</span>
+      </button>
+    </div>
+
+    <nav class="dock" id="dock" aria-label="Asosiy menyu">
+      <div class="dock-glass-refract" aria-hidden="true"></div>
+      <div class="dock-active-pill" id="dock-active-pill" aria-hidden="true"></div>
+      <span class="kids-total" id="kids-total" title="Yiğgan yulduzçalaringiz">★ 0</span>
+      <a class="dock-brand" href="/" data-quest-emblem="sphere">VESNA</a>
+      <div class="dock-sep" aria-hidden="true"></div>
+      <a class="dock-icon sphere-lessons-link" href="#vesna-darslar" lang="uz">Darslar <span aria-hidden="true">↓</span></a>
+      <a class="dock-tab quest-selector" href="/" data-route="gallery" data-quest-emblem="sphere">
+        <span class="dock-tab-label" data-i18n="nav_sphere">Sfera</span>
+        
+      </a>
+      <a class="dock-tab quest-selector" href="/oyinlar/" data-route="projects" data-quest-emblem="games">
+        <span class="dock-tab-label" data-i18n="nav_games">Öyinlar</span>
+        
+      </a>
+      <a class="dock-tab quest-selector" href="/harflar/" data-route="alphabet" data-quest-emblem="letters">
+        <span class="dock-tab-label" data-i18n="nav_letters">Harflar</span>
+        
+      </a>
+      <a class="dock-tab quest-selector" href="/matematika/" data-route="math" data-quest-emblem="math">
+        <span class="dock-tab-label" data-i18n="nav_math">Matematika</span>
+        
+      </a>
+      <a class="dock-tab quest-selector" href="/yoriqnoma/" data-route="about" data-quest-emblem="guide">
+        <span class="dock-tab-label" data-i18n="guide_btn">Yo‘riqnoma</span>
+        
+      </a>
+      <div class="dock-sep" aria-hidden="true"></div>
+      <button type="button" class="dock-icon" id="nav-guide" data-quest-emblem="guide" aria-label="Sayt yöriqnomasi" title="Sayt yöriqnomasi">
+        
+      </button>
+      <button type="button" class="vesna-theme-switch" id="nav-theme" role="switch" aria-checked="false" aria-label="Kun / Tun rejimi" title="Kungi / Tungi rejim">
+        <span class="vts-glow" aria-hidden="true"></span>
+        <span class="vts-stars" aria-hidden="true"><i></i><i></i></span>
+        <span class="vts-thumb" aria-hidden="true">
+          <svg class="vts-icon vts-moon" viewBox="0 0 24 24" fill="none"><path d="M20.2 14.5A8.2 8.2 0 0 1 9.5 3.8a8.4 8.4 0 1 0 10.7 10.7Z" fill="currentColor"/></svg>
+          <svg class="vts-icon vts-sun" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+      </button>
+      <button type="button" class="dock-icon" id="nav-lang" data-quest-emblem="language" aria-label="Language" aria-expanded="false" aria-controls="lang-pop">
+        <span class="dock-icon-label" id="lang-code">UZ</span>
+      </button>
+      <button type="button" class="dock-menu-btn" id="dock-menu-btn" data-quest-emblem="settings" aria-label="Menyu" aria-expanded="false">
+        
+      </button>
+    </nav>
+
+    <div class="lang-pop" id="lang-pop" aria-hidden="true" inert></div>
+    <div id="root"></div>

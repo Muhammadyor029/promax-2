@@ -1,0 +1,60 @@
+.vx-row,.vx-slots,.vx-night,.vx-pairs { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.vx-row,.vx-pairs,.vx-sled { width: 100%; }
+.vx-glass {
+  display: grid; place-items: center; width: min(100%,425px); padding: 18px 4px;
+  background: radial-gradient(ellipse,#272452,#131836); border-radius: 20px;
+  border: 2px solid var(--aura); color: #fff7ec;
+  font: 900 clamp(21px,5vw,35px)/1.2 var(--sans); font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 10px #17133f4f,inset 0 0 22px #a3d8fc26;
+}
+.vx-slots { max-width: 264px; gap: 5px; }
+.vx-slots i {
+  display: grid; place-items: center; border-radius: 9px; background: #131945; border: 1px solid #abbde857;
+  width: clamp(34px,10vw,48px); aspect-ratio: 1; color: #777598; font: 25px Georgia;
+}
+.vx-slots i.on { color: var(--aura); text-shadow: 0 0 12px var(--aura); }
+#edu-modal[data-game="letter-repair"] .vx-row { gap: 4px; padding-block: 30px; border-block: 2px solid #cfd4f369; }
+html[data-theme] #edu-modal[data-game="letter-repair"] .vx-row button {
+  width: min(15%,64px); padding: 0; border-radius: 14px 14px 7px 7px;
+  aspect-ratio: .8; font-size: clamp(21px,5vw,32px);
+}
+#edu-modal[data-game="ten-stars"] .vx-slots { width: min(100%,264px); display: grid; grid-template-columns: repeat(5,1fr); }
+#edu-modal[data-game="ten-stars"] .vx-slots i { width: 100%; }
+#edu-modal[data-game="ten-bridge"] .vx-row { gap: 6px; }
+html[data-theme] #edu-modal[data-game="ten-bridge"] .vx-row button {
+  border-radius: 45% 45% 16px 16px; min-height: 68px; min-width: 48px; background: linear-gradient(#4490b3,#343568);
+}
+#edu-modal[data-game="fuel-pilot"] .sc-game { background: radial-gradient(ellipse at bottom,#334a83,#15183f 88%); }
+#edu-modal[data-game="fuel-pilot"] .vx-slots i { border-radius: 50% 50% 16px 16px; }
+html[data-theme] #edu-modal[data-game="fuel-pilot"] .vx-row button { width: 38%; font-size: 22px; min-height: 60px; border-radius: 30px; }
+.vx-sled {
+  display: flex; align-items: end; justify-content: space-between; height: 110px; padding: 10px 4px;
+  background: linear-gradient(#23255766,#4e477533),url('/assets/vesna-winter-valley.svg') center/cover;
+  border: 2px solid #c1dbff; border-radius: 18px;
+}
+.vx-sled span,.vx-sled b { font-size: 30px; position: relative; line-height: 1; }
+.vx-sled b { color: #462864; }
+#edu-modal[data-game="snow-sled"] .vx-row button { min-width: 40%; min-height: 58px; }
+.vx-night {
+  width: 100%; min-height: 148px; padding: 12px; border-radius: 20px; background: linear-gradient(#171734c9,#14182b94),url('/assets/vesna-forest.webp') center/cover;
+  gap: 5px;
+}
+.vx-night i { display: grid; place-items: center; width: 36px; height: 52px; font: 900 27px var(--sans); color: #a7a9e3; }
+.vx-night .beam { background: #fffae0; border-radius: 50%; color: #282443; box-shadow: 0 0 22px #fffcd8; }
+#edu-modal[data-game="five-jumps"] .vx-glass { background: linear-gradient(120deg,#1c4e59,#192551); }
+#edu-modal[data-game="five-jumps"] .vx-slots i { border-radius: 50% 15% 50% 50%; }
+#edu-modal[data-game="punctuation"] .vx-glass {
+  color: #343063; background: repeating-linear-gradient(#fcf8f0 0 26px,#d8dffa 26px 27px);
+  font-family: Georgia,serif; letter-spacing: .08em; border-radius: 5px 19px 19px 5px; min-height: 124px;
+}
+#edu-modal[data-game="punctuation"] .vx-row button { font-size: 20px; }
+#edu-modal[data-game="pack-bag"] .vx-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+html[data-theme] #edu-modal[data-game="pack-bag"] .vx-row button { min-height: 84px; font-size: clamp(11px,2.5vw,15px); padding: 4px; border-radius: 15px 15px 8px 8px; }
+.vx-row canvas { width: min(90px,100%); height: auto; }
+#edu-modal[data-game="quick-check"] .vx-glass { background: #214a52; border: 5px ridge #e6ceba; min-height: 136px; }
+#edu-modal[data-game="quick-check"] .vx-row button { min-width: 42%; background: #266360; border-radius: 22px; }
+#edu-modal[data-game="quick-check"] .vx-row button:last-child { background: #83466b; }
+.vx-pairs { gap: clamp(12px,6vw,64px); }
+.vx-pairs > div { display: grid; gap: 7px; min-width: 32%; }
+#edu-modal[data-game="alpha-links"] .vx-pairs button { border-radius: 30px 9px 9px 30px; font-size: 19px; }
+#edu-modal[data-game="alpha-links"] .vx-pairs > div + div button { border-radius: 9px 30px 30px 9px; }

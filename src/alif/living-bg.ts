@@ -1,7 +1,7 @@
 // 3D Liquid Crystal & Multi-Layer Dust Background Renderer + Liquid Glass Navbar Controller
 
-import * as THREE from 'three';
-import { createCrystalField } from './crystal-bg.ts';
+import type { WebGLRenderer } from 'three';
+
 import { initMotionSensor, getMotionParallax } from './motion-sensor.ts';
 import { getTheme, onThemeChange } from './theme.ts';
 import { isLowEndDevice } from './perf.ts';
@@ -21,7 +21,7 @@ export function spawnBgPulse(_x: number, _y: number, _color?: string): void {
   // Kept as exported no-op for compatibility
 }
 
-export function initLivingBackground(): void {
+export async function initLivingBackground(): Promise<void> {
   const canvasEl = document.getElementById('living-bg-canvas') as HTMLCanvasElement | null;
   if (!canvasEl) return;
 
@@ -29,7 +29,8 @@ export function initLivingBackground(): void {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const lowEnd = document.body.classList.contains('is-low-end') || isLowEndDevice();
 
-  let renderer: THREE.WebGLRenderer;
+  const [THREE, { createCrystalField }] = await Promise.all([import('three'),import('./crystal-bg.ts')]);
+  let renderer: WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
@@ -69,7 +70,7 @@ export function initLivingBackground(): void {
 
   onThemeChange((theme) => {
     crystal.setTheme(theme);
-    renderer.toneMappingExposure = theme === 'light' ? 1.08 : 1.28;
+    renderer.toneMappingExposure = theme === 'light' ? 1.08 : 1.2;
   });
 
   function onResize(): void {

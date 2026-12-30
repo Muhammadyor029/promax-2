@@ -1,0 +1,144 @@
+#edu-modal[data-game="snow-trail"] {
+  align-items: center;
+  padding: max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));
+}
+html[data-theme] #edu-modal[data-game="snow-trail"] .edu-stage {
+  max-width: 836px;
+  max-height: 94dvh;
+  background: linear-gradient(#161440f2 0%,#282552cb 38%,#24204c75 70%,#1b1946e8 100%),
+    url('/assets/vesna-forest.webp') center / 100% 100% no-repeat;
+}
+html[data-theme="light"] #edu-modal[data-game="snow-trail"] .edu-stage {
+  background: linear-gradient(#f4f7fffa,#eff2ffcb 38%,#dee0ff75 70%,#edf0fff2),
+    url('/assets/vesna-forest.webp') center / 100% 100% no-repeat;
+}
+#edu-modal[data-game="snow-trail"] .edu-hud-pill {
+  background: linear-gradient(#665ca3,#393574);
+  color: #f5fbff;
+  box-shadow: inset 0 0 0 1px #e2eaff;
+}
+.snow-trail {
+  --trail-width: min(100%, 530px, max(246px, 55dvh));
+  width: min(100%, 530px);
+  margin-inline: auto;
+  font-family: var(--sans);
+}
+#edu-body .snow-trail .edu-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--trail-width);
+  margin: 0 auto;
+}
+#edu-body .snow-trail .edu-banner {
+  display: grid;
+  align-items: center;
+  text-align: center;
+  min-height: 2.65em;
+  font: 850 clamp(16px,2.3vh,21px)/1.3 var(--sans);
+  margin: 3px auto 10px;
+}
+.snow-board {
+  position: relative;
+  isolation: isolate;
+  width: var(--trail-width);
+  margin: auto;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template: repeat(var(--size),1fr) / repeat(var(--size),1fr);
+  border-radius: 22px;
+  background: linear-gradient(#282455ab,#4743878a),url('/assets/vesna-forest.webp') center / cover;
+  box-shadow: 0 0 0 2px #363570,0 0 0 4px #becaff,0 7px 16px #15133759;
+  container-type: inline-size;
+}
+html[data-theme] #edu-modal .snow-board .snow-tile {
+  position: relative;
+  appearance: none;
+  margin: 3px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: clamp(10px,4cqi,20px);
+  border: 1px solid #e9f6ffbd;
+  background: linear-gradient(145deg,#d2e9ff,#9eabe3 80%);
+  box-shadow: inset 0 2px 0 #f5faffcc,inset 0 -4px 0 #6466a47a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.snow-tile svg {
+  position: absolute;
+  width: 86%;
+  height: 86%;
+  top: 5%;
+  left: 7%;
+  pointer-events: none;
+}
+html[data-theme] #edu-modal .snow-board .snow-tile[data-tile="T"] {
+  background: linear-gradient(#635e9b,#797fc4);
+  box-shadow: inset 0 -4px 0 #302d65a6;
+  border-color: #acb1eb;
+}
+html[data-theme] #edu-modal .snow-board .snow-tile:is(.can-hop,[aria-current]) {
+  border-color: white;
+  background: radial-gradient(ellipse at 40% 20%,#fff,#ebf6ff 65%,#c1d6ff);
+  box-shadow: inset 0 -4px 0 #9da5de,0 0 8px #c4e1ff91;
+}
+html[data-theme] #edu-modal .snow-board .snow-tile.suggested {
+  background: #fff7ed;
+  box-shadow: inset 0 0 0 4px #5542a6,0 0 15px 4px #fffdf3;
+  z-index: 1;
+}
+html[data-theme] #edu-modal .snow-tile:focus-visible {
+  outline: 3px solid #413692;
+  outline-offset: -6px;
+}
+.snow-hare {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--size));
+  aspect-ratio: 1;
+  z-index: 2;
+}
+.snow-hare canvas {
+  display: block;
+  width: 106%;
+  height: 106%;
+  margin: -7% -3% 0;
+  filter: drop-shadow(0 2px 1px #423782b8);
+}
+.snow-tools {
+  width: var(--trail-width);
+  margin: 15px auto 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font: 800 14px/1.3 var(--sans);
+  color: var(--quest-text);
+}
+html[data-theme] #edu-modal .snow-tools button {
+  min-height: 44px;
+  padding: 6px 13px;
+  flex: none;
+  font: inherit;
+  border-radius: 14px;
+  color: #f9fbff;
+  background: linear-gradient(#6763ad,#3b387d);
+  border: 2px solid #e3edff;
+  box-shadow: 0 2px 0 #2b2959;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .snow-hare { transition: transform .25s ease-in-out; }
+  .snow-tile[data-tile="*"] svg { animation: snow-twinkle 2.4s ease-in-out infinite; }
+  @keyframes snow-twinkle {
+    50% { transform: rotate(14deg) scale(.91); filter: brightness(1.16); }
+  }
+}
+@media (max-width: 480px) {
+  .snow-tools { font-size: 13px; }
+  .snow-tools span { max-width: 9em; }
+  html[data-theme] #edu-modal .snow-board .snow-tile { margin: 2px; }
+}

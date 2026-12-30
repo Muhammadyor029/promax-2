@@ -1,13 +1,16 @@
 // Interactive educational games for beginners & school entrants, Liquid Glass illustrated cards & PvP
 // Reformed Uzbek Latin Alphabet (28 harf + ʼ): A B D E F G Ğ H I J K L M N O Ö P Q R S Ş Ç T U V X Y Z
 
+import { createLessonGuide } from './learning.js';
+import { starReward, clearReward, showGameIdentity } from './game-experience.js';
+import { schoolItems, startSchoolGame, usesBoard } from './school-games.js';
+import { forGrade } from './game-grades.js';
 import gsap from 'gsap';
-import { drawIllustration, drawApple, drawBalloon, drawStar, drawDuck, hexAlpha, safeRadialGradient } from './edu-art.js';
+import { startSnowTrail } from './snow-trail.js';
+import { drawIllustration, drawApple, drawBalloon, drawStar, drawDuck, hexAlpha } from './edu-art.js';
 import { isDayMode } from './theme.ts';
 import { isLowEndDevice } from './perf.ts';
-import { normalizeUzDeep, normalizeUzText } from './uz-text.ts';
-import { getContentLang } from './senior-content.js';
-import { letterMode, localizeGameItems } from './content-i18n.js';
+import { drawWord, hintForGame } from './game-guides.js';
 
 const KIDS_PROGRESS_KEY = 'alif-kids-progress-v1';
 
@@ -28,32 +31,26 @@ export function getKidsProgress() {
 
 export function recordKidsStars(n = 1) {
   const state = getKidsProgress();
+  if (!Number.isSafeInteger(n) || n <= 0) return state;
   state.stars += n;
-  state.games += 1;
-  state.best = Math.max(state.best, n);
+  return saveProgress(state);
+}
+
+function completeGame(score) {
+  const state = getKidsProgress();
+  state.games++;
+  state.best = Math.max(state.best, score);
+  saveProgress(state);
+}
+
+function saveProgress(state) {
   try { localStorage.setItem(KIDS_PROGRESS_KEY, JSON.stringify(state)); } catch {}
   window.dispatchEvent(new CustomEvent('alif:kids-progress', { detail: state }));
   return state;
 }
 
-export function celebrateKids() {
-  const colors = ['#ff4f9a', '#ffd23f', '#43e97b', '#4facfe', '#a66cff', '#ff8f3d'];
-  for (let i = 0; i < 12; i++) {
-    const piece = document.createElement('span');
-    piece.className = 'kids-confetti-piece';
-    piece.textContent = i % 3 === 0 ? '★' : i % 3 === 1 ? '✦' : '●';
-    piece.style.left = `${30 + Math.random() * 40}%`;
-    piece.style.top = `${25 + Math.random() * 25}%`;
-    piece.style.color = colors[i % colors.length];
-    piece.style.setProperty('--dx', `${(Math.random() - 0.5) * 260}px`);
-    piece.style.setProperty('--dy', `${-90 - Math.random() * 180}px`);
-    piece.style.setProperty('--rot', `${Math.random() * 720 - 360}deg`);
-    document.body.appendChild(piece);
-    piece.addEventListener('animationend', () => piece.remove(), { once: true });
-  }
-}
+export const celebrateKids = starReward;
 
-// ── Background Image Preloader ──────────────────────────────────────────────
 const BG_PATHS = {
   aurora: '/assets/images/glass_aurora_bg_1794753550731.jpg',
   valley: '/assets/images/storybook_valley_bg_1794753551314.jpg',
@@ -65,16 +62,20 @@ const BG_CACHE = {};
 const bgListeners = new Set();
 let bgLoadedCount = 0;
 
-Object.entries(BG_PATHS).forEach(([key, url]) => {
+const requestedBgs = new Set();
+const scaledBgs = new WeakMap();
+function loadBackground(key) {
+  if (requestedBgs.has(key) || !BG_PATHS[key]) return;
+  requestedBgs.add(key);
   const img = new Image();
-  img.crossOrigin = 'anonymous';
+  img.decoding = 'async';
   img.onload = () => {
     BG_CACHE[key] = img;
     bgLoadedCount++;
-    bgListeners.forEach((cb) => { try { cb(key); } catch {} });
+    bgListeners.forEach(cb => { try { cb(key); } catch {} });
   };
-  img.src = url;
-});
+  img.src = BG_PATHS[key];
+}
 
 export function onBgReady(cb) {
   bgListeners.add(cb);
@@ -83,75 +84,89 @@ export function onBgReady(cb) {
 }
 
 function drawCoverBg(ctx, w, h, key, dimAlpha = 0.35) {
-  const img = BG_CACHE[key] || BG_CACHE.aurora;
-  if (img && img.naturalWidth) {
-    const ir = img.naturalWidth / img.naturalHeight;
-    const cr = w / h;
-    let dw = w, dh = h, dx = 0, dy = 0;
-    if (cr > ir) {
-      dw = w;
-      dh = w / ir;
-      dy = (h - dh) / 2;
-    } else {
-      dh = h;
-      dw = h * ir;
-      dx = (w - dw) / 2;
-    }
-    ctx.drawImage(img, dx, dy, dw, dh);
-    if (dimAlpha > 0) {
-      ctx.fillStyle = `rgba(10, 12, 18, ${dimAlpha})`;
-      ctx.fillRect(0, 0, w, h);
-    }
-  } else {
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#131829');
-    grad.addColorStop(1, '#0c0e16');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
+  loadBackground(key);
+  const img=BG_CACHE[key];
+  const previous=scaledBgs.get(ctx);
+  if (previous && previous.key===key && previous.w===w && previous.h===h && previous.img===img && previous.dimAlpha===dimAlpha) {
+    ctx.drawImage(previous.surface,0,0,w,h);
+    return;
   }
+  const surface=document.createElement('canvas');
+  surface.width=Math.round(w);
+  surface.height=Math.round(h);
+  const layer=surface.getContext('2d');
+  if (!layer) return;
+  if (img?.naturalWidth) {
+    const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
+    layer.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+    layer.fillStyle='rgba(12,14,43,'+dimAlpha+')';
+    layer.fillRect(0,0,w,h);
+  } else {
+    const gradient=layer.createLinearGradient(0,0,w,h);
+    gradient.addColorStop(0,'#36386e');
+    gradient.addColorStop(1,'#151533');
+    layer.fillStyle=gradient;
+    layer.fillRect(0,0,w,h);
+  }
+  scaledBgs.set(ctx,{w,h,key,img,dimAlpha,surface});
+  ctx.drawImage(surface,0,0,w,h);
 }
 
-export const UZ_ALPHABET = normalizeUzDeep([
-  { num: 1, upper: 'A', lower: 'a', example: 'Anor', words: ['Anor', 'Ari', 'Asal'], art: 'olma', hint: '1-harf · Unli tovuş', type: 'unli' },
-  { num: 2, upper: 'B', lower: 'b', example: 'Bola', words: ['Bola', 'Boğ', 'Baliq'], art: 'sir', hint: '2-harf · Undoş tovuş', type: 'undosh' },
-  { num: 3, upper: 'D', lower: 'd', example: 'Daftar', words: ['Daftar', 'Daraxt', 'Daryo'], art: 'kitob', hint: '3-harf · Undoş tovuş', type: 'undosh' },
-  { num: 4, upper: 'E', lower: 'e', example: 'Eşik', words: ['Eşik', 'Erkak', 'Elak'], art: 'kitob', hint: '4-harf · Unli tovuş', type: 'unli' },
-  { num: 5, upper: 'F', lower: 'f', example: 'Fil', words: ['Fil', 'Fasl', 'Fonar'], art: 'sir', hint: '5-harf · Undoş tovuş', type: 'undosh' },
-  { num: 6, upper: 'G', lower: 'g', example: 'Gul', words: ['Gul', 'Gilam', 'Gilos'], art: 'gul', hint: '6-harf · Undoş tovuş', type: 'undosh' },
-  { num: 7, upper: 'Ğ', lower: 'ğ', example: 'Ğoz', words: ['Ğoz', 'Toğ', 'Boğ'], art: 'tog', hint: '7-harf · Ğ ğ', type: 'yangi' },
-  { num: 8, upper: 'H', lower: 'h', example: 'Havo', words: ['Havo', 'Hovli', 'Hikoya'], art: 'sar', hint: '8-harf · Undoş tovuş', type: 'undosh' },
-  { num: 9, upper: 'I', lower: 'i', example: 'Ilm', words: ['Ilm', 'Ikki', 'Issiq'], art: 'kitob', hint: '9-harf · Unli tovuş', type: 'unli' },
-  { num: 10, upper: 'J', lower: 'j', example: 'Jöja', words: ['Jöja', 'Jayron', 'Jilğa'], art: 'ordak', hint: '10-harf · Undoş tovuş', type: 'undosh' },
-  { num: 11, upper: 'K', lower: 'k', example: 'Kitob', words: ['Kitob', 'Kapalak', 'Kema'], art: 'kitob', hint: '11-harf · Undoş tovuş', type: 'undosh' },
-  { num: 12, upper: 'L', lower: 'l', example: 'Lola', words: ['Lola', 'Limon', 'Laylak'], art: 'gul', hint: '12-harf · Undoş tovuş', type: 'undosh' },
-  { num: 13, upper: 'M', lower: 'm', example: 'Maktab', words: ['Maktab', 'Meva', 'Muşuk'], art: 'kitob', hint: '13-harf · Undoş tovuş', type: 'undosh' },
-  { num: 14, upper: 'N', lower: 'n', example: 'Non', words: ['Non', 'Nur', 'Nok'], art: 'quyos', hint: '14-harf · Undoş tovuş', type: 'undosh' },
-  { num: 15, upper: 'O', lower: 'o', example: 'Olma', words: ['Olma', 'Osmon', 'Ota'], art: 'olma', hint: '15-harf · Unli tovuş', type: 'unli' },
-  { num: 16, upper: 'Ö', lower: 'ö', example: 'Ördak', words: ['Ördak', 'Öqiş', 'Qözi'], art: 'ordak', hint: '16-harf · Ö ö', type: 'yangi' },
-  { num: 17, upper: 'P', lower: 'p', example: 'Poyezd', words: ['Poyezd', 'Paxta', 'Piyola'], art: 'poyezd', hint: '17-harf · Undoş tovuş', type: 'undosh' },
-  { num: 18, upper: 'Q', lower: 'q', example: 'Qurbaqa', words: ['Qurbaqa', 'Qalam', 'Qor'], art: 'qurbaqa', hint: '18-harf · Undoş tovuş', type: 'undosh' },
-  { num: 19, upper: 'R', lower: 'r', example: 'Raketa', words: ['Raketa', 'Rasm', 'Rang'], art: 'raketa', hint: '19-harf · Undoş tovuş', type: 'undosh' },
-  { num: 20, upper: 'S', lower: 's', example: 'Soat', words: ['Soat', 'Suv', 'Savat'], art: 'quyos', hint: '20-harf · Undoş tovuş', type: 'undosh' },
-  { num: 21, upper: 'Ş', lower: 'ş', example: 'Şar', words: ['Şar', 'Şer', 'Quyoş'], art: 'sir', hint: '21-harf · Ş ş', type: 'yangi' },
-  { num: 22, upper: 'Ç', lower: 'ç', example: 'Çoynak', words: ['Çoynak', 'Çana', 'Çiroq'], art: 'coy', hint: '22-harf · Ç ç', type: 'yangi' },
-  { num: 23, upper: 'T', lower: 't', example: 'Tarozi', words: ['Tarozi', 'Toğ', 'Tuz'], art: 'tarozi', hint: '23-harf · Undoş tovuş', type: 'undosh' },
-  { num: 24, upper: 'U', lower: 'u', example: 'Uçqur', words: ['Uçqur', 'Uzum', 'Uy'], art: 'raketa', hint: '24-harf · Unli tovuş', type: 'unli' },
-  { num: 25, upper: 'V', lower: 'v', example: 'Vatan', words: ['Vatan', 'Vodiy', 'Varaqa'], art: 'tog', hint: '25-harf · Undoş tovuş', type: 'undosh' },
-  { num: 26, upper: 'X', lower: 'x', example: 'Xat', words: ['Xat', 'Xona', 'Xarita'], art: 'kitob', hint: '26-harf · Undoş tovuş', type: 'undosh' },
-  { num: 27, upper: 'Y', lower: 'y', example: 'Yulduz', words: ['Yulduz', 'Yomğir', 'Yöl'], art: 'yulduz', hint: '27-harf · Undoş tovuş', type: 'undosh' },
-  { num: 28, upper: 'Z', lower: 'z', example: 'Zebra', words: ['Zebra', 'Zina', 'Zafar'], art: 'sir', hint: '28-harf · Undoş tovuş', type: 'undosh' },
-  { num: 29, upper: 'ʼ', lower: 'ʼ', example: 'Maʼno', words: ['Maʼno', 'Aʼlo', 'Sanʼat'], art: 'kitob', hint: 'Tutuq belgisi · 28 harfdan keyin', type: 'belgi' }
-]);
+function canvasRatio() {
+  if (document.body.classList.contains('is-low-end') || isLowEndDevice()) return 1;
+  return Math.min(window.devicePixelRatio || 1, window.innerWidth >= 1440 ? 1.15 : 1.5);
+}
 
-const EXTRA_LEARNING_WORDS = normalizeUzDeep([
+const lastFrame = new WeakMap();
+function drawNow(tick,now) {
+  const interval=document.body.classList.contains('is-low-end') ? 32 : 20;
+  if(document.hidden || now-(lastFrame.get(tick) ?? -Infinity)<interval) return false;
+  lastFrame.set(tick,now);
+  return true;
+}
+
+export const UZ_ALPHABET = [
+  { num: 1, upper: 'A', lower: 'a', example: 'Anor', words: ['Anor', 'Ari', 'Asal'], art: 'olma', hint: '1-harf · Unli tovuş', type: 'unli' },
+  { num: 2, upper: 'B', lower: 'b', example: 'Bola', words: ['Bola', 'Boğ', 'Baliq'], art: 'sir', hint: '2-harf · Undosh tovuş', type: 'undosh' },
+  { num: 3, upper: 'D', lower: 'd', example: 'Daftar', words: ['Daftar', 'Daraxt', 'Daryo'], art: 'kitob', hint: '3-harf · Undosh tovuş', type: 'undosh' },
+  { num: 4, upper: 'E', lower: 'e', example: 'Eşik', words: ['Eşik', 'Erkak', 'Elak'], art: 'kitob', hint: '4-harf · Unli tovuş', type: 'unli' },
+  { num: 5, upper: 'F', lower: 'f', example: 'Fil', words: ['Fil', 'Fasl', 'Fonar'], art: 'sir', hint: '5-harf · Undosh tovuş', type: 'undosh' },
+  { num: 6, upper: 'G', lower: 'g', example: 'Gul', words: ['Gul', 'Gilam', 'Gilos'], art: 'gul', hint: '6-harf · Undosh tovuş', type: 'undosh' },
+  { num: 7, upper: 'Ğ', lower: 'ğ', example: 'Ğoz', words: ['Ğoz', 'Toğ', 'Boğ'], art: 'tog', hint: '7-harf · Yangi harf Ğ ğ', type: 'yangi', old: 'G‘ g‘' },
+  { num: 8, upper: 'H', lower: 'h', example: 'Havo', words: ['Havo', 'Hovli', 'Hikoya'], art: 'sar', hint: '8-harf · Undosh tovuş', type: 'undosh' },
+  { num: 9, upper: 'I', lower: 'i', example: 'Ilm', words: ['Ilm', 'Ikki', 'Issiq'], art: 'kitob', hint: '9-harf · Unli tovuş', type: 'unli' },
+  { num: 10, upper: 'J', lower: 'j', example: 'Jöja', words: ['Jöja', 'Jayron', 'Jilğa'], art: 'ordak', hint: '10-harf · Undosh tovuş', type: 'undosh' },
+  { num: 11, upper: 'K', lower: 'k', example: 'Kitob', words: ['Kitob', 'Kapalak', 'Kema'], art: 'kitob', hint: '11-harf · Undosh tovuş', type: 'undosh' },
+  { num: 12, upper: 'L', lower: 'l', example: 'Lola', words: ['Lola', 'Limon', 'Laylak'], art: 'gul', hint: '12-harf · Undosh tovuş', type: 'undosh' },
+  { num: 13, upper: 'M', lower: 'm', example: 'Maktab', words: ['Maktab', 'Meva', 'Muşuk'], art: 'kitob', hint: '13-harf · Undosh tovuş', type: 'undosh' },
+  { num: 14, upper: 'N', lower: 'n', example: 'Non', words: ['Non', 'Nur', 'Nok'], art: 'quyos', hint: '14-harf · Undosh tovuş', type: 'undosh' },
+  { num: 15, upper: 'O', lower: 'o', example: 'Olma', words: ['Olma', 'Osmon', 'Ota'], art: 'olma', hint: '15-harf · Unli tovuş', type: 'unli' },
+  { num: 16, upper: 'Ö', lower: 'ö', example: 'Ördak', words: ['Ördak', 'Öqiş', 'Qözi'], art: 'ordak', hint: '16-harf · Yangi harf Ö ö', type: 'yangi', old: 'O‘ o‘' },
+  { num: 17, upper: 'P', lower: 'p', example: 'Poyezd', words: ['Poyezd', 'Paxta', 'Piyola'], art: 'poyezd', hint: '17-harf · Undosh tovuş', type: 'undosh' },
+  { num: 18, upper: 'Q', lower: 'q', example: 'Qurbaqa', words: ['Qurbaqa', 'Qalam', 'Qor'], art: 'qurbaqa', hint: '18-harf · Undosh tovuş', type: 'undosh' },
+  { num: 19, upper: 'R', lower: 'r', example: 'Raketa', words: ['Raketa', 'Rasm', 'Rang'], art: 'raketa', hint: '19-harf · Undosh tovuş', type: 'undosh' },
+  { num: 20, upper: 'S', lower: 's', example: 'Soat', words: ['Soat', 'Suv', 'Savat'], art: 'quyos', hint: '20-harf · Undosh tovuş', type: 'undosh' },
+  { num: 21, upper: 'Ş', lower: 'ş', example: 'Şar', words: ['Şar', 'Şer', 'Quyoş'], art: 'sir', hint: '21-harf · Yangi harf Ş ş', type: 'yangi', old: 'Sh sh' },
+  { num: 22, upper: 'Ç', lower: 'ç', example: 'Çoynak', words: ['Çoynak', 'Çana', 'Çiroq'], art: 'coy', hint: '22-harf · Yangi harf Ç ç', type: 'yangi', old: 'Ch ch' },
+  { num: 23, upper: 'T', lower: 't', example: 'Tarozi', words: ['Tarozi', 'Toğ', 'Tuz'], art: 'tarozi', hint: '23-harf · Undosh tovuş', type: 'undosh' },
+  { num: 24, upper: 'U', lower: 'u', example: 'Uçqur', words: ['Uçqur', 'Uzum', 'Uy'], art: 'raketa', hint: '24-harf · Unli tovuş', type: 'unli' },
+  { num: 25, upper: 'V', lower: 'v', example: 'Vatan', words: ['Vatan', 'Vodiy', 'Varaqa'], art: 'tog', hint: '25-harf · Undosh tovuş', type: 'undosh' },
+  { num: 26, upper: 'X', lower: 'x', example: 'Xat', words: ['Xat', 'Xona', 'Xarita'], art: 'kitob', hint: '26-harf · Undosh tovuş', type: 'undosh' },
+  { num: 27, upper: 'Y', lower: 'y', example: 'Yulduz', words: ['Yulduz', 'Yomğir', 'Yöl'], art: 'yulduz', hint: '27-harf · Undosh tovuş', type: 'undosh' },
+  { num: 28, upper: 'Z', lower: 'z', example: 'Zebra', words: ['Zebra', 'Zina', 'Zafar'], art: 'sir', hint: '28-harf · Undosh tovuş', type: 'undosh' },
+  { num: 29, upper: 'ʼ', lower: 'ʼ', example: 'Maʼno', words: ['Maʼno', 'Aʼlo', 'Sanʼat'], art: 'kitob', hint: 'Tutuq belgisi · 28 harfdan keyin', type: 'belgi', old: 'Tutuq belgisi' }
+];
+
+const EXTRA_LEARNING_WORDS = [
   ['Anor', 'olma'], ['Ari', 'olma'], ['Asal', 'olma'], ['Ata', 'kitob'], ['Ajoyib', 'yulduz'], ['Aloqa', 'kitob'], ['Aql', 'kitob'], ['Ayol', 'sar'],
   ['Bola', 'sar'], ['Boğ', 'tog'], ['Baliq', 'ordak'], ['Boş', 'sar'], ['Bazar', 'olma'], ['Bilet', 'kitob'], ['Balon', 'sar'], ['Bor', 'sar'], ['Buz', 'sar'],
   ['Çoynak', 'coy'], ['Çana', 'poyezd'], ['Çiroq', 'quyos'], ['Çumoli', 'qurbaqa'], ['Çoy', 'coy'], ['Quşça', 'ordak'], ['Keça', 'yulduz'], ['Köpçik', 'sar'], ['Ölçov', 'tarozi'], ['Gulça', 'gul'],
   ['Daftar', 'kitob'], ['Daraxt', 'olma'], ['Daryo', 'tog'], ['Dovul', 'tog'], ['Dars', 'kitob'], ['Don', 'olma'], ['Düşanba', 'kitob'], ['Darvoza', 'kitob'], ['Dazmol', 'kitob'], ['Dengiz', 'tog'],
   ['Eşik', 'kitob'], ['Erkak', 'sar'], ['Elak', 'olma'], ['Emlak', 'kitob'], ['Eʼlon', 'kitob'], ['Energetika', 'yulduz'], ['Et', 'olma'], ['Eski', 'kitob'], ['Ehtiyot', 'sar'], ['Ekskursiya', 'poyezd'],
   ['Fil', 'sir'], ['Fasl', 'gul'], ['Fonar', 'quyos'], ['Fabrika', 'kitob'], ['Foyda', 'olma'], ['Fikr', 'kitob'], ['Qafas', 'sar'], ['Şafaq', 'quyos'], ['Faqir', 'sar'], ['Fakt', 'kitob'],
-  ['Gul', 'gul'], ['Gilam', 'sar'], ['Gilos', 'olma'], ['Gumbaz', 'tog'], ['Guruç', 'olma'], ['Gavhar', 'yulduz'], ['Goh', 'sar'], ['Gaz', 'sar'], ['Gulli', 'gul'], ['Gimnastika', 'sar'],
-  ['Ğoz', 'ordak'], ['Toğ', 'tog'], ['Boğ', 'tog'], ['Ğalla', 'gul'], ['Ğor', 'tog'], ['Jilğa', 'tog'], ['Boğça', 'tog'], ['Toğli', 'tog'], ['Yoğ', 'olma'], ['Ğalaba', 'yulduz'],
+  ['Gul', 'gul'], ['Gilam', 'sar'], ['Gilos', 'olma'], ['Gumbaz', 'tog'], ['Guruch', 'olma'], ['Gavhar', 'yulduz'], ['Goh', 'sar'], ['Gaz', 'sar'], ['Gulli', 'gul'], ['Gimnastika', 'sar'],
+  ['Ğoz', 'ordak'], ['Toğ', 'tog'], ['Boğ', 'tog'], ['Ğalla', 'gul'], ['Ğor', 'tog'], ['Jilğa', 'tog'], ['Boğcha', 'tog'], ['Toğli', 'tog'], ['Yoğ', 'olma'], ['Ğalaba', 'yulduz'],
   ['Havo', 'quyos'], ['Hovli', 'kitob'], ['Hikoya', 'kitob'], ['Halqa', 'sar'], ['Hamma', 'sar'], ['Hozir', 'soat'], ['Hujum', 'raketa'], ['Hunar', 'kitob'], ['Hazil', 'sar'], ['His', 'kitob'],
   ['Ilm', 'kitob'], ['Ikki', 'kitob'], ['Issiq', 'quyos'], ['Içimlik', 'olma'], ['Iş', 'kitob'], ['Iqtisod', 'kitob'], ['Ijod', 'kitob'], ['Iloj', 'kitob'], ['Ibrat', 'kitob'], ['Iz', 'sar'],
   ['Jöja', 'ordak'], ['Jayron', 'sir'], ['Jilğa', 'tog'], ['Jadval', 'kitob'], ['Jamoa', 'sar'], ['Javob', 'kitob'], ['Jurnal', 'kitob'], ['Jism', 'sar'], ['Jang', 'raketa'], ['Jar', 'tog'],
@@ -169,11 +184,11 @@ const EXTRA_LEARNING_WORDS = normalizeUzDeep([
   ['Tarozi', 'tarozi'], ['Toğ', 'tog'], ['Tuz', 'olma'], ['Tovuq', 'ordak'], ['Tarvuz', 'olma'], ['Toş', 'tog'], ['Teg', 'kitob'], ['Temir', 'kitob'], ['Tun', 'yulduz'], ['Taʼlim', 'kitob'],
   ['Uçqur', 'raketa'], ['Uzum', 'olma'], ['Uy', 'kitob'], ['Usta', 'kitob'], ['Umid', 'yulduz'], ['Uquv', 'kitob'], ['Uyqu', 'yulduz'], ['Ustoz', 'sar'], ['Uzoq', 'yulduz'], ['Uç', 'raketa'],
   ['Vatan', 'tog'], ['Vodiy', 'tog'], ['Varaqa', 'kitob'], ['Vagon', 'poyezd'], ['Vaqt', 'soat'], ['Vint', 'kitob'], ['Viza', 'kitob'], ['Vokzal', 'poyezd'], ['Voleybol', 'sar'], ['Vosita', 'kitob'],
-  ['Xat', 'kitob'], ['Xona', 'kitob'], ['Xarita', 'kitob'], ['Xalq', 'sar'], ['Xizmat', 'kitob'], ['Xorazm', 'tog'], ['Xuş', 'sar'], ['Xol', 'sar'], ['Xamir', 'olma'], ['Xonaqoh', 'kitob'],
+  ['Xat', 'kitob'], ['Xona', 'kitob'], ['Xarita', 'kitob'], ['Xalq', 'sar'], ['Xizmat', 'kitob'], ['Xorazm', 'tog'], ['Xush', 'sar'], ['Xol', 'sar'], ['Xamir', 'olma'], ['Xonaqoh', 'kitob'],
   ['Yulduz', 'yulduz'], ['Yomğir', 'quyos'], ['Yöl', 'tog'], ['Yuz', 'sar'], ['Yaxşi', 'sar'], ['Yordam', 'sar'], ['Yigit', 'sar'], ['Yumurta', 'olma'], ['Yay', 'sar'], ['Yaqin', 'sar'],
   ['Zebra', 'sir'], ['Zina', 'sar'], ['Zafar', 'yulduz'], ['Zavod', 'kitob'], ['Zor', 'sar'], ['Qiz', 'sar'], ['Yuz', 'sar'], ['Tuz', 'olma'], ['Oz', 'olma'], ['Zargar', 'yulduz'],
   ['Maʼno', 'kitob'], ['Aʼlo', 'yulduz'], ['Sanʼat', 'kitob'], ['Taʼlim', 'kitob'], ['Şeʼr', 'kitob'], ['Meʼmor', 'kitob'], ['Eʼlon', 'kitob'], ['Muʼallim', 'sar'], ['Taʼbir', 'kitob'], ['Maʼlum', 'kitob']
-]);
+];
 
 const ART_GLYPH = {
   olma: '●', kitob: '▤', sar: '◉', sir: '◆', coy: '◇', ordak: '◕', tog: '▲', quyos: '☼',
@@ -200,28 +215,32 @@ const LEARNING_WORDS = (() => {
   const base = UZ_ALPHABET.flatMap((l) => (l.words || [l.example]).map((word) => ({ word, art: l.art })));
   const extra = EXTRA_LEARNING_WORDS.map(([word, art]) => ({ word, art: art || artForWord(word) }));
   const seen = new Set();
-  return normalizeUzDeep([...base, ...extra].filter((it) => {
+  return [...base, ...extra].filter((it) => {
     const key = it.word.toLocaleLowerCase('uz');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }));
+  });
 })();
 
 export function getLetterWords(letter) {
   const upper = String(letter || '').toLocaleUpperCase('uz');
   const matches = LEARNING_WORDS.filter((it) => it.word.toLocaleUpperCase('uz').includes(upper));
-  return normalizeUzDeep(matches.length >= 6 ? matches : LEARNING_WORDS.slice(0, 6));
+  return matches.length >= 6 ? matches : LEARNING_WORDS.slice(0, 6);
 }
 
-const LETTER_MODE_GLYPHS = {
-  rasm: '▣', 'rasm-söz': '◉', boş: 'A', oxir: 'Z', harf: '?',
-  joy: '⌖', söz: '✎', 'böğin': '♬', soni: '#', pvp: '1v2'
-};
 export const LETTER_GAME_MODES = [
-  { id: 'rasm' }, { id: 'rasm-söz' }, { id: 'boş' }, { id: 'oxir' }, { id: 'harf' },
-  { id: 'joy' }, { id: 'söz' }, { id: 'böğin' }, { id: 'soni' }, { id: 'pvp' }
-].map((mode) => ({ ...mode, glyph: LETTER_MODE_GLYPHS[mode.id], ...letterMode(getContentLang(), mode.id) }));
+  { id: 'rasm', glyph: '▣', title: 'Rasm ovi', sub: 'Rasmga mos sözi tap' },
+  { id: 'rasm-söz', glyph: '◉', title: 'Rasmga söz', sub: 'Rasmni sözler içidan tap' },
+  { id: 'boş', glyph: 'A', title: 'Boş harf', sub: 'Söz boshidagi harf' },
+  { id: 'oxir', glyph: 'Z', title: 'Oxirgi harf', sub: 'Söz oxiridagi harf' },
+  { id: 'harf', glyph: '?', title: 'Harf ovçisi', sub: 'Yetishmayotgan harf' },
+  { id: 'joy', glyph: '⌖', title: 'Harf örni', sub: 'Boshi, örtasi, oxiri' },
+  { id: 'söz', glyph: '✎', title: 'Söz qurish', sub: 'Harflarni tartiblab tuz' },
+  { id: 'böğin', glyph: '♬', title: 'Böğin sanaş', sub: 'Sözdagi böğinlar soni' },
+  { id: 'soni', glyph: '#', title: 'Harf soni', sub: 'Harf neçta qatnaşadi' },
+  { id: 'pvp', glyph: '1v1', title: 'Tez Duel', sub: 'Ikki o‘yinchi, bir ekran' }
+];
 
 function letterUp(value) {
   return String(value || '').toLocaleUpperCase('uz');
@@ -238,7 +257,7 @@ function letterPosition(word, letter) {
   const up = letterUp(word);
   const ch = letterUp(letter);
   const idx = up.indexOf(ch);
-  if (idx <= 0) return 'Boşida';
+  if (idx <= 0) return 'Boshida';
   if (idx >= up.length - 1) return 'Oxirida';
   return 'Örtasida';
 }
@@ -275,268 +294,88 @@ function buildLetterDuelQuestions(letter, words, count) {
   });
 }
 
-const EDU_ITEMS_UZ = normalizeUzDeep([
-  { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · Ş harfi', title: 'Şer va Şar', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş' } },
-  { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Barça 28 harfni va ʼ tutuq belgisini suyuq şişa taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
-  { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · Ö harfi', title: 'Ördak va Öt', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
-  { id: 4, glyph: 'Ğ ğ', subGlyph: 'Fonar · Ğ harfi', title: 'Ğoz va Toğ', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tungi vodiyda fonarni yurgizib Ğ harfli rasmlarni yoritib toping!', accent: '#ec4899', art: 'tog', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ğ' } },
-  { id: 5, glyph: '28+1', subGlyph: 'Alifbo · A – ʼ', title: 'Alifbo', category: 'Alifbo', year: 'Tayyorlov', desc: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi bilan tez topiş PvP maşqi!', accent: '#8b5cf6', art: 'kitob', bg: 'prism', gameType: 'alphabet-board', config: {} },
-  { id: 6, glyph: 'A E Ö', subGlyph: 'Musiqiy tovuş', title: 'Unli Ksilofon', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Rasm va sözdagi tuşib qolgan unli harfni şişa klavişda bosing!', accent: '#06b6d4', art: 'sar', bg: 'aurora', gameType: 'xylophone-notes', config: { mode: 'vowels' } },
+export const EDU_ITEMS = [
+  { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · yangi Ş harfi', title: 'Şer va Şar', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş', old: 'sh' } },
+  { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Barcha 28 harfni va ʼ tutuq belgisini suyuq şisha taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
+  { id: 42, glyph: '❄', subGlyph: 'Quyonga yordam ber', title: 'Qor izlari', category: 'Mantiq', year: 'İlk qadam', desc: 'Quyonni qorli o‘rmondan olib o‘t. Archalarni aylanib, qor parchalarini yig‘ va sabzini top!', accent: '#a9b6ff', art: 'snow-bunny', bg: 'valley', gameType: 'snow-trail', config: {} },
+  { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · yangi Ö harfi', title: 'Ördak va Öt', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
+  { id: 4, glyph: 'Ğ ğ', subGlyph: 'Fonar · yangi Ğ harfi', title: 'Ğoz va Toğ', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Tungi vodiyda fonarni yurgizib Ğ harfli rasmlarni yoritib toping!', accent: '#ec4899', art: 'tog', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ğ' } },
+  { id: 5, glyph: '28+1', subGlyph: 'Alifbo · A – ʼ', title: 'Yangi Alifbo', category: 'Alifbo', year: 'Tayyorlov', desc: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi bilan tez topiş PvP maşqi!', accent: '#8b5cf6', art: 'kitob', bg: 'prism', gameType: 'alphabet-board', config: {} },
+  { id: 6, glyph: 'A E Ö', subGlyph: 'Musiqiy tovuş', title: 'Unli Ksilofon', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Rasm va sözdagi tuşib qolgan unli harfni şisha klavişda bosing!', accent: '#06b6d4', art: 'sar', bg: 'aurora', gameType: 'xylophone-notes', config: { mode: 'vowels' } },
   { id: 7, glyph: '_AR', subGlyph: 'Şar yoriş · Ş Ç Ö Ğ', title: 'Harf Ovçisi', category: 'Alifbo', year: 'Tayyorlov', desc: 'Kosmik osmonga kötarilayotgan Ş, Ç, Ö, Ğ şarlaridan töğrisini yoring.', accent: '#22c55e', art: 'sar', bg: 'space', gameType: 'balloon-pop', config: { mode: 'reformed' } },
   { id: 8, glyph: 'ŞA+R', subGlyph: 'Qisqa sözlar', title: 'Rasmli Sözlar', category: 'Öqiş', year: 'İlk qadam', desc: 'Rasmga qarab harflarni ketma-ket tering va ilk qisqa sözlarni yiğing.', accent: '#eab308', art: 'quyos', bg: 'prism', gameType: 'word-builder', config: { level: 1 } },
-  { id: 9, glyph: 'QUYOŞ', subGlyph: 'Söz tuziş', title: 'Söz Ustasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Ş, Ç, Ö, Ğ va ʼ belgilari qatnaşgan sözlarni şişa bloklarda tuzing.', accent: '#ec4899', art: 'qozi', bg: 'aurora', gameType: 'word-builder', config: { level: 2 } },
+  { id: 9, glyph: 'QUYOŞ', subGlyph: 'Ikki harfni almashtir', title: 'Söz Ustasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Topishmoqni o‘qi. Joyi almashgan ikkita harfni top va ketma-ket bos.', accent: '#ec4899', art: 'qozi', bg: 'aurora', gameType: 'letter-repair', config: { level: 2 } },
   { id: 10, glyph: '1 — 10', subGlyph: 'Olma savati', title: 'Olma Sanaş', category: 'Raqamlar', year: 'İlk qadam', desc: 'Boğdan kerakli miqdordagi olmalarni savatga sanab soling!', accent: '#f97316', art: 'olma', bg: 'valley', gameType: 'apple-basket', config: { max: 10 } },
-  { id: 11, glyph: '11 — 20', subGlyph: 'Yulduz yiğiş', title: 'Yulduzlar 11–20', category: 'Raqamlar', year: 'Tayyorlov', desc: '10 talik qutiga qöşimça yulduzlarni yiğib 11 dan 20 gaça sonlarni tuzing.', accent: '#22c55e', art: 'yulduz', bg: 'space', gameType: 'apple-basket', config: { max: 20 } },
+  { id: 11, glyph: '11 — 20', subGlyph: 'O‘nlik va birlik', title: 'Yulduzlar 11–20', category: 'Raqamlar', year: 'Tayyorlov', desc: 'O‘nlik va birliklardan son yasa. +10 va +1 tugmalari bilan yulduzlar sonini o‘zgartir.', accent: '#22c55e', art: 'yulduz', bg: 'space', gameType: 'ten-stars', config: { max: 20 } },
   { id: 12, glyph: '1 → 10', subGlyph: 'Qurbaqa sakraşi', title: 'Qurbaqa Yöli', category: 'Raqamlar', year: 'İlk qadam', desc: 'Qurbaqa nilufar yaproqlaridan tartib bilan (1 → 2 → 3...) sakrab ötsin!', accent: '#eab308', art: 'qurbaqa', bg: 'valley', gameType: 'frog-hops', config: { step: 1 } },
   { id: 13, glyph: '2 · 4 · 6', subGlyph: 'Poyezd vagoni', title: 'Sakraş Poyezdi', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Poyezd vagonlarida yetişmayotgan sonli yuklarni yuklab yölga çiqaring!', accent: '#ec4899', art: 'poyezd', bg: 'valley', gameType: 'train-builder', config: {} },
-  { id: 14, glyph: '6 < 9', subGlyph: 'Şişa tarozi', title: 'Katta va Kiçik', category: 'Raqamlar', year: 'Boşlanğiç', desc: 'Tarozi pallalaridagi olmalarni soliştirib (<, =, >) belgisini bosing.', accent: '#f97316', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'compare' } },
+  { id: 14, glyph: '6 < 9', subGlyph: 'Şisha tarozi', title: 'Katta va Kiçik', category: 'Raqamlar', year: 'Boşlanğiç', desc: 'Tarozi pallalaridagi olmalarni soliştirib (<, =, >) belgisini bosing.', accent: '#f97316', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'compare' } },
   { id: 15, glyph: '3 + 4', subGlyph: 'Şerga olma ber', title: 'Şer Ziyofati', category: 'Qöşiş', year: 'İlk qadam', desc: 'Quvnoq şerga olmalarni sanab bering va jami sonini hisoblang!', accent: '#22c55e', art: 'sir', bg: 'valley', gameType: 'lion-feeder', config: {} },
-  { id: 16, glyph: '7 + 6', subGlyph: 'Pufak qöşiş', title: 'Önlikdan Ötiş', category: 'Qöşiş', year: 'Tayyorlov', desc: 'Suyuq şişa pufaklarini sanab qöşiş javobini toping!', accent: '#eab308', art: 'yulduz', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'add', maxSum: 20 } },
+  { id: 16, glyph: '7 + 6', subGlyph: 'Pufak qöşiş', title: 'Önlikdan Ötiş', category: 'Qöşiş', year: 'Tayyorlov', desc: 'Suyuq şisha pufaklarini sanab qöşiş javobini toping!', accent: '#eab308', art: 'yulduz', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'add', maxSum: 20 } },
   { id: 17, glyph: '14 + 12', subGlyph: 'Kosmik raketa', title: 'Raketa Qöşiş', category: 'Qöşiş', year: 'Boşlanğiç', desc: 'Töğri javobli meteoritni lazer bilan urib raketani yulduzlarga uçiring!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'add' } },
   { id: 18, glyph: '? + ? = 10', subGlyph: 'Tarozi 10', title: 'Önlik Tarozisi', category: 'Qöşiş', year: 'İlk qadam', desc: 'Tarozini 10 ga tenglaş uçun yetmayotgan olma toşini pallasiga qöying!', accent: '#8b5cf6', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'maketen' } },
   { id: 19, glyph: '9 − 4', subGlyph: 'Şar yorib ayir', title: 'Yorib Ayiriş', category: 'Ayiriş', year: 'İlk qadam', desc: 'Avval şarçalarni yoring, söng neçtasi qolganini sanab javobni toping!', accent: '#22c55e', art: 'sar', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 10 } },
-  { id: 20, glyph: '15 − 7', subGlyph: '20 içida ayir', title: 'Katta Ayiriş', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Pufakçalarni birma-bir yorib 20 içida ayirişni öz közlaringiz bilan köring!', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 20 } },
-  { id: 21, glyph: '+ / −', subGlyph: 'Kosmik sinov', title: 'Hisob Raketasi', category: 'Matematika', year: 'Boşlanğiç', desc: 'Qöşiş va ayiriş misollarini tezkor lazer zarbalari bilan yeçing!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'mixed' } },
-  { id: 22, glyph: '3 × 4', subGlyph: 'Arqon tortiş · karra', title: 'Arqon Tortiş', category: 'Matematika', year: 'Tayyorlov', desc: '2 öyinçi karra misollarini tez yeçib arqonni öz tarafiga tortadi!', accent: '#22c55e', art: 'yulduz', bg: 'aurora', gameType: 'tug-of-war', config: {} },
-  { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini Top', category: 'Mantiq', year: 'İlk qadam', desc: 'Suyuq şişa kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
-  { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Katta Bellaşuv', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
+  { id: 20, glyph: '15 − 7', subGlyph: 'O‘nlik ko‘prigi', title: 'Katta Ayiriş', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Sonni ikki qadamda ayir. Avval 10 ga yet, keyin qolganini ayir.', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'ten-bridge', config: { mode: 'sub', maxVal: 20 } },
+  { id: 21, glyph: '+ / −', subGlyph: 'Ikki amal bilan uch', title: 'Hisob Raketasi', category: 'Matematika', year: 'Boşlanğiç', desc: 'Raketani kerakli songa yetkaz. Har bekatda yoqilg‘ini qo‘shish yoki ayirishni tanla.', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'fuel-pilot', config: { mode: 'mixed' } },
+  { id: 22, glyph: 'Ç Ğ Ö Ş', subGlyph: 'Rangli konveyer', title: 'Tört Yangi Harf', category: 'Yangi Alifbo', year: 'Tayyorlov', desc: 'Eski yozuvdagi sözlarni yangi tugma bilan yangi alifboga aylantiring!', accent: '#f97316', art: 'kitob', bg: 'prism', gameType: 'magic-zap', config: {} },
+  { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini Top', category: 'Mantiq', year: 'İlk qadam', desc: 'Suyuq şisha kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
+  { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Katta Bellaşuv', category: 'Sinov', year: 'Tayyorlov', desc: 'Barcha öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
   { id: 25, glyph: '▲ ● ★', subGlyph: 'Geometriya', title: 'Şakllar Dunyosi', category: 'Mantiq', year: 'İlk qadam', desc: 'Doira, kvadrat, uçburçak, yulduz va yurak şakllarini soyasidan tanib oling!', accent: '#f97316', art: 'yulduz', bg: 'prism', gameType: 'shadow-match', config: {} },
   { id: 26, glyph: '🔴 🔵 ?', subGlyph: 'Ketma-ketlik', title: 'Mantiqiy Zanjir', category: 'Mantiq', year: 'Tayyorlov', desc: 'Rang, şakl va sonlar ketma-ketligini davom ettiring!', accent: '#8b5cf6', art: 'gul', bg: 'aurora', gameType: 'pattern-next', config: {} },
   { id: 27, glyph: '🎨', subGlyph: 'Rang aralaşuvi', title: 'Ranglar Sehrgarligi', category: 'Ijod', year: 'İlk qadam', desc: 'Ikki rangni aralaştirib qaysi yangi rang hosil bölişini toping!', accent: '#ec4899', art: 'sar', bg: 'valley', gameType: 'color-mixer', config: {} },
   { id: 28, glyph: '👏 1·2·3', subGlyph: 'Böğin sanaş', title: 'Böğin Çapagi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Rasm va sözdagi böğinlar sonini qarsak bilan sanab toping!', accent: '#22c55e', art: 'ordak', bg: 'valley', gameType: 'syllable-clap', config: {} },
-  { id: 29, glyph: 'Unli/Und', subGlyph: '28 ta harf', title: 'Tovuş Ajratiş', category: 'Alifbo', year: 'Tayyorlov', desc: 'Harflarni Unli (A E I O U Ö) va Undoş savatlariga ajrating!', accent: '#eab308', art: 'kitob', bg: 'prism', gameType: 'vowel-sort', config: {} },
+  { id: 29, glyph: 'Unli/Und', subGlyph: '28 ta harf', title: 'Tovuş Ajratiş', category: 'Alifbo', year: 'Tayyorlov', desc: 'Harflarni Unli (A E I O U Ö) va Undosh savatlariga ajrating!', accent: '#eab308', art: 'kitob', bg: 'prism', gameType: 'vowel-sort', config: {} },
   { id: 30, glyph: '↔ Zid', subGlyph: 'Maʼno juftlari', title: 'Zid Sözlar', category: 'Öqiş', year: 'Tayyorlov', desc: 'Katta↔Kiçik, Issiq↔Sovuq kabi qarama-qarşi maʼnoli sözlarni toping!', accent: '#06b6d4', art: 'tarozi', bg: 'aurora', gameType: 'opposite-words', config: {} },
-  { id: 31, glyph: '🕒 Soat', subGlyph: 'Vaqt örganiş', title: 'Soat Vaqti', category: 'Mantiq', year: 'Tayyorlov', desc: 'Şişa soat strelkalariga qarab aniq soat va yarim soatni toping!', accent: '#f97316', art: 'quyos', bg: 'prism', gameType: 'clock-time', config: {} },
-  { id: 32, glyph: 'Ç ç', subGlyph: 'Rasm ovi · Ç harfi', title: 'Çoynak va Çana', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tarkibida Ç ç harfi qatnaşgan rasmli kartalarni ovlang!', accent: '#22c55e', art: 'coy', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ç' } },
-  { id: 33, glyph: 'Ö ö', subGlyph: 'Tungi fonar · Ö harfi', title: 'Örmon Fonari', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tungi ördak va qözi vodiysida Ö ö harfli rasmlarni fonar bilan toping!', accent: '#eab308', art: 'qozi', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ö' } },
-  { id: 34, glyph: '5 · 10 · 15', subGlyph: 'Tez sakraş', title: 'Beşlik Sakraş', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Qurbaqani 5 qadamlik nilufar yaproqlaridan marra tomon sakrating!', accent: '#22c55e', art: 'qurbaqa', bg: 'valley', gameType: 'frog-hops', config: { step: 5 } },
-  { id: 35, glyph: 'Maʼno', subGlyph: 'Tutuq belgisi · ʼ', title: 'Tutuq ʼ Ustasi', category: 'Alifbo', year: 'Tayyorlov', desc: 'Maʼno, Aʼlo, Sanʼat kabi sözlardagi tutuq belgisi va harf şarlarini yoring!', accent: '#8b5cf6', art: 'kitob', bg: 'space', gameType: 'balloon-pop', config: { mode: 'tutuq' } },
-  { id: 36, glyph: 'QALAM', subGlyph: 'Maktab anjomi', title: 'Maktab Sumkasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Qalam, Kitob, Sumka, Maktab kabi asosiy maktab sözlarini harflardan yiğing!', accent: '#ec4899', art: 'kitob', bg: 'prism', gameType: 'word-builder', config: { level: 3 } },
-  { id: 37, glyph: '4 + 3', subGlyph: '10 içida tez', title: 'Tez Hisob 10', category: 'Matematika', year: 'İlk qadam', desc: 'Maktabga tayyorlov uçun 10 içidagi eng oson qöşiş va ayiriş meteorlari!', accent: '#f97316', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'easy10' } },
-  { id: 38, glyph: 'A ↔ Ş', subGlyph: '28 harf xotira', title: 'Alifbo Xotira', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Harf va unga mos rasm-söz juftliklarini xotirada saqlab toping!', accent: '#eab308', art: 'sir', bg: 'aurora', gameType: 'memory-art', config: { mode: 'alpha' } },
+  { id: 31, glyph: '🕒 Soat', subGlyph: 'Vaqt örganiş', title: 'Soat Vaqti', category: 'Mantiq', year: 'Tayyorlov', desc: 'Şisha soat strelkalariga qarab aniq soat va yarim soatni toping!', accent: '#f97316', art: 'quyos', bg: 'prism', gameType: 'clock-time', config: {} },
+  { id: 32, glyph: 'Ç ç', subGlyph: 'Chana poygasi', title: 'Çoynak va Çana', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Ç harfi bor so‘zni topib, chanani to‘g‘ri yo‘ldan olib o‘t.', accent: '#22c55e', art: 'coy', bg: 'valley', gameType: 'snow-sled', config: { letter: 'Ç', old: 'ch' } },
+  { id: 33, glyph: 'Ö ö', subGlyph: 'Fonar bilan izla', title: 'Örmon Fonari', category: 'Yangi Alifbo', year: 'Boşlanğiç', desc: 'Fonarni chapga va o‘ngga sur. Ustida ikki nuqtasi bor Ö harfini izla.', accent: '#eab308', art: 'qozi', bg: 'valley', gameType: 'forest-lamp', config: { letter: 'Ö' } },
+  { id: 34, glyph: '5 · 10 · 15', subGlyph: 'Besh qadamdan sakra', title: 'Beşlik Sakraş', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Har sakrash 5 ga teng. Bir, ikki yoki uch sakrashni tanlab, marraga aniq yet.', accent: '#22c55e', art: 'qurbaqa', bg: 'valley', gameType: 'five-jumps', config: { step: 5 } },
+  { id: 35, glyph: 'Maʼno', subGlyph: 'Belgi qayerda?', title: 'Tutuq ʼ Ustasi', category: 'Yangi Alifbo', year: 'Tayyorlov', desc: 'Tutuq belgisi qaysi ikki harf orasida turishini top. Masalan, MAʼNO so‘zida A va N orasida.', accent: '#8b5cf6', art: 'kitob', bg: 'space', gameType: 'punctuation', config: { mode: 'tutuq' } },
+  { id: 36, glyph: 'QALAM', subGlyph: 'Sumkangni tayyorla', title: 'Maktab Sumkasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Buyumning nima uchun kerakligini o‘qi va mos rasmni tanla.', accent: '#ec4899', art: 'kitob', bg: 'prism', gameType: 'pack-bag', config: { level: 3 } },
+  { id: 37, glyph: '4 + 3', subGlyph: 'Xatoni top', title: 'Tez Hisob 10', category: 'Matematika', year: 'İlk qadam', desc: '10 ichidagi misolni tekshir. Xato topilsa, to‘g‘ri hisobni ko‘rasan.', accent: '#f97316', art: 'raketa', bg: 'space', gameType: 'quick-check', config: { mode: 'easy10' } },
+  { id: 38, glyph: 'A ↔ Ş', subGlyph: 'Harf va so‘zni ula', title: 'Alifbo Xotira', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Avval chapdagi harfni, keyin unga mos so‘zni belgila.', accent: '#eab308', art: 'sir', bg: 'aurora', gameType: 'alpha-links', config: { mode: 'alpha' } },
   { id: 39, glyph: '_ITOB', subGlyph: 'Boş harf ovi', title: 'Boş Harfni Top', category: 'Öqiş', year: 'İlk qadam', desc: 'Rasmga qarab sözning birinçi tuşib qolgan harfini 28 harf içidan tanlang!', accent: '#22c55e', art: 'gul', bg: 'valley', gameType: 'first-letter', config: {} },
-  { id: 40, glyph: '🏆 42', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
-  { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli gildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} },
-  { id: 42, glyph: 'A Ş', subGlyph: 'Ona tili · arqon', title: 'Ona Tili Arqoni', category: 'Alifbo', year: 'Tayyorlov', desc: '2 öyinçi ona tili savollariga tez javob berib arqonni öz tarafiga tortadi!', accent: '#06b6d4', art: 'kitob', bg: 'aurora', gameType: 'tug-of-war', config: { mode: 'lang' } }
-]);
-export const EDU_ITEMS = localizeGameItems(EDU_ITEMS_UZ, getContentLang());
+  { id: 40, glyph: '🏆', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barcha öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
+  ...schoolItems,
+  { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, chiroyli gildirakni aylantiring va kim tanlanishini ko‘ring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} }
+];
 
 // ── Silent SFX No-Op (audio disabled) ───────────────────────────────────────
 export function playSound() {}
 
-// ── Procedural 16:9 Liquid Glass Card Renderer (Day & Night Mode Aware) ────
-export function drawEduCardFrame(ctx, w, h, item, time = 0, active = 0) {
-  ctx.clearRect(0, 0, w, h);
+export function drawCatalogCard(ctx, w, h, item, time = 0, active = 0) {
   const day = isDayMode();
-
-  // 1. Backdrop (Day: bright glacial frost over art; Night: deep sapphire-obsidian)
-  drawCoverBg(ctx, w, h, item.bg || 'aurora', day ? 0 : 0.44 - active * 0.1);
-  if (day) {
-    const dayWash = ctx.createLinearGradient(0, 0, w, h);
-    dayWash.addColorStop(0, `rgba(248, 251, 255, ${0.86 - active * 0.05})`);
-    dayWash.addColorStop(0.5, `rgba(232, 242, 254, ${0.82 - active * 0.05})`);
-    dayWash.addColorStop(1, `rgba(215, 231, 252, ${0.86 - active * 0.05})`);
-    ctx.fillStyle = dayWash;
-    ctx.fillRect(0, 0, w, h);
-  }
-
-  // 2. Faceted Liquid Glass Planes inside card
   ctx.save();
-  const facetShift = Math.sin(time * 0.45 + item.id) * 14;
-  const facetA = ctx.createLinearGradient(0, 0, w * 0.7, h);
-  if (day) {
-    facetA.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
-    facetA.addColorStop(0.5, hexAlpha(item.accent, 0.10));
-    facetA.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
-  } else {
-    facetA.addColorStop(0, 'rgba(190, 230, 255, 0.12)');
-    facetA.addColorStop(0.5, 'rgba(94, 234, 212, 0.04)');
-    facetA.addColorStop(1, 'rgba(10, 14, 28, 0.0)');
-  }
-  ctx.fillStyle = facetA;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(w * 0.62 + facetShift, 0);
-  ctx.lineTo(w * 0.34 - facetShift * 0.5, h);
-  ctx.lineTo(0, h);
-  ctx.closePath();
-  ctx.fill();
-
-  const facetB = ctx.createLinearGradient(w * 0.35, 0, w, h);
-  facetB.addColorStop(0, 'rgba(255, 255, 255, 0.0)');
-  facetB.addColorStop(0.55, hexAlpha(item.accent, day ? 0.16 + 0.08 * active : 0.11 + 0.09 * active));
-  facetB.addColorStop(1, day ? 'rgba(255, 255, 255, 0.52)' : 'rgba(165, 210, 255, 0.14)');
-  ctx.fillStyle = facetB;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.58 + facetShift, 0);
-  ctx.lineTo(w, 0);
-  ctx.lineTo(w, h * 0.76);
-  ctx.lineTo(w * 0.42 - facetShift * 0.4, h);
-  ctx.closePath();
-  ctx.fill();
-
-  // Subtle facet cut line
-  ctx.strokeStyle = day ? 'rgba(15, 23, 42, 0.08)' : 'rgba(220, 242, 255, 0.18)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.58 + facetShift, 0);
-  ctx.lineTo(w * 0.42 - facetShift * 0.4, h);
-  ctx.stroke();
-
-  // Animated liquid specular caustic streak
-  const sweepX = ((time * 0.22 + item.id * 0.17) % 1.8) - 0.4;
-  const sheen = ctx.createLinearGradient(
-    w * (sweepX - 0.18),
-    0,
-    w * (sweepX + 0.18),
-    h
-  );
-  sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  sheen.addColorStop(0.5, day ? `rgba(255, 255, 255, ${0.42 + active * 0.22})` : `rgba(225, 245, 255, ${0.11 + active * 0.10})`);
-  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, w, h);
-  ctx.restore();
-
-  // 3. Luminous corner bloom behind illustration
-  const glowR = Math.max(7, w * (0.48 + 0.10 * active));
-  const rad = safeRadialGradient(ctx, w * 0.78, h * 0.40, 6, w * 0.78, h * 0.40, glowR);
-  if (rad) {
-    rad.addColorStop(0, hexAlpha(item.accent, day ? 0.28 + 0.16 * active : 0.34 + 0.20 * active));
-    rad.addColorStop(0.55, hexAlpha(item.accent, 0.08));
-    rad.addColorStop(1, day ? 'rgba(255,255,255,0)' : 'rgba(10,12,18,0)');
-    ctx.fillStyle = rad;
-  } else {
-    ctx.fillStyle = hexAlpha(item.accent, 0.16);
-  }
+  drawCoverBg(ctx, w, h, item.bg || 'aurora', day ? 0 : 0.18);
+  const veil = ctx.createLinearGradient(0, 0, w, h * 0.15);
+  veil.addColorStop(0, day ? '#fffcfffc' : '#211b49f7');
+  veil.addColorStop(0.36, day ? '#f3eeffe6' : '#28234cde');
+  veil.addColorStop(0.80, day ? '#f4f8ff47' : '#181a3b38');
+  veil.addColorStop(1, day ? '#fff8ee33' : '#1915344d');
+  ctx.fillStyle = veil;
   ctx.fillRect(0, 0, w, h);
 
-  // 4. Liquid Glass Frosted Left Slab
-  const pad = 12;
-  const gw = w * 0.50;
-  const gh = h * 0.68;
-  ctx.save();
-  roundRect(ctx, pad, pad, gw, gh, 16);
-  const glassGrad = ctx.createLinearGradient(pad, pad, pad + gw * 0.4, pad + gh);
-  if (day) {
-    glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
-    glassGrad.addColorStop(0.45, 'rgba(242, 247, 255, 0.80)');
-    glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.88)');
-  } else {
-    glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
-    glassGrad.addColorStop(0.38, 'rgba(180, 220, 255, 0.10)');
-    glassGrad.addColorStop(0.65, 'rgba(14, 18, 34, 0.52)');
-    glassGrad.addColorStop(1, 'rgba(160, 215, 255, 0.14)');
-  }
-  ctx.fillStyle = glassGrad;
-  ctx.fill();
+  const cx = w * 0.76;
+  const cy = h * 0.49;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, h * 0.56);
+  glow.addColorStop(0, hexAlpha(item.accent, 0.48));
+  glow.addColorStop(1, hexAlpha(item.accent, 0));
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+  drawIllustration(ctx, item.art || 'gul', cx, cy, h * (0.60 + active * 0.06), time + item.id * 0.4, item.accent);
 
-  // Bevel rim
-  const rimGrad = ctx.createLinearGradient(pad, pad, pad + gw, pad + gh);
-  if (day) {
-    rimGrad.addColorStop(0, active > 0.3 ? 'rgba(2, 132, 199, 0.55)' : 'rgba(15, 23, 42, 0.16)');
-    rimGrad.addColorStop(0.5, hexAlpha(item.accent, 0.42));
-    rimGrad.addColorStop(1, 'rgba(15, 23, 42, 0.12)');
-  } else {
-    rimGrad.addColorStop(0, active > 0.3 ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.44)');
-    rimGrad.addColorStop(0.5, 'rgba(130, 215, 255, 0.34)');
-    rimGrad.addColorStop(1, 'rgba(255, 255, 255, 0.26)');
-  }
-  ctx.strokeStyle = rimGrad;
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-
-  // Inner top specular highlight arc
-  ctx.strokeStyle = day ? 'rgba(255, 255, 255, 0.96)' : 'rgba(255, 255, 255, 0.62)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(pad + 18, pad + 1.5);
-  ctx.lineTo(pad + gw - 18, pad + 1.5);
-  ctx.stroke();
-  ctx.restore();
-
-  // 5. Illustrated animated sprite on the right backdrop
-  ctx.save();
-  const artScale = h * (0.58 + active * 0.05);
-  drawIllustration(ctx, item.art || 'gul', w * 0.77, h * 0.40, artScale, time + item.id * 0.4, item.accent);
-  ctx.restore();
-
-  // 6. Left frosted slab typography (crisp contrast)
-  ctx.save();
-  ctx.fillStyle = day ? '#0f172a' : '#ffffff';
+  const x = w * 0.075;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  const gLen = item.glyph.length;
-  const gSize = gLen <= 3 ? 58 : (gLen <= 6 ? 42 : 31);
-  ctx.font = `700 ${gSize}px "Nunito", ui-serif, serif`;
-  ctx.fillText(item.glyph, pad + 18, pad + gh * 0.39);
+  ctx.fillStyle = day ? '#2d2352' : '#fcfaff';
+  ctx.font = '900 ' + h * 0.28 + 'px "Nunito", sans-serif';
+  ctx.fillText(item.glyph, x, h * 0.425, w * 0.44);
+  ctx.font = '800 ' + h * 0.085 + 'px "Nunito", sans-serif';
+  ctx.fillText(item.subGlyph, x, h * 0.695, w * 0.48);
   ctx.restore();
-
-  // Tag chip inside slab
-  const badgeTxt = item.subGlyph;
-  ctx.font = '700 12px "Nunito", ui-sans-serif, sans-serif';
-  const tw = ctx.measureText(badgeTxt).width;
-  const bx = pad + 18;
-  const by = pad + gh * 0.64;
-  ctx.fillStyle = hexAlpha(item.accent, day ? 0.22 : 0.28);
-  roundRect(ctx, bx, by, tw + 18, 24, 999);
-  ctx.fill();
-  ctx.strokeStyle = hexAlpha(item.accent, day ? 0.72 : 0.78);
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-  ctx.fillStyle = day ? '#0f172a' : '#ffffff';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(badgeTxt, bx + 9, by + 12);
-
-  // 7. Bottom Liquid Glass footer bar inside card
-  const barY = h * 0.775;
-  const barGrad = ctx.createLinearGradient(0, barY, w, h);
-  if (day) {
-    barGrad.addColorStop(0, 'rgba(255, 255, 255, 0.90)');
-    barGrad.addColorStop(1, 'rgba(235, 244, 255, 0.86)');
-  } else {
-    barGrad.addColorStop(0, 'rgba(10, 14, 28, 0.76)');
-    barGrad.addColorStop(1, 'rgba(14, 20, 38, 0.68)');
-  }
-  ctx.fillStyle = barGrad;
-  ctx.fillRect(0, barY, w, h - barY);
-  ctx.strokeStyle = day ? 'rgba(15, 23, 42, 0.12)' : 'rgba(210, 235, 255, 0.30)';
-  ctx.beginPath();
-  ctx.moveTo(0, barY);
-  ctx.lineTo(w, barY);
-  ctx.stroke();
-
-  ctx.save();
-  ctx.fillStyle = day ? '#0f172a' : '#ffffff';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.font = '700 14.5px "Nunito", ui-sans-serif, sans-serif';
-  ctx.fillText(item.title, 18, h * 0.89);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = day
-    ? (active > 0.3 ? '#0284c7' : '#0369a1')
-    : (active > 0.3 ? item.accent : 'rgba(225, 240, 255, 0.9)');
-  ctx.font = '600 13px "Nunito", ui-serif, serif';
-  ctx.fillText(`${item.year} · Öynaş →`, w - 18, h * 0.89);
-  ctx.restore();
-
-  // Outer Liquid Glass double-bevel frame
-  const outerRim = ctx.createLinearGradient(0, 0, w, h);
-  if (day) {
-    outerRim.addColorStop(0, active > 0.35 ? 'rgba(2, 132, 199, 0.55)' : 'rgba(15, 23, 42, 0.18)');
-    outerRim.addColorStop(0.5, 'rgba(255, 255, 255, 0.85)');
-    outerRim.addColorStop(1, 'rgba(15, 23, 42, 0.16)');
-  } else {
-    outerRim.addColorStop(0, active > 0.35 ? 'rgba(255, 255, 255, 0.75)' : 'rgba(255, 255, 255, 0.40)');
-    outerRim.addColorStop(0.5, 'rgba(130, 215, 255, 0.32)');
-    outerRim.addColorStop(1, 'rgba(255, 255, 255, 0.24)');
-  }
-  ctx.strokeStyle = outerRim;
-  ctx.lineWidth = 1.8;
-  ctx.strokeRect(0.9, 0.9, w - 1.8, h - 1.8);
 }
+
+export { drawEduCardFrame } from './portal-frame.js';
 
 function roundRect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
@@ -561,6 +400,7 @@ let modalSub = null;
 let modalScore = null;
 let progressEl = null;
 let onCloseCb = null;
+let returnFocus = null;
 let activeCleanup = null;
 const activeTimers = new Set();
 
@@ -589,13 +429,17 @@ export function isEduGameOpen() {
 export function closeEduGame() {
   if (!modalEl || !isEduGameOpen()) return;
   clearActiveGame();
+  clearReward();
   modalEl.classList.remove('is-open');
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  else if (document.activeElement && modalEl.contains(document.activeElement)) document.activeElement.blur();
+  returnFocus = null;
   modalEl.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('is-game-open');
   window.dispatchEvent(new Event('alif:gamemodal'));
   gsap.to(modalEl, {
     opacity: 0,
-    duration: 0.28,
+    duration: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 0.28,
     ease: 'power2.in',
     onComplete: () => {
       if (!isEduGameOpen()) {
@@ -610,6 +454,9 @@ export function closeEduGame() {
 function ensureModal() {
   if (modalEl) return;
   modalEl = document.getElementById('edu-modal');
+  modalEl.setAttribute('role', 'dialog');
+  modalEl.setAttribute('aria-modal', 'true');
+  modalEl.setAttribute('aria-labelledby', 'edu-title');
   modalBody = document.getElementById('edu-body');
   modalTitle = document.getElementById('edu-title');
   modalSub = document.getElementById('edu-sub');
@@ -619,12 +466,23 @@ function ensureModal() {
     progressEl = document.createElement('div');
     progressEl.id = 'edu-kids-progress';
     progressEl.className = 'edu-kids-progress';
-    progressEl.innerHTML = '<span>Maqsat: 10 ★</span><i></i>';
+    progressEl.innerHTML = '<span aria-live="polite"></span><div class="edu-progress-track" aria-hidden="true"><i></i></div>';
     const stage = modalEl.querySelector('.edu-stage');
     stage.insertBefore(progressEl, modalBody);
   }
   const closeBtn = document.getElementById('edu-close');
   closeBtn.addEventListener('click', closeEduGame);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab' || !isEduGameOpen()) return;
+    const controls = [...modalEl.querySelectorAll('button:not(:disabled), input, textarea, select, [tabindex="0"]')]
+      .filter(el => !el.closest('[hidden], [inert]') && el.getClientRects().length);
+    const first = controls[0] || closeBtn;
+    const last = controls.at(-1) || closeBtn;
+    if (!controls.includes(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  });
   modalEl.addEventListener('click', (e) => {
     if (e.target === modalEl) closeEduGame();
   });
@@ -709,9 +567,9 @@ function mountCanvasStage(heightPx = 320) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const stageScale = (vw >= 1560 && vh >= 880) ? 1.32 : (vw >= 1200 && vh >= 740 ? 1.16 : 1);
-  const dpr = Math.min(window.devicePixelRatio || 1, isLowEndDevice() ? 1 : 1.5);
+  const dpr = canvasRatio();
   const w = Math.max(300, wrap.clientWidth || 680);
-  const h = Math.min(Math.round(vh * 0.52), Math.round(heightPx * stageScale));
+  const h = Math.max(200, Math.min(Math.round(vh * 0.52), Math.round(heightPx * stageScale)));
   c.width = Math.round(w * dpr);
   c.height = Math.round(h * dpr);
   c.style.width = '100%';
@@ -768,30 +626,30 @@ function updateAndDrawParticles(ctx, list) {
 }
 
 const PVP_LANG_QUESTIONS = [
-  { q: '22-örinda qaysi harf turadi?', opts: ['22 · Ç ç', '21 · Ş ş', '7 · Ğ ğ', '16 · Ö ö'], a: '22 · Ç ç' },
-  { q: '21-örinda qaysi harf turadi?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
-  { q: '7-örinda qaysi harf turadi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'H h (8)'], a: 'Ğ ğ (7)' },
-  { q: '16-örinda qaysi harf turadi?', opts: ['Ö ö (16)', 'O o (15)', 'U u (24)', 'I i (9)'], a: 'Ö ö (16)' },
+  { q: 'Avvalgi «Ch ch» yangi alifboda nechanchi va qaysi harf?', opts: ['22 · Ç ç', '21 · Ş ş', '7 · Ğ ğ', '16 · Ö ö'], a: '22 · Ç ç' },
+  { q: 'Avvalgi «Sh sh» qaysi harfga özgargan?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
+  { q: 'Avvalgi «G‘ g‘» qaysi harf bilan yoziladi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'H h (8)'], a: 'Ğ ğ (7)' },
+  { q: 'Avvalgi «O‘ o‘» yangi alifboda qanday yoziladi?', opts: ['Ö ö (16)', 'O o (15)', 'U u (24)', 'I i (9)'], a: 'Ö ö (16)' },
   { q: '28 harfdan keyin qaysi belgi turadi?', opts: ['ʼ (tutuq)', 'Ng ng', 'Ş ş', 'Ç ç'], a: 'ʼ (tutuq)' },
-      { q: '«Quyoş» sözi qanday yoziladi?', opts: ['Quyoş', 'Quyos', 'Quyoç', 'Qöyoş'], a: 'Quyoş' },
-  { q: '«Ördak» sözining töğri yozuvi:', opts: ['Ördak', 'Ordak', 'Urdak', 'Ğördak'], a: 'Ördak' },
-      { q: '«Çoynak» sözi qaysi harf bilan boşlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
+      { q: '«Quyoş» sözi qanday yoziladi?', opts: ['Quyoş', 'Quyos', 'Quyoch', 'Qöyoş'], a: 'Quyoş' },
+  { q: '«Ördak» sözining töğri yangi yozuvi:', opts: ['Ördak', 'Ordak', 'Urdak', 'Ğördak'], a: 'Ördak' },
+      { q: '«Çoynak» sözi qaysi harf bilan boshlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
       { q: '«Maʼno» sözida tutuq belgisi qanday qöyiladi?', opts: ['Maʼno', 'Mano', 'Mağno', 'Maçno'], a: 'Maʼno' },
-  { q: '«Ğoz» sözining boş harfi qaysi?', opts: ['Ğ', 'G', 'Q', 'Ö'], a: 'Ğ' },
+  { q: '«Ğoz» sözining bosh harfi qaysi?', opts: ['Ğ', 'G', 'Q', 'Ö'], a: 'Ğ' },
   { q: '«Boğ» sözi oxirida qaysi harf yoziladi?', opts: ['ğ', 'g', 'q', 'ç'], a: 'ğ' },
-  { q: '«Şamol» sözining töğri şakli:', opts: ['Şamol', 'Çamol', 'Samol', 'Ğamol'], a: 'Şamol' },
+  { q: '«Shamol» sözining yangi shakli:', opts: ['Şamol', 'Çamol', 'Samol', 'Ğamol'], a: 'Şamol' },
   { q: 'Alifboda 1-örindagi unli harf:', opts: ['A a', 'O o', 'E e', 'I i'], a: 'A a' },
-      { q: '«Aʼlo» sözidagi belgi qanday ataladi?', opts: ['ʼ · tutuq belgisi', 'Z · oxirgi harf', 'Ö ö', 'Ç ç'], a: 'ʼ · tutuq belgisi' },
-  { q: 'Qaysi harf UNLI tovuş hisoblanadi?', opts: ['Ö ö', 'Ş ş', 'Ç ç', 'Ğ ğ'], a: 'Ö ö' },
-  { q: '«Ol-ma» sözida neçta böğin bor?', opts: ['2 ta', '1 ta', '3 ta', '4 ta'], a: '2 ta' },
-  { q: '«Ka-pa-lak» sözi neçta böğindan iborat?', opts: ['3 ta', '2 ta', '1 ta', '4 ta'], a: '3 ta' },
+      { q: '«Aʼlo» sözidagi belgi qanday ataladi?', opts: ['ʼ · tutuq belgisi', 'Z · oxirgi harf', 'Ö · yangi harf', 'Ç · yangi harf'], a: 'ʼ · tutuq belgisi' },
+  { q: 'Qaysi harf UNLI tovush hisoblanadi?', opts: ['Ö ö', 'Ş ş', 'Ç ç', 'Ğ ğ'], a: 'Ö ö' },
+  { q: '«Ol-ma» sözida nechta böğin bor?', opts: ['2 ta', '1 ta', '3 ta', '4 ta'], a: '2 ta' },
+  { q: '«Ka-pa-lak» sözi nechta böğindan iborat?', opts: ['3 ta', '2 ta', '1 ta', '4 ta'], a: '3 ta' },
   { q: '«Katta» sözining ziddi qaysi?', opts: ['Kiçik', 'Uzun', 'Issiq', 'Tez'], a: 'Kiçik' },
   { q: '«Issiq» sözining ziddi qaysi?', opts: ['Sovuq', 'Baland', 'Yangi', 'Şirin'], a: 'Sovuq' },
-  { q: '«Qalam» sözi qaysi harf bilan boşlanadi?', opts: ['Q', 'K', 'G', 'Ğ'], a: 'Q' },
-  { q: 'Qizil va sariq rang qöşilsa qaysi rang çiqadi?', opts: ['Zarğaldoq', 'Yaşil', 'Kök', 'Qora'], a: 'Zarğaldoq' },
-  { q: 'Kök va sariq rang qöşilsa qaysi rang böladi?', opts: ['Yaşil', 'Binafşa', 'Puşti', 'Kulrang'], a: 'Yaşil' },
+  { q: '«Qalam» sözi qaysi harf bilan boshlanadi?', opts: ['Q', 'K', 'G', 'Ğ'], a: 'Q' },
+  { q: 'Qizil va sariq rang qöshilsa qaysi rang chiqadi?', opts: ['Zarğaldoq', 'Yaşil', 'Kök', 'Qora'], a: 'Zarğaldoq' },
+  { q: 'Kök va sariq rang qöshilsa qaysi rang böladi?', opts: ['Yaşil', 'Binafşa', 'Puşti', 'Kulrang'], a: 'Yaşil' },
   { q: 'Alifboda oxirgi harf (28-örin) qaysi?', opts: ['Z z', 'Y y', 'X x', 'V v'], a: 'Z z' },
-  { q: '«Kitob» sözida neçta böğin bor?', opts: ['2 ta', '1 ta', '3 ta', '4 ta'], a: '2 ta' }
+  { q: '«Kitob» sözida nechta böğin bor?', opts: ['2 ta', '1 ta', '3 ta', '4 ta'], a: '2 ta' }
 ];
 
 function makeRandomMathDuelQuestion() {
@@ -822,7 +680,7 @@ export function openPvpDuel(track = 'lang') {
     glyph: '⚔️ PvP',
     subGlyph: '2 Öyinçi Duel',
     title: track === 'math' ? 'Tez Hisob Dueli (PvP)' : 'Tez Alifbo Dueli (PvP)',
-    category: track === 'math' ? 'Matematika PvP' : 'Alifbo PvP',
+    category: track === 'math' ? 'Matematika PvP' : 'Yangi Alifbo PvP',
     year: '1 vs 2',
     accent: '#22c55e',
     gameType: 'pvp-duel',
@@ -833,9 +691,10 @@ export function openPvpDuel(track = 'lang') {
 export function openEduGame(item, onClose) {
   ensureModal();
   clearActiveGame();
-  onCloseCb = onClose || null;
-  modalTitle.textContent = normalizeUzText(item.title);
-  modalSub.textContent = normalizeUzText(`${item.category}, ${item.year}`);
+  if (!isEduGameOpen()) returnFocus = document.activeElement;
+  onCloseCb = onClose || (isEduGameOpen() ? onCloseCb : null);
+  modalTitle.textContent = item.title;
+  modalSub.textContent = `${item.category}, ${item.year}`;
 
   const topRight = modalEl.querySelector('.edu-top-right');
   let pvpBtn = topRight.querySelector('#edu-pvp-toggle');
@@ -867,28 +726,100 @@ export function openEduGame(item, onClose) {
     stageEl.insertBefore(pvpBar, modalBody);
   }
 
+  let more = document.getElementById('edu-more');
+  if (!more) {
+    more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'pill-btn';
+    more.id = 'edu-more';
+    more.textContent = '•••';
+    more.title = 'Qayta boshlash va ikki kishilik o‘yin';
+    more.setAttribute('aria-label', more.title);
+    more.setAttribute('aria-controls','edu-head-replay edu-pvp-toggle');
+    topRight.prepend(more);
+    more.onclick = () => {
+      more.setAttribute('aria-expanded',String(topRight.classList.toggle('tools-open')));
+    };
+  }
+  topRight.classList.remove('tools-open');
+  more.setAttribute('aria-expanded','false');
   let stars = 0;
   let pvpMode = Boolean(item.config && item.config.directPvp);
   let pvpTurn = 1; // 1 | 2
   let p1Stars = 0;
   let p2Stars = 0;
+  const misses = [0, 0];
+  let goal = 0;
+  let roundStars = 0;
+  let mix = [];
+  let mixIndex = 0;
+  let liveDuel = false;
+  const wheel = item.gameType === 'name-wheel';
+
+  function updateMeter() {
+    const meter = progressEl.querySelector('.edu-progress-track');
+    meter.hidden = goal === 0;
+    meter.querySelector('i').style.width = goal ? `${Math.min(100, roundStars * 100 / goal)}%` : '0%';
+    progressEl.querySelector('span').textContent = goal
+      ? `${roundStars} / ${goal} ★`
+      : wheel ? 'Ismlar ro‘yxati' : '';
+  }
+
+  function setGoal(count) {
+    goal = count;
+    roundStars = 0;
+    updateMeter();
+  }
+
+  const guide = createLessonGuide(modalBody);
+  let replayNumber = 0;
+
+  function setGuide(cur) {
+    clearReward();
+    showGameIdentity(modalEl,cur);
+    modalEl.dataset.game = cur.gameType;
+    modalEl.classList.toggle('school-game', usesBoard(cur));
+    modalEl.dataset.hint = usesBoard(cur) ? cur.desc : hintForGame(cur.gameType, cur.config);
+    guide.start(cur,modalEl.dataset.hint);
+    stageEl.scrollTop = 0;
+    document.getElementById('edu-hint-bubble')?.classList.remove('is-visible');
+    document.getElementById('edu-hint-btn')?.setAttribute('aria-expanded', 'false');
+  }
+
+  function miss(message) {
+    guide.retry(message);
+    if (!pvpMode || liveDuel) return;
+    misses[pvpTurn - 1]++;
+    syncTopControls();
+  }
+
+  function retry() {
+    miss();
+    const wrap = modalBody.querySelector('.edu-canvas-wrap');
+    if (wrap) {
+      wrap.classList.add('is-retry');
+      gameTimeout(() => wrap.classList.remove('is-retry'), 580);
+    }
+  }
 
   const syncTopControls = () => {
     pvpBtn.classList.toggle('is-active', pvpMode);
-    pvpBtn.textContent = pvpMode ? '⚔️ PvP: Yoqilgan' : '⚔️ PvP';
+    pvpBtn.hidden = wheel || item.gameType === 'pvp-duel' || item.config?.mode === 'pvp';
+    pvpBtn.setAttribute('aria-pressed', String(pvpMode));
+    pvpBtn.textContent = pvpMode ? '⚔ PvP ✓' : '⚔ PvP';
     if (pvpMode) {
       modalScore.style.display = 'none';
       pvpBar.style.display = 'flex';
       pvpBar.innerHTML = `
         <div class="edu-pvp-player p1 ${pvpTurn === 1 ? 'is-turn' : ''}">
-          <span>1-Öyinçi</span><strong>★ ${p1Stars}</strong>
+          <span>1-o‘yinchi${liveDuel ? '' : ` · ${misses[0]} xato`}</span><strong>★ ${p1Stars}</strong>
         </div>
         <div class="edu-pvp-mid">
-          <span class="edu-pvp-turn-tag">${item.gameType === 'pvp-duel' ? 'Jonli Duel' : `Navbat: ${pvpTurn}-Öyinçi`}</span>
-          ${item.gameType !== 'pvp-duel' ? '<button type="button" class="pill-btn edu-fast-duel-btn">⚡ Tez Duel</button>' : ''}
+          <span class="edu-pvp-turn-tag">${liveDuel ? 'Jonli Duel' : `Navbat: ${pvpTurn}-Öyinçi`}</span>
+          ${!liveDuel ? '<button type="button" class="pill-btn edu-fast-duel-btn">⚡ Tez Duel</button>' : ''}
         </div>
         <div class="edu-pvp-player p2 ${pvpTurn === 2 ? 'is-turn' : ''}">
-          <span>2-Öyinçi</span><strong>★ ${p2Stars}</strong>
+          <span>2-o‘yinchi${liveDuel ? '' : ` · ${misses[1]} xato`}</span><strong>★ ${p2Stars}</strong>
         </div>
       `;
       const duelBtn = pvpBar.querySelector('.edu-fast-duel-btn');
@@ -899,29 +830,33 @@ export function openEduGame(item, onClose) {
         };
       }
     } else {
-      modalScore.style.display = '';
+      modalScore.style.display = wheel ? 'none' : '';
       pvpBar.style.display = 'none';
       modalScore.textContent = `★ ${stars}`;
     }
-    if (progressEl) {
-      const capped = Math.min(stars, 10);
-      progressEl.querySelector('i').style.width = `${capped * 10}%`;
-      progressEl.querySelector('span').textContent = `Maqsat: 10 ★ · ${capped}/10`;
-    }
+    updateMeter();
   };
 
-  const addStar = (n = 1) => {
+  const addStar = (n = 1, example) => {
+    guide.success(example);
     stars += n;
+    roundStars += n;
     if (pvpMode) {
       if (pvpTurn === 1) p1Stars += n;
       else p2Stars += n;
     }
     recordKidsStars(n);
-    celebrateKids();
+    celebrateKids(n);
     syncTopControls();
   };
 
   const resetAndLaunch = () => {
+    replayNumber++;
+    clearActiveGame();
+    mix = [];
+    mixIndex = 0;
+    misses.fill(0);
+    liveDuel = false;
     stars = 0;
     pvpTurn = 1;
     p1Stars = 0;
@@ -946,13 +881,36 @@ export function openEduGame(item, onClose) {
   document.body.classList.add('is-game-open');
   window.dispatchEvent(new Event('alif:gamemodal'));
   gsap.killTweensOf(modalEl);
-  gsap.fromTo(modalEl, { opacity: 0 }, { opacity: 1, duration: 0.34, ease: 'power2.out' });
-  gsap.fromTo(stageEl, { scale: 0.88, y: 22 }, { scale: 1, y: 0, duration: 0.62, ease: 'expo.out' });
+  gsap.killTweensOf(stageEl);
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    gsap.set(modalEl, { opacity: 1 });
+    gsap.set(stageEl, { scale: 1, y: 0 });
+  } else {
+    gsap.fromTo(modalEl, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power2.out' });
+    gsap.fromTo(stageEl, { scale: 0.98, y: 12 }, { scale: 1, y: 0, duration: 0.42, ease: 'power2.out' });
+  }
 
   function showVictory(headline, subtitle) {
-    headline = normalizeUzText(headline);
-    subtitle = normalizeUzText(subtitle);
     clearActiveGame();
+    stageEl.scrollTop = 0;
+    if (mixIndex + 1 < mix.length) {
+      mixIndex++;
+      modalBody.innerHTML = `
+        <div class="edu-finish">
+          <div class="edu-finish-stars">★ ${stars}</div>
+          <h3 class="edu-finish-title">${headline}</h3>
+          <p class="edu-finish-desc">Keyingi bekat · ${mix[mixIndex].title}</p>
+          <button type="button" class="edu-btn-primary" id="edu-continue">Davom etish →</button>
+        </div>`;
+      guide.review();
+      modalBody.querySelector('#edu-continue').addEventListener('click', () => launchGame(mix[mixIndex]), { once: true });
+      return;
+    }
+    if (!pvpMode || pvpTurn === 2) completeGame(pvpMode ? Math.max(p1Stars, p2Stars) : stars);
+    if (mix.length) {
+      headline = mix.length > 1 ? 'Sayohat yakunlandi!' : 'Bellashuv yakunlandi!';
+      subtitle = mix.map((game) => game.title).join(' · ');
+    }
     playSound('win');
 
     if (pvpMode && item.gameType !== 'pvp-duel') {
@@ -968,8 +926,11 @@ export function openEduGame(item, onClose) {
             </div>
           </div>
         `;
+        guide.review(mix.length ? item.id : undefined,0,replayNumber);
         modalBody.querySelector('#edu-p2-start').addEventListener('click', () => {
           pvpTurn = 2;
+          mixIndex = 0;
+          stars = 0;
           syncTopControls();
           launchGame(item);
         });
@@ -977,19 +938,22 @@ export function openEduGame(item, onClose) {
         return;
       }
 
-      const winnerTitle =
-        p1Stars > p2Stars ? '🏆 1-Öyinçi Ğolib!' : p2Stars > p1Stars ? '🏆 2-Öyinçi Ğolib!' : '🤝 Durang! Ikkalasi ham teng!';
+      const lead = p1Stars - p2Stars || misses[1] - misses[0];
+      const winnerTitle = lead === 0 ? 'Durang!' : `🏆 ${lead > 0 ? 1 : 2}-o‘yinchi g‘olib!`;
       modalBody.innerHTML = `
         <div class="edu-finish">
           <div class="edu-finish-stars">🏆</div>
           <h3 class="edu-finish-title">${winnerTitle}</h3>
-          <p class="edu-finish-desc">1-Öyinçi: <strong>★ ${p1Stars}</strong> &nbsp;·&nbsp; 2-Öyinçi: <strong>★ ${p2Stars}</strong></p>
+          <p class="edu-finish-desc">1-o‘yinchi <strong>★ ${p1Stars}</strong> · ${misses[0]} xato
+            <br>2-o‘yinchi <strong>★ ${p2Stars}</strong> · ${misses[1]} xato</p>
+          ${p1Stars === p2Stars && lead ? '<p class="edu-finish-desc">Yulduzlar teng bo‘lganda kamroq xato qilgan o‘yinchi yutadi.</p>' : ''}
           <div class="edu-finish-actions">
             <button type="button" class="edu-btn-primary" id="edu-replay">Yana PvP öynaş</button>
             <button type="button" class="pill-btn" id="edu-done">Çiqiş</button>
           </div>
         </div>
       `;
+      guide.review(mix.length ? item.id : undefined,0,replayNumber);
       modalBody.querySelector('#edu-replay').addEventListener('click', resetAndLaunch);
       modalBody.querySelector('#edu-done').addEventListener('click', closeEduGame);
       return;
@@ -997,7 +961,7 @@ export function openEduGame(item, onClose) {
 
     modalBody.innerHTML = `
       <div class="edu-finish">
-        <div class="edu-finish-stars">★★★</div>
+        <div class="edu-finish-stars">★ ${stars}</div>
         <h3 class="edu-finish-title">${headline || 'Barakalla!'}</h3>
         <p class="edu-finish-desc">${subtitle || `Siz ${stars} ta yulduzça topladingiz!`}</p>
         <div class="edu-finish-actions">
@@ -1006,17 +970,17 @@ export function openEduGame(item, onClose) {
         </div>
       </div>
     `;
-    modalBody.querySelector('#edu-replay').addEventListener('click', () => {
-      stars = 0;
-      syncTopControls();
-      launchGame(item);
-    });
+    guide.review(mix.length ? item.id : undefined,0,replayNumber);
+    modalBody.querySelector('#edu-replay').addEventListener('click', resetAndLaunch);
     modalBody.querySelector('#edu-done').addEventListener('click', closeEduGame);
   }
 
   // ── 0. SIMULTANEOUS 2-PLAYER SPLIT-SCREEN FAST PVP DUEL ──────────────────
   function gamePvpDuel(cfg = {}) {
     clearActiveGame();
+    liveDuel = true;
+    pvpMode = true;
+    setGuide({ gameType: 'pvp-duel', id: cfg.track === 'math' ? 24 : 5 });
     pvpTurn = 1;
     stars = 0;
     p1Stars = 0;
@@ -1031,23 +995,26 @@ export function openEduGame(item, onClose) {
         ? buildLetterDuelQuestions(cfg.letter, cfg.words, roundsTotal)
         : pickFreshBatch('pvp-lang-duel', PVP_LANG_QUESTIONS, roundsTotal, (q) => q.q);
     let rIdx = 0;
+    setGoal(questions.length);
 
     const playDuelRound = () => {
       clearActiveGame();
       if (rIdx >= questions.length) {
+        completeGame(Math.max(p1Stars, p2Stars));
         const winText =
           p1Stars > p2Stars ? '🏆 1-Öyinçi Tez Duel Ğolibi!' : p2Stars > p1Stars ? '🏆 2-Öyinçi Tez Duel Ğolibi!' : '🤝 Durang! Ikkalasi ham teng!';
         modalBody.innerHTML = `
           <div class="edu-finish">
             <div class="edu-finish-stars">⚔️</div>
             <h3 class="edu-finish-title">${winText}</h3>
-            <p class="edu-finish-desc">1-Öyinçi: <strong>★ ${p1Stars}</strong> &nbsp;·&nbsp; 2-Öyinçi: <strong>★ ${p2Stars}</strong></p>
+            <p class="edu-finish-desc">1-o‘yinchi <strong>★ ${p1Stars}</strong> &nbsp;·&nbsp; 2-Öyinçi: <strong>★ ${p2Stars}</strong></p>
             <div class="edu-finish-actions">
               <button type="button" class="edu-btn-primary" id="edu-duel-replay">Yangi Savollar bilan Duel →</button>
               <button type="button" class="pill-btn" id="edu-done">Çiqiş</button>
             </div>
           </div>
         `;
+        guide.review();
         modalBody.querySelector('#edu-duel-replay').addEventListener('click', () => gamePvpDuel(cfg));
         modalBody.querySelector('#edu-done').addEventListener('click', closeEduGame);
         return;
@@ -1096,14 +1063,13 @@ export function openEduGame(item, onClose) {
           if (v === cur.a) {
             roundLocked = true;
             btn.classList.add('is-correct');
-            if (p === 1) p1Stars++;
-            else p2Stars++;
-            stars++;
-            syncTopControls();
+            pvpTurn = p;
+            addStar(1);
             if (fb) fb.textContent = `${p}-Öyinçi birinçi topdi! +1 ★`;
             gameTimeout(playDuelRound, 1050);
           } else {
             btn.classList.add('is-wrong');
+            guide.retry(track==='math'?'Amalni aniqlab ol. Belgining ochiq tomoni katta songa qaraydi.':'So‘zni sekin o‘qi va so‘ralgan harfni top.');
             if (p === 1) { p1Cooldown = true; gameTimeout(() => { p1Cooldown = false; btn.classList.remove('is-wrong'); }, 750); }
             else { p2Cooldown = true; gameTimeout(() => { p2Cooldown = false; btn.classList.remove('is-wrong'); }, 750); }
             if (fb) fb.textContent = `${p}-Öyinçi xato bosdi!`;
@@ -1121,6 +1087,7 @@ export function openEduGame(item, onClose) {
     const targetLetter = cfg.letter || 'Ş';
     const roundsTotal = 3;
     let roundIdx = 0;
+    setGoal(roundsTotal * 3);
 
     const banksByLetter = {
       'Ş': [
@@ -1130,9 +1097,9 @@ export function openEduGame(item, onClose) {
         { word: 'Şahar', art: 'raketa' },
         { word: 'Şamol', art: 'gul' },
         { word: 'Şirin', art: 'olma' },
-        { word: 'Şahzod', art: 'yulduz' },
+        { word: 'Quş', art: 'yulduz' },
         { word: 'Şoli', art: 'kitob' },
-        { word: 'Şarpa', art: 'tog' }
+        { word: 'Şam', art: 'tog' }
       ],
       'Ç': [
         { word: 'Çoynak', art: 'coy' },
@@ -1188,6 +1155,12 @@ export function openEduGame(item, onClose) {
       const particles = [];
       let foundCount = 0;
 
+      const tileRadius = Math.min(w / 8.3, h * 0.2, 58);
+      const tileFace = ctx.createLinearGradient(0, -tileRadius, 0, tileRadius);
+      tileFace.addColorStop(0, '#302e67');
+      tileFace.addColorStop(.42, '#6761aa');
+      tileFace.addColorStop(.79, '#272550');
+      tileFace.addColorStop(1, '#191e46');
       const items = objs.map((o, idx) => {
         const col = idx % 3;
         const row = Math.floor(idx / 3);
@@ -1197,7 +1170,7 @@ export function openEduGame(item, onClose) {
           baseY: h * (0.28 + row * 0.44),
           x: w * (0.19 + col * 0.31),
           y: h * (0.28 + row * 0.44),
-          r: Math.min(w / 7.5, 58),
+          r: tileRadius,
           phase: idx * 1.1,
           collected: false,
           shake: 0,
@@ -1207,9 +1180,12 @@ export function openEduGame(item, onClose) {
 
       let raf = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
         drawCoverBg(ctx, w, h, 'valley', 0.28);
+        ctx.fillStyle = 'rgba(40,33,96,.46)';
+        ctx.fillRect(0, 0, w, h);
 
         for (const it of items) {
           if (it.collected) {
@@ -1217,27 +1193,31 @@ export function openEduGame(item, onClose) {
             if (it.scale <= 0.02) continue;
           }
           it.shake *= 0.88;
-          it.x = it.baseX + Math.sin(t * 0.7 + it.phase) * 5 + Math.sin(t * 32) * it.shake * 6;
+          it.x = it.baseX + Math.sin(t * 0.7 + it.phase) * 2 + Math.sin(t * 32) * it.shake * 6;
           it.y = it.baseY + Math.cos(t * 0.85 + it.phase) * 4;
 
           ctx.save();
           ctx.translate(it.x, it.y);
           ctx.scale(it.scale, it.scale);
 
-          ctx.fillStyle = it.shake > 0.1 ? 'rgba(255,143,171,0.28)' : 'rgba(255,255,255,0.12)';
-          ctx.strokeStyle = it.shake > 0.1 ? '#ff8fab' : 'rgba(255,255,255,0.28)';
+          const halfW = it.r * 1.15;
+          const halfH = it.r * .92;
+          ctx.fillStyle = it.shake > .1 ? '#7a2344' : tileFace;
+          ctx.strokeStyle = it.shake > .1 ? '#ff8fab' : '#eceaff';
           ctx.lineWidth = 1.5;
-          roundRect(ctx, -it.r * 1.15, -it.r * 0.92, it.r * 2.3, it.r * 1.84, 16);
-          ctx.fill();
-          ctx.stroke();
+          ctx.fillRect(-halfW, -halfH, halfW * 2, halfH * 2);
+          ctx.strokeRect(-halfW, -halfH, halfW * 2, halfH * 2);
+          ctx.lineWidth = .7;
+          ctx.strokeStyle = '#d7d9ff88';
+          ctx.strokeRect(3 - halfW, 3 - halfH, halfW * 2 - 6, halfH * 2 - 6);
 
-          drawIllustration(ctx, it.art, 0, -it.r * 0.12, it.r * 1.25, t + it.phase, item.accent);
+          drawWord(ctx, it.word, it.art, 0, -it.r * 0.12, it.r * 1.25, t + it.phase, item.accent);
 
           ctx.font = '600 14px "Nunito", ui-sans-serif, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#ffffff';
-          ctx.fillText(it.word, 0, it.r * 0.65);
+          ctx.fillText(it.word, 0, it.r * 0.65, it.r * 2.08);
           ctx.restore();
         }
 
@@ -1247,6 +1227,7 @@ export function openEduGame(item, onClose) {
       raf = requestAnimationFrame(tick);
 
       const onTap = (e) => {
+        if (foundCount >= 3) return;
         const pt = getXY(e);
         for (const it of items) {
           if (it.collected) continue;
@@ -1265,7 +1246,7 @@ export function openEduGame(item, onClose) {
               }
             } else {
               it.shake = 1;
-              playSound('bad');
+              retry();
               spawnParticles(particles, it.x, it.y, '#ff8fab', 8);
             }
             break;
@@ -1329,12 +1310,13 @@ export function openEduGame(item, onClose) {
     const { canvas, ctx, w, h, getXY } = mountCanvasStage(310);
     const particles = [];
     let found = 0;
+    setGoal(bank.filter((entry) => entry.good).length);
 
     const objs = shuffle(bank).map((o, idx) => ({
       ...o,
       x: w * (0.17 + (idx % 3) * 0.33),
       y: h * (0.28 + Math.floor(idx / 3) * 0.44),
-      r: 46,
+      r: Math.min(46, w / 7.4, h * 0.17),
       done: false,
       shake: 0,
       phase: idx
@@ -1349,7 +1331,17 @@ export function openEduGame(item, onClose) {
       lightY = pt.y;
     };
 
+    let origin = null;
+    const onDown = (e) => {
+      origin = getXY(e);
+      canvas.setPointerCapture?.(e.pointerId);
+      onMove(e);
+    };
     const onTap = (e) => {
+      if (found >= 3) return;
+      const down = origin;
+      origin = null;
+      if (!down || Math.hypot(getXY(e).x - down.x, getXY(e).y - down.y) > 12) return;
       const pt = getXY(e);
       lightX = pt.x;
       lightY = pt.y;
@@ -1365,11 +1357,11 @@ export function openEduGame(item, onClose) {
             const hud = modalBody.querySelector('#fl-hud');
             if (hud) hud.textContent = `Topildi: ${found} / 3`;
             if (found >= 3) {
-              gameTimeout(() => showVictory('Fonar qahramoni!', `Tungi vodiydagi barça "${targetLetter}" harfli rasmlarni topdingiz!`), 1150);
+              gameTimeout(() => showVictory('Fonar qahramoni!', `Tungi vodiydagi barcha "${targetLetter}" harfli rasmlarni topdingiz!`), 1150);
             }
           } else {
             o.shake = 1;
-            playSound('bad');
+            retry();
           }
           break;
         }
@@ -1377,10 +1369,12 @@ export function openEduGame(item, onClose) {
     };
 
     canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerdown', onTap);
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerup', onTap);
 
     let raf = 0;
     const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
       const t = now * 0.001;
       ctx.clearRect(0, 0, w, h);
       drawCoverBg(ctx, w, h, 'valley', 0.22);
@@ -1390,33 +1384,30 @@ export function openEduGame(item, onClose) {
         const ox = o.x + Math.sin(t * 45) * o.shake * 7;
         ctx.save();
         if (o.done) ctx.globalAlpha = 0.25;
-        drawIllustration(ctx, o.art, ox, o.y - 10, 62, t + o.phase, '#ff8fab');
+        drawWord(ctx, o.word, o.art, ox, o.y - 10, Math.min(62, o.r * 1.5), t + o.phase, '#ff8fab');
+        ctx.fillStyle = '#162037e0';
+        roundRect(ctx, ox - o.r, o.y + 15, o.r * 2, 24, 10);
+        ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.font = '600 14px "Nunito", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(o.word, ox, o.y + 32);
+        ctx.fillText(o.word, ox, o.y + 32, o.r * 1.9);
         ctx.restore();
       }
 
       ctx.save();
-      const beam = safeRadialGradient(ctx, lightX, lightY, 22, lightX, lightY, 130);
-      if (beam) {
-        beam.addColorStop(0, 'rgba(6, 8, 14, 0)');
-        beam.addColorStop(0.55, 'rgba(6, 8, 14, 0.35)');
-        beam.addColorStop(1, 'rgba(6, 8, 14, 0.92)');
-        ctx.fillStyle = beam;
-      } else {
-        ctx.fillStyle = 'rgba(6, 8, 14, 0.72)';
-      }
+      const beam = ctx.createRadialGradient(lightX, lightY, 22, lightX, lightY, 130);
+      beam.addColorStop(0, 'rgba(6, 8, 14, 0)');
+      beam.addColorStop(0.55, 'rgba(6, 8, 14, 0.35)');
+      beam.addColorStop(1, 'rgba(6, 8, 14, 0.92)');
+      ctx.fillStyle = beam;
       ctx.fillRect(0, 0, w, h);
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
       ctx.lineWidth = 2;
-      if (Number.isFinite(lightX) && Number.isFinite(lightY)) {
-        ctx.beginPath();
-        ctx.arc(lightX, lightY, 92, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.beginPath();
+      ctx.arc(lightX, lightY, 92, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
 
       updateAndDrawParticles(ctx, particles);
@@ -1427,7 +1418,8 @@ export function openEduGame(item, onClose) {
     activeCleanup = () => {
       cancelAnimationFrame(raf);
       canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerdown', onTap);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onTap);
     };
   }
 
@@ -1435,7 +1427,7 @@ export function openEduGame(item, onClose) {
   function gameLetterTrace(cfg = {}) {
     const all29Upper = UZ_ALPHABET.map((l) => l.upper);
     let queue;
-    if (cfg.letters && cfg.letters.length <= 2) {
+    if (cfg.letters?.length && cfg.letters.length <= 2) {
       queue = [...cfg.letters];
     } else if (cfg.startLetter && all29Upper.includes(cfg.startLetter)) {
       queue = [cfg.startLetter, ...pickFreshBatch('letter-trace-29', all29Upper.filter((x) => x !== cfg.startLetter), 4, (x) => x)];
@@ -1443,13 +1435,15 @@ export function openEduGame(item, onClose) {
       queue = pickFreshBatch('letter-trace-29', all29Upper, 5, (x) => x);
     }
     let idx = 0;
-    let useLower = false;
+    setGoal(queue.length);
+    let useLower = queue[0].toUpperCase() !== queue[0];
     const tracedDone = new Set();
+    const rewarded = new Set();
 
     function loadTrace() {
       clearActiveGame();
       if (idx >= queue.length) {
-        showVictory('Mohir xattot!', 'Barça tanlangan harflarni çiroyli yozişni örganib oldingiz!');
+        showVictory('Mohir xattot!', 'Barcha tanlangan harflarni çiroyli yozişni örganib oldingiz!');
         return;
       }
       const rawCh = queue[idx];
@@ -1460,7 +1454,7 @@ export function openEduGame(item, onClose) {
 
       modalBody.innerHTML = `
         <div class="edu-hud">
-          <span>${String(alphaMatch.num).padStart(2, '0')} / 29 · Navbat ${idx + 1}/${queue.length}</span>
+          <span>${String(alphaMatch.num).padStart(2, '0')} / 29 · ${idx + 1}/${queue.length}</span>
           <span class="edu-hud-pill" id="trace-pct">Bajarildi: 0%</span>
         </div>
         <div class="edu-banner">
@@ -1487,9 +1481,9 @@ export function openEduGame(item, onClose) {
       const ctrl = document.createElement('div');
       ctrl.className = 'edu-inline-actions';
       ctrl.innerHTML = `
-        <button type="button" class="pill-btn" id="trace-case">${useLower ? 'Katta (A)' : 'Kiçik (a)'}</button>
+        <button type="button" class="pill-btn" id="trace-case" ${alphaMatch.type === 'belgi' ? 'hidden' : ''}>${useLower ? 'Katta (A)' : 'Kiçik (a)'}</button>
         <button type="button" class="pill-btn" id="trace-clear">Tozalaş</button>
-        <button type="button" class="edu-btn-primary" id="trace-next">${idx + 1 >= queue.length ? 'Yakunlaş ★' : 'Keyingi harf →'}</button>
+        <button type="button" class="edu-btn-primary" id="trace-next" disabled>${idx + 1 >= queue.length ? 'Yakunlaş ★' : 'Keyingi harf →'}</button>
       `;
       modalBody.appendChild(ctrl);
 
@@ -1497,15 +1491,19 @@ export function openEduGame(item, onClose) {
       const picker = document.createElement('div');
       picker.className = 'edu-trace-picker';
       picker.innerHTML = UZ_ALPHABET.map((l) => `
-        <button type="button" class="edu-trace-pill ${l.upper === alphaMatch.upper ? 'is-active' : ''} ${tracedDone.has(l.upper) ? 'is-done' : ''}" data-u="${l.upper}" title="${l.num}. ${l.example}">
+        <button type="button" class="edu-trace-pill ${l.upper === alphaMatch.upper ? 'is-active' : ''} ${tracedDone.has(l.upper) ? 'is-done' : ''}" ${tracedDone.has(l.upper) && l.upper !== alphaMatch.upper ? 'disabled' : ''} data-u="${l.upper}" title="${l.num}. ${l.example}">
           ${l.upper}
         </button>
       `).join('');
+      picker.hidden = pvpMode || mix.length > 0 || Boolean(cfg.letters?.length);
       modalBody.appendChild(picker);
 
       picker.querySelectorAll('.edu-trace-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
           const pickedU = btn.dataset.u;
+          if (tracedDone.has(pickedU) && pickedU !== alphaMatch.upper) return;
+          const later = queue.indexOf(pickedU, idx + 1);
+          if (later >= 0) queue[later] = queue[idx];
           queue[idx] = pickedU;
           loadTrace();
         });
@@ -1525,8 +1523,9 @@ export function openEduGame(item, onClose) {
       const imgData = mCtx.getImageData(0, 0, Math.round(w), Math.round(h)).data;
 
       const checkpoints = [];
-      for (let py = 12; py < h - 12; py += 14) {
-        for (let px = 12; px < w - 12; px += 14) {
+      const stride = alphaMatch.type === 'belgi' ? 3 : 8;
+      for (let py = 12; py < h - 12; py += stride) {
+        for (let px = 12; px < w - 12; px += stride) {
           const offset = (Math.round(py) * Math.round(w) + Math.round(px)) * 4;
           if (imgData[offset] > 128) checkpoints.push({ x: px, y: py, hit: false });
         }
@@ -1546,7 +1545,11 @@ export function openEduGame(item, onClose) {
         if (pct >= 100 && !completed) {
           completed = true;
           tracedDone.add(alphaMatch.upper);
-          addStar(1);
+          ctrl.querySelector('#trace-next').disabled = false;
+          if (!rewarded.has(idx)) {
+            rewarded.add(idx);
+            addStar(1);
+          }
           playSound('good');
           spawnParticles(particles, w / 2, h / 2, '#5eead4', 28);
           const pill = picker.querySelector(`[data-u="${alphaMatch.upper}"]`);
@@ -1557,7 +1560,7 @@ export function openEduGame(item, onClose) {
       const paintAt = (pt) => {
         currPath.push(pt);
         for (const cp of checkpoints) {
-          if (!cp.hit && Math.hypot(cp.x - pt.x, cp.y - pt.y) < 25) cp.hit = true;
+          if (!cp.hit && Math.hypot(cp.x - pt.x, cp.y - pt.y) < (stride === 3 ? 9 : 18)) cp.hit = true;
         }
         if (Math.random() < 0.35) {
           particles.push({ x: pt.x, y: pt.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 2, life: 0.9, color: '#5eead4', r: 2.5 });
@@ -1565,13 +1568,30 @@ export function openEduGame(item, onClose) {
         updatePct();
       };
 
-      const onDown = (e) => { e.preventDefault(); drawing = true; currPath = []; strokes.push(currPath); paintAt(getXY(e)); playSound('tap'); };
-      const onMove = (e) => { if (!drawing) return; e.preventDefault(); paintAt(getXY(e)); };
-      const onUp = () => { drawing = false; };
+      let pointer = null;
+      const onDown = (e) => {
+        if (drawing) return;
+        e.preventDefault();
+        pointer = e.pointerId;
+        canvas.setPointerCapture?.(pointer);
+        drawing = true;
+        currPath = [];
+        strokes.push(currPath);
+        paintAt(getXY(e));
+      };
+      const onMove = (e) => {
+        if (!drawing || e.pointerId !== pointer) return;
+        e.preventDefault();
+        const pt = getXY(e);
+        const prev = currPath.at(-1);
+        if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > 1) paintAt(pt);
+      };
+      const onUp = (e) => { if (e.pointerId === pointer) drawing = false; };
 
       canvas.addEventListener('pointerdown', onDown);
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
 
       ctrl.querySelector('#trace-case').addEventListener('click', () => {
         useLower = !useLower;
@@ -1581,11 +1601,17 @@ export function openEduGame(item, onClose) {
         strokes.length = 0;
         checkpoints.forEach((c) => (c.hit = false));
         completed = false;
+        ctrl.querySelector('#trace-next').disabled = true;
         updatePct();
       });
-      ctrl.querySelector('#trace-next').addEventListener('click', () => { idx++; loadTrace(); });
+      ctrl.querySelector('#trace-next').addEventListener('click', () => {
+        if (!completed) return;
+        idx++;
+        useLower = queue[idx] && queue[idx].toUpperCase() !== queue[idx];
+        loadTrace();
+      });
 
-      const dpr = Math.min(window.devicePixelRatio || 1, isLowEndDevice() ? 1 : 1.5);
+      const dpr = canvasRatio();
       const bgBuf = document.createElement('canvas');
       bgBuf.width = canvas.width;
       bgBuf.height = canvas.height;
@@ -1596,7 +1622,7 @@ export function openEduGame(item, onClose) {
         cachedCompleted = isComp;
         bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         bgCtx.clearRect(0, 0, w, h);
-        drawCoverBg(bgCtx, w, h, 'prism', 0.42);
+        drawCoverBg(bgCtx, w, h, 'aurora', 0.78);
 
         bgCtx.strokeStyle = 'rgba(255,255,255,0.10)';
         bgCtx.setLineDash([6, 6]);
@@ -1608,10 +1634,10 @@ export function openEduGame(item, onClose) {
         bgCtx.font = `700 ${Math.round(h * 0.72)}px "Nunito", ui-sans-serif, sans-serif`;
         bgCtx.textAlign = 'center';
         bgCtx.textBaseline = 'middle';
-        bgCtx.fillStyle = 'rgba(255,255,255,0.12)';
+        bgCtx.fillStyle = isComp ? '#47cdb060' : '#dbcfff66';
         bgCtx.fillText(ch, w / 2, h / 2 + 8);
-        bgCtx.strokeStyle = isComp ? 'rgba(94,234,212,0.8)' : 'rgba(255,255,255,0.35)';
-        bgCtx.lineWidth = 2;
+        bgCtx.strokeStyle = isComp ? '#adffdf' : '#f8f4ff';
+        bgCtx.lineWidth = 2.5;
         bgCtx.setLineDash([5, 5]);
         bgCtx.strokeText(ch, w / 2, h / 2 + 8);
         bgCtx.setLineDash([]);
@@ -1621,18 +1647,22 @@ export function openEduGame(item, onClose) {
       let raf = 0;
       let lastArtMs = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
-        if (now - lastArtMs >= 50) {
+        if (sideBox.offsetWidth > 0 && now - lastArtMs >= 50) {
           lastArtMs = now;
           artCtx.clearRect(0, 0, 130, 130);
-          drawIllustration(artCtx, traceArt, 65, 55, 86, t, item.accent);
+          drawWord(artCtx, traceWord, traceArt, 65, 55, 86, t, item.accent);
           artCtx.fillStyle = isDayMode() ? '#0f172a' : '#ffffff';
           artCtx.font = '600 13px "Nunito", sans-serif';
           artCtx.textAlign = 'center';
           artCtx.fillText(traceWord, 65, 118);
         }
 
-        if (cachedCompleted !== completed) rebuildBg(completed);
+        if (cachedCompleted !== completed || (BG_CACHE.aurora && !bgBuf.dataset.loaded)) {
+          rebuildBg(completed);
+          if (BG_CACHE.aurora) bgBuf.dataset.loaded='true';
+        }
         ctx.clearRect(0, 0, w, h);
         ctx.drawImage(bgBuf, 0, 0, w, h);
 
@@ -1641,9 +1671,10 @@ export function openEduGame(item, onClose) {
         ctx.lineWidth = 18;
         ctx.strokeStyle = completed ? '#5eead4' : '#68b5ff';
         for (const s of strokes) {
-          if (s.length < 2) continue;
+          if (!s.length) continue;
           ctx.beginPath();
           ctx.moveTo(s[0].x, s[0].y);
+          if (s.length === 1) ctx.lineTo(s[0].x + 0.1, s[0].y);
           for (let i = 1; i < s.length; i++) ctx.lineTo(s[i].x, s[i].y);
           ctx.stroke();
         }
@@ -1658,6 +1689,7 @@ export function openEduGame(item, onClose) {
         canvas.removeEventListener('pointerdown', onDown);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
       };
     }
     loadTrace();
@@ -1668,6 +1700,7 @@ export function openEduGame(item, onClose) {
     clearActiveGame();
     let caught = 0;
     const goal = 5;
+    setGoal(goal);
 
     modalBody.innerHTML = `
       <div class="edu-hud">
@@ -1684,25 +1717,26 @@ export function openEduGame(item, onClose) {
     const goodPool = pickFreshBatch('duck-good', ['Ö', 'ö', 'Ördak', 'Öt', 'Qözi', 'Öqiş', 'Qöşiş', 'Tört', 'Jöja'], 6, (x) => x);
     const badPool = pickFreshBatch('duck-bad', ['O', 'U', 'Olma', 'Uy', 'Anor', 'Şar', 'Çoy', 'Ğoz'], 6, (x) => x);
 
-    const makeDuck = (isTarget) => {
+    const makeDuck = (isTarget, lane, first = false) => {
       const dir = Math.random() < 0.5 ? 1 : -1;
       return {
-        x: dir > 0 ? -40 : w + 40,
-        y: randInt(95, h - 50),
+        x: first ? w * [0.26, 0.66, 0.43][lane] : dir > 0 ? -40 : w + 40,
+        y: 54 + (h - 84) * lane / 2,
         vx: dir * (0.45 + Math.random() * 0.45),
         dir,
         good: isTarget,
         label: isTarget ? goodPool[randInt(0, goodPool.length - 1)] : badPool[randInt(0, badPool.length - 1)],
-        r: 34,
+        r: Math.min(32, h / 9),
         phase: Math.random() * 6
       };
     };
 
-    const ducks = [makeDuck(true), makeDuck(false), makeDuck(true), makeDuck(false), makeDuck(true)];
+    const ducks = shuffle([true, true, false]).map((good, i) => makeDuck(good, i, true));
 
     let raf = 0;
     let prevNow = 0;
     const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
       const dtScale = prevNow ? Math.min(2.5, Math.max(0.25, (now - prevNow) / 16.6667)) : 1;
       prevNow = now;
       const t = now * 0.001;
@@ -1723,8 +1757,10 @@ export function openEduGame(item, onClose) {
       for (let i = 0; i < ducks.length; i++) {
         const d = ducks[i];
         d.x += d.vx * dtScale;
-        if (d.dir > 0 && d.x > w + 65) ducks[i] = makeDuck(Math.random() < 0.58);
-        else if (d.dir < 0 && d.x < -65) ducks[i] = makeDuck(Math.random() < 0.58);
+        if (d.x > w + 65 || d.x < -65) {
+          ducks[i] = makeDuck(d.good, i);
+          continue;
+        }
 
         drawDuck(ctx, d.x, d.y, d.r, d.dir, t + d.phase);
 
@@ -1747,24 +1783,25 @@ export function openEduGame(item, onClose) {
     raf = requestAnimationFrame(tick);
 
     const onTap = (e) => {
+      if (caught >= goal) return;
       const pt = getXY(e);
       ripples.push({ x: pt.x, y: pt.y, r: 8, a: 0.9, col: '#5eead4' });
       for (let i = ducks.length - 1; i >= 0; i--) {
         const d = ducks[i];
-        if (Math.hypot(pt.x - d.x, pt.y - (d.y - 12)) < 48) {
+        if (Math.hypot(pt.x - d.x, pt.y - (d.y - 12)) < Math.min(45, (h - 84) / 4 + 4)) {
           if (d.good) {
             caught++;
             addStar(1);
             playSound('note', caught);
             spawnParticles(particles, d.x, d.y, '#ffd166', 18);
-            ducks[i] = makeDuck(true);
+            ducks[i] = makeDuck(true, i);
             const hud = modalBody.querySelector('#duck-hud');
             if (hud) hud.textContent = `Uyasida: ${caught} / ${goal}`;
             if (caught >= goal) {
-              gameTimeout(() => showVictory('Ördakçalar uyasida!', 'Barça Ö harfli ördakçalarni töğri topdingiz!'), 1150);
+              gameTimeout(() => showVictory('Ördakçalar uyasida!', 'Barcha Ö harfli ördakçalarni töğri topdingiz!'), 1150);
             }
           } else {
-            playSound('bad');
+            retry();
             spawnParticles(particles, d.x, d.y, '#ff8fab', 10);
             d.vx = -d.vx;
             d.dir *= -1;
@@ -1782,16 +1819,16 @@ export function openEduGame(item, onClose) {
     const allBank = [
       { w: '_LMA', a: 'O', art: 'olma' },
       { w: '_RDAK', a: 'Ö', art: 'ordak' },
-      { w: '_NOR', a: 'A', art: 'olma' },
+      { w: '_RI', a: 'A', art: 'gul' },
       { w: 'Q_ZI', a: 'Ö', art: 'qozi' },
       { w: 'G_L', a: 'U', art: 'gul' },
       { w: '_ŞIK', a: 'E', art: 'kitob' },
       { w: 'K_TOB', a: 'I', art: 'kitob' },
       { w: 'Ş_R', a: 'A', art: 'sar' },
-      { w: 'Ş_R', a: 'I', art: 'sir' },
+      { w: 'Ş_R', a: 'E', art: 'sir' },
       { w: 'T_Ğ', a: 'O', art: 'tog' },
       { w: 'YULD_Z', a: 'U', art: 'yulduz' },
-      { w: '_LAK', a: 'E', art: 'tarozi' }
+      { w: 'P_YEZD', a: 'O', art: 'poyezd' }
     ];
     const bank = pickFreshBatch('xylophone', allBank, 5, (x) => `${x.w}:${x.a}`);
     const bars = [
@@ -1803,11 +1840,12 @@ export function openEduGame(item, onClose) {
       { l: 'Ö', col: '#56ccf2', note: 5 }
     ];
     let idx = 0;
+    setGoal(bank.length);
 
     function nextSong() {
       clearActiveGame();
       if (idx >= bank.length) {
-        showVictory('Musiqiy ustoz!', 'Unli harflarni suyuq şişa ksilofonda bexato çaldingiz!');
+        showVictory('Musiqiy ustoz!', 'Barcha so‘zlarda yetishmagan unlilarni topdingiz!');
         return;
       }
       const q = bank[idx];
@@ -1824,7 +1862,7 @@ export function openEduGame(item, onClose) {
         </div>
       `;
       const xCtx = modalBody.querySelector('#xy-art').getContext('2d');
-      drawIllustration(xCtx, q.art, 38, 38, 62, 0.3, '#56ccf2');
+      drawWord(xCtx, q.w.replace('_', q.a), q.art, 38, 38, 62, 0.3, '#56ccf2');
 
       const { canvas, ctx, w, h, getXY } = mountCanvasStage(220);
       const particles = [];
@@ -1839,7 +1877,8 @@ export function openEduGame(item, onClose) {
       }));
 
       let raf = 0;
-      const tick = () => {
+      const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         ctx.clearRect(0, 0, w, h);
         drawCoverBg(ctx, w, h, 'aurora', 0.40);
 
@@ -1887,7 +1926,7 @@ export function openEduGame(item, onClose) {
               if (tEl) tEl.innerHTML = q.w.replace('_', `<span style="color:#5eead4">${q.a}</span>`);
               gameTimeout(nextSong, 1250);
             } else {
-              playSound('bad');
+              retry();
               spawnParticles(particles, br.x + br.bw / 2, br.y + br.bh / 2, '#ff8fab', 10);
             }
             break;
@@ -1915,11 +1954,12 @@ export function openEduGame(item, onClose) {
       }, (s) => `${s.step}:${s.cars.join(',')}`)
     );
     let idx = 0;
+    setGoal(seqs.length);
 
     function nextTrain() {
       clearActiveGame();
       if (idx >= seqs.length) {
-        showVictory('Poyezd maşinisti!', 'Barça raqamli vagonlarni töğri yuklab manzilga yetkazdingiz!');
+        showVictory('Poyezd maşinisti!', 'Barcha raqamli vagonlarni töğri yuklab manzilga yetkazdingiz!');
         return;
       }
       const cur = seqs[idx];
@@ -1948,6 +1988,7 @@ export function openEduGame(item, onClose) {
       let prevNow = 0;
 
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const dtScale = prevNow ? Math.min(2.5, Math.max(0.25, (now - prevNow) / 16.6667)) : 1;
         prevNow = now;
         const t = now * 0.001;
@@ -1975,7 +2016,7 @@ export function openEduGame(item, onClose) {
           const cx = firstCarX + ci * stepX;
           const cy = h - 102;
           const isHole = val === null;
-          ctx.fillStyle = isHole && !loaded ? 'rgba(255,209,102,0.22)' : 'rgba(255,255,255,0.16)';
+          ctx.fillStyle = isHole && !loaded ? '#6c4623ed' : '#23335ded';
           ctx.strokeStyle = isHole && !loaded ? '#ffd166' : 'rgba(255,255,255,0.35)';
           ctx.lineWidth = 2;
           roundRect(ctx, cx, cy, carW, 56, 12);
@@ -2009,13 +2050,13 @@ export function openEduGame(item, onClose) {
           if (Number(btn.dataset.v) === cur.ans) {
             loaded = true;
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, cur.ans-cur.step+' + '+cur.step+' = '+cur.ans+'. Har vagon shu qadamga oshadi.');
             playSound('good');
             spawnParticles(particles, w / 2, h / 2, '#5eead4', 26);
             gameTimeout(nextTrain, 1550);
           } else {
             btn.classList.add('is-wrong');
-            playSound('bad');
+            miss('Bo‘sh vagondan oldingi songa '+cur.step+' ni qo‘sh.');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 950);
           }
         });
@@ -2030,11 +2071,12 @@ export function openEduGame(item, onClose) {
   function gameLionFeeder() {
     let roundIdx = 0;
     const totalRounds = 4;
+    setGoal(totalRounds);
 
     function nextMeal() {
       clearActiveGame();
       if (roundIdx >= totalRounds) {
-        showVictory('Mehribon hisobçi!', 'Şerga barça olmalarni sanab berdingiz va jami sonini töğri topdingiz!');
+        showVictory('Mehribon hisobçi!', 'Şerga barcha olmalarni sanab berdingiz va jami sonini töğri topdingiz!');
         return;
       }
       roundIdx++;
@@ -2046,7 +2088,7 @@ export function openEduGame(item, onClose) {
       modalBody.innerHTML = `
         <div class="edu-hud">
           <span>Ziyofat ${roundIdx} / ${totalRounds}</span>
-          <span class="edu-hud-pill" id="lion-hud">Berildi: 0 / ${ans}</span>
+          <span class="edu-hud-pill" id="lion-hud">Berildi: 0</span>
         </div>
         <div class="edu-banner" id="lion-ban">
           Şerga avval <strong>${a}</strong> ta, söng yana <strong>${b}</strong> ta olma bosing (<strong>${a} + ${b}</strong>)!
@@ -2056,6 +2098,7 @@ export function openEduGame(item, onClose) {
       const { canvas, ctx, w, h, getXY } = mountCanvasStage(235);
       const ansRow = document.createElement('div');
       ansRow.className = 'edu-options';
+      ansRow.inert = true;
       ansRow.style.opacity = '0.35';
       const opts = makeChoices(ans, [ans - 2, ans - 1, ans + 1, ans + 2].filter((x) => x > 0 && x !== ans));
       ansRow.innerHTML = opts.map((o) => `<button type="button" class="edu-opt" data-v="${o}">${o}</button>`).join('');
@@ -2078,6 +2121,7 @@ export function openEduGame(item, onClose) {
 
       let raf = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
         drawCoverBg(ctx, w, h, 'valley', 0.30);
@@ -2111,8 +2155,9 @@ export function openEduGame(item, onClose) {
             playSound('note', fed);
             spawnParticles(particles, lionX, h / 2, '#ffd166', 14);
             const hud = modalBody.querySelector('#lion-hud');
-            if (hud) hud.textContent = `Berildi: ${fed} / ${ans}`;
+            if (hud) hud.textContent = fed >= ans ? 'Hammasi berildi' : `Berildi: ${fed}`;
             if (fed >= ans) {
+              ansRow.inert = false;
               ansRow.style.opacity = '1';
               const ban = modalBody.querySelector('#lion-ban');
               if (ban) ban.innerHTML = `Endi Şer jami neçta olma yeganini tanlang: <strong>${a} + ${b} = ?</strong>`;
@@ -2130,12 +2175,12 @@ export function openEduGame(item, onClose) {
           locked = true;
           if (Number(btn.dataset.v) === ans) {
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, a+' ta olma va yana '+b+' ta olma. Jami '+ans+' ta.');
             playSound('good');
             gameTimeout(nextMeal, 1250);
           } else {
             btn.classList.add('is-wrong');
-            playSound('bad');
+            miss('Avval '+a+' dan boshla. Yana '+b+' ta oldinga sana.');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 950);
           }
         });
@@ -2152,11 +2197,12 @@ export function openEduGame(item, onClose) {
     let selected = UZ_ALPHABET.find((l) => l.upper === 'Ç') || UZ_ALPHABET[0];
     const challengeQueue = pickFreshBatch('alpha-board-q', UZ_ALPHABET, 5, (l) => l.upper);
     let qIdx = 0;
+    setGoal(challengeQueue.length);
     let feedbackMsg = '';
 
     const render = () => {
       if (qIdx >= challengeQueue.length) {
-        showVictory('Alifbo bilimdoni!', '28 harf içidan barça söralgan harflarni aniq topdingiz!');
+        showVictory('Alifbo bilimdoni!', '28 harf içidan barcha söralgan harflarni aniq topdingiz!');
         return;
       }
       const target = challengeQueue[qIdx];
@@ -2172,9 +2218,9 @@ export function openEduGame(item, onClose) {
             <div class="edu-alpha-big">${displayGlyph}</div>
             <div class="edu-alpha-info">
               <div class="edu-alpha-word">${String(selected.num).padStart(2, '0')}. ${selected.example}</div>
-              <div class="edu-alpha-note">${selected.hint}</div>
+              <div class="edu-alpha-note">${selected.hint}${selected.old ? ` <span class="edu-badge">${selected.type === 'belgi' ? 'Belgi' : 'Yangi harf'}</span>` : ''}</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div ${pvpMode || mix.length ? 'hidden' : ''} class="edu-inline-actions">
               <button type="button" class="pill-btn" id="edu-trace-this">Yozib kör →</button>
               <button type="button" class="edu-btn-primary" id="edu-start-quiz">Şar ovi →</button>
             </div>
@@ -2189,7 +2235,7 @@ export function openEduGame(item, onClose) {
         </div>
       `;
       const ac = modalBody.querySelector('#alpha-art').getContext('2d');
-      drawIllustration(ac, selected.art, 45, 45, 72, 0.5, '#68b5ff');
+      drawWord(ac, selected.example, selected.art, 45, 45, 72, 0.5, '#68b5ff');
 
       modalBody.querySelectorAll('.edu-alpha-cell').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2201,6 +2247,7 @@ export function openEduGame(item, onClose) {
             qIdx++;
             feedbackMsg = `✓ "${target.upper}" töğri!`;
           } else {
+            miss();
             feedbackMsg = `Hozir "${target.upper}" (${target.num}-örin) ni izlang!`;
           }
           render();
@@ -2209,10 +2256,12 @@ export function openEduGame(item, onClose) {
       modalBody.querySelector('#edu-trace-this').addEventListener('click', () => {
         playSound('tap');
         const seq = selected.upper === selected.lower ? [selected.upper] : [selected.upper, selected.lower];
+        setGuide({ gameType: 'letter-trace' });
         gameLetterTrace({ letters: seq });
       });
       modalBody.querySelector('#edu-start-quiz').addEventListener('click', () => {
         playSound('tap');
+        setGuide({ gameType: 'balloon-pop' });
         gameBalloonPop({ mode: 'reformed' });
       });
     };
@@ -2248,11 +2297,12 @@ export function openEduGame(item, onClose) {
     const sourceBank = cfg && cfg.mode === 'tutuq' ? tutuqBank : reformedBank;
     const bank = pickFreshBatch(`balloon-pop-${cfg?.mode || 'reformed'}`, sourceBank, 5, (x) => `${x.w}:${x.a}`);
     let roundIdx = 0;
+    setGoal(bank.length);
 
     function playRound() {
       clearActiveGame();
       if (roundIdx >= bank.length) {
-        showVictory('Şar qahramoni!', 'Barça tuşib qolgan harf şarlarini aniq yordingiz!');
+        showVictory('Şar qahramoni!', 'Barcha tuşib qolgan harf şarlarini aniq yordingiz!');
         return;
       }
       const q = bank[roundIdx];
@@ -2269,7 +2319,7 @@ export function openEduGame(item, onClose) {
         </div>
       `;
       const bCtx = modalBody.querySelector('#bp-art').getContext('2d');
-      drawIllustration(bCtx, q.art, 38, 38, 62, 0.3, item.accent);
+      drawWord(bCtx, q.w.replace('_', q.a), q.art, 38, 38, 62, 0.3, item.accent);
 
       const { canvas, ctx, w, h, getXY } = mountCanvasStage(250);
       const colors = ['#68b5ff', '#5eead4', '#ffd166', '#ff8fab'];
@@ -2278,10 +2328,11 @@ export function openEduGame(item, onClose) {
       const pool4 = makeChoices(q.a, q.pool.filter((x) => x !== q.a));
       const balloons = pool4.map((letter, idx) => ({
         letter,
-        x: w * (0.16 + idx * 0.22),
-        y: h + 30 + idx * 32,
+        baseX: w * (0.14 + idx * 0.24),
+        x: w * (0.14 + idx * 0.24),
+        y: h * (0.45 + (idx % 2) * 0.24),
         vy: 0.34 + Math.random() * 0.22,
-        r: 34,
+        r: Math.min(34, w * 0.094),
         color: colors[idx % colors.length],
         phase: idx * 1.4,
         dead: false
@@ -2291,6 +2342,7 @@ export function openEduGame(item, onClose) {
       let prevNow = 0;
       let solved = false;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const dtScale = prevNow ? Math.min(2.5, Math.max(0.25, (now - prevNow) / 16.6667)) : 1;
         prevNow = now;
         const t = now * 0.001;
@@ -2300,8 +2352,8 @@ export function openEduGame(item, onClose) {
         for (const b of balloons) {
           if (b.dead) continue;
           b.y -= b.vy * dtScale;
-          b.x += Math.sin(t * 1.1 + b.phase) * 0.22 * dtScale;
-          if (b.y < -55) b.y = h + 55;
+          b.x = b.baseX + Math.sin(t * 1.1 + b.phase) * Math.min(w * 0.014, 9);
+          if (b.y < -b.r) b.y = h + b.r;
           drawBalloon(ctx, b.x, b.y, b.r, b.color, b.letter, t);
         }
 
@@ -2327,7 +2379,7 @@ export function openEduGame(item, onClose) {
               gameTimeout(playRound, 1150);
             } else {
               b.dead = true;
-              playSound('bad');
+              retry();
               spawnParticles(particles, b.x, b.y, '#ff8fab', 12);
             }
             break;
@@ -2362,17 +2414,19 @@ export function openEduGame(item, onClose) {
     const chosenPool = cfg.level === 1 ? level1Pool : cfg.level === 3 ? level3Pool : level2Pool;
     const bank = pickFreshBatch(`word-l${cfg.level || 2}`, chosenPool, 4, (x) => x.word);
     let roundIdx = 0;
+    setGoal(bank.length);
 
     function nextWord() {
       clearActiveGame();
       if (roundIdx >= bank.length) {
-        showVictory('Söz ustasi!', 'Rasmlarga qarab barça sözlarni töğri tuzdingiz!');
+        showVictory('Söz ustasi!', 'Rasmlarga qarab barcha sözlarni töğri tuzdingiz!');
         return;
       }
       const entry = bank[roundIdx];
       roundIdx++;
       const target = entry.word;
       const letters = shuffle(target.split('').map((ch, idx) => ({ ch, id: idx })));
+      if (letters.map((tile) => tile.ch).join('') === target) letters.push(letters.shift());
       let built = [];
 
       const render = () => {
@@ -2385,8 +2439,9 @@ export function openEduGame(item, onClose) {
             <span>Söz ${roundIdx} / ${bank.length}</span>
             <span class="edu-hud-pill">Harflarni tartibda tering</span>
           </div>
-          <div style="display:flex;justify-content:center;margin:6px 0 12px;">
+          <div class="edu-word-clue">
             <canvas id="wb-art" width="120" height="120"></canvas>
+            ${target === 'MAʼNO' ? '<strong>So‘z nimani anglatadi?</strong>' : target === 'AʼLO' ? '<strong>Eng yuqori baho</strong>' : ''}
           </div>
           <div class="edu-slots">
             ${target.split('').map((_, i) => `<span class="edu-slot ${built[i] ? (isCorrect ? 'is-good' : isWrong ? 'is-bad' : 'is-filled') : ''}">${built[i] ? built[i].ch : ''}</span>`).join('')}
@@ -2398,12 +2453,13 @@ export function openEduGame(item, onClose) {
             }).join('')}
           </div>
           <div class="edu-feedback">
-            ${isCorrect ? 'Barakalla! Töğri söz ✓' : isWrong ? 'Qaytadan urinib köring!' : '<button type="button" class="pill-btn" id="edu-clear">Tozalaş</button>'}
+            ${isCorrect ? 'Barakalla! Töğri söz ✓' : isWrong ? 'Qaytadan urinib köring!' : '<button type="button" class="pill-btn" id="edu-undo">← Bekor qilish</button> <button type="button" class="pill-btn" id="edu-clear">Tozalash</button>'}
           </div>
         `;
         const wCtx = modalBody.querySelector('#wb-art').getContext('2d');
-        drawIllustration(wCtx, entry.art, 60, 60, 96, isCorrect ? 1.2 : 0.2, item.accent);
+        drawWord(wCtx, target, entry.art, 60, 60, 96, isCorrect ? 1.2 : 0.2, item.accent);
 
+        modalBody.querySelector('#edu-undo')?.addEventListener('click', () => { built.pop(); render(); });
         const clr = modalBody.querySelector('#edu-clear');
         if (clr) clr.addEventListener('click', () => { built = []; playSound('tap'); render(); });
 
@@ -2411,7 +2467,7 @@ export function openEduGame(item, onClose) {
           btn.addEventListener('click', () => {
             if (built.length >= target.length) return;
             const tile = letters.find((x) => x.id === Number(btn.dataset.id));
-            if (!tile) return;
+            if (!tile || built.some((part) => part.id === tile.id)) return;
             built.push(tile);
             playSound('note', built.length);
             render();
@@ -2421,7 +2477,7 @@ export function openEduGame(item, onClose) {
                 playSound('good');
                 gameTimeout(nextWord, 1200);
               } else {
-                playSound('bad');
+                miss();
                 gameTimeout(() => { built = []; render(); }, 1150);
               }
             }
@@ -2438,6 +2494,7 @@ export function openEduGame(item, onClose) {
     const isTens = (cfg.max || 10) > 10;
     let roundIdx = 0;
     const totalRounds = 4;
+    setGoal(totalRounds);
 
     function nextRound() {
       clearActiveGame();
@@ -2448,7 +2505,7 @@ export function openEduGame(item, onClose) {
       roundIdx++;
       const target = pickFreshMath(
         `basket-${isTens ? 20 : 10}`,
-        () => (isTens ? randInt(11, 19) : randInt(2, 9)),
+        () => (isTens ? randInt(11, 20) : randInt(1, 10)),
         String
       );
       const needMore = isTens ? target - 10 : target;
@@ -2470,6 +2527,7 @@ export function openEduGame(item, onClose) {
       ctrl.className = 'edu-inline-actions';
       ctrl.innerHTML = `<button type="button" class="edu-btn-primary" id="basket-check">Tekşiriş ✓</button>`;
       modalBody.appendChild(ctrl);
+      const basketCheck = ctrl.querySelector('#basket-check');
 
       const particles = [];
       let collected = 0;
@@ -2493,12 +2551,13 @@ export function openEduGame(item, onClose) {
 
       let raf = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
         drawCoverBg(ctx, w, h, isTens ? 'space' : 'valley', 0.28);
 
         const basketW = Math.min(270, w - 24);
-        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillStyle = '#182146df';
         ctx.strokeStyle = 'rgba(255,255,255,0.34)';
         ctx.lineWidth = 2;
         roundRect(ctx, basketX - basketW / 2, basketY - 34, basketW, 68, 16);
@@ -2539,32 +2598,39 @@ export function openEduGame(item, onClose) {
       raf = requestAnimationFrame(tick);
 
       const onTap = (e) => {
+        if (basketCheck.disabled) return;
         const pt = getXY(e);
+        let closest;
+        let distance = 28;
         for (const it of items) {
-          if (Math.hypot(pt.x - it.x, pt.y - it.y) < 28) {
-            it.inBasket = !it.inBasket;
-            collected = items.filter((x) => x.inBasket).length;
-            playSound('note', collected);
-            spawnParticles(particles, it.x, it.y, isTens ? '#ffd166' : '#5eead4', 10);
-            updateHud();
-            break;
+          const d = Math.hypot(pt.x - it.x, pt.y - it.y);
+          if (d < distance) {
+            closest = it;
+            distance = d;
           }
         }
+        if (!closest) return;
+        closest.inBasket = !closest.inBasket;
+        collected += closest.inBasket ? 1 : -1;
+        spawnParticles(particles, closest.x, closest.y, isTens ? '#ffd166' : '#5eead4', 10);
+        updateHud();
       };
       canvas.addEventListener('pointerdown', onTap);
 
-      ctrl.querySelector('#basket-check').addEventListener('click', () => {
+      basketCheck.addEventListener('click', () => {
+        if (basketCheck.disabled) return;
         if (collected === needMore) {
-          addStar(1);
+          basketCheck.disabled = true;
+          basketCheck.textContent = 'Töğri ✓';
+          addStar(1, target+' ta olma. Har birini bir marta sanading.');
           playSound('good');
           spawnParticles(particles, basketX, basketY, '#5eead4', 26);
           gameTimeout(nextRound, 1200);
         } else {
-          playSound('bad');
-          ctrl.querySelector('#basket-check').textContent = collected < needMore ? 'Yana qöşing!' : 'Biroz kamaytiring!';
+          miss('Hozir '+collected+' ta, keraklisi '+needMore+' ta. '+Math.abs(needMore-collected)+(collected<needMore?' ta qo‘sh.':' ta olib tashla.'));
+          basketCheck.textContent = collected < needMore ? 'Yana qöşing!' : 'Biroz kamaytiring!';
           gameTimeout(() => {
-            const btn = ctrl.querySelector('#basket-check');
-            if (btn) btn.textContent = 'Tekşiriş ✓';
+            if (!basketCheck.disabled) basketCheck.textContent = 'Tekşiriş ✓';
           }, 1500);
         }
       });
@@ -2578,19 +2644,20 @@ export function openEduGame(item, onClose) {
   function gameFrogHops(cfg) {
     let roundIdx = 0;
     const totalRounds = 3;
+    setGoal(totalRounds * 5);
 
     function nextRound() {
       clearActiveGame();
       if (roundIdx >= totalRounds) {
-        showVictory('Sakrovçi qahramon!', 'Barça raqam yaproqlaridan adaşmay sakrab ötdingiz!');
+        showVictory('Sakrovçi qahramon!', 'Barcha raqam yaproqlaridan adaşmay sakrab ötdingiz!');
         return;
       }
       roundIdx++;
       const pick = pickFreshMath(
         'frog-hop',
         () => {
-          const step = cfg.step && cfg.step > 1 ? cfg.step : [1, 2, 3][randInt(0, 2)];
-          const start = step === 1 ? randInt(1, 9) : randInt(1, 10);
+          const step = cfg.step || 1;
+          const start = step === 1 ? randInt(1, 6) : step * randInt(1, 3);
           return { step, start };
         },
         (x) => `${x.start}+${x.step}`
@@ -2625,6 +2692,7 @@ export function openEduGame(item, onClose) {
 
       let raf = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
         drawCoverBg(ctx, w, h, 'valley', 0.28);
@@ -2633,7 +2701,7 @@ export function openEduGame(item, onClose) {
           p.shake *= 0.88;
           const px = p.x + Math.sin(t * 32) * p.shake * 6;
           const py = p.y + Math.sin(t * 1.2 + p.x) * 2.5;
-          ctx.fillStyle = p.done ? 'rgba(94,234,212,0.42)' : 'rgba(56,161,105,0.72)';
+          ctx.fillStyle = p.done ? '#216b65' : '#1b6c4aee';
           ctx.strokeStyle = p.done ? '#ffffff' : 'rgba(255,255,255,0.38)';
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -2680,7 +2748,7 @@ export function openEduGame(item, onClose) {
               }
             } else {
               p.shake = 1;
-              playSound('bad');
+              retry();
             }
             break;
           }
@@ -2697,6 +2765,7 @@ export function openEduGame(item, onClose) {
     const isMakeTen = cfg.mode === 'maketen';
     let roundIdx = 0;
     const totalRounds = 4;
+    setGoal(totalRounds);
 
     function nextRound() {
       clearActiveGame();
@@ -2743,9 +2812,10 @@ export function openEduGame(item, onClose) {
       let raf = 0;
 
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
-        drawCoverBg(ctx, w, h, 'prism', 0.36);
+        drawCoverBg(ctx, w, h, 'prism', 0.67);
 
         const rightTotal = rightValStart + addedVal;
         const targetTilt = Math.max(-0.22, Math.min(0.22, (rightTotal - leftVal) * 0.045));
@@ -2788,10 +2858,14 @@ export function openEduGame(item, onClose) {
             drawApple(ctx, (-22 + (a % 4) * 14) * sc, 62 - Math.floor(a / 4) * 14 * sc, 6.5 * sc, t);
           }
 
+          ctx.fillStyle = '#25204f';
+          ctx.beginPath();
+          ctx.arc(0, 19, 13, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = '#ffffff';
           ctx.font = `700 ${Math.round(Math.max(15, 18 * sc))}px "Nunito", sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText(String(side.count), 0, 26);
+          ctx.fillText(String(side.count), 0, 25);
           ctx.restore();
         });
         ctx.restore();
@@ -2810,13 +2884,13 @@ export function openEduGame(item, onClose) {
           if (ok) {
             if (isMakeTen) addedVal = Number(v);
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, isMakeTen ? rightValStart+' + '+v+' = 10. Ikkala palla teng.' : leftVal+' '+v+' '+rightValStart+'. '+(v==='='?'Ikkala palla teng.':'Ochiq tomon katta songa qaraydi.'));
             playSound('good');
             spawnParticles(particles, w / 2, 70, '#5eead4', 24);
             gameTimeout(nextRound, 1400);
           } else {
             btn.classList.add('is-wrong');
-            playSound('bad');
+            miss(isMakeTen ? rightValStart+' dan 10 gacha sanab, nechta qadam qolganini top.' : leftVal===rightValStart?'Ikkala pallada bir xil miqdor bor. Tenglik belgisini izla.':'Ko‘p olma turgan tomonga belgining ochiq qismini qarat.');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 1000);
           }
         });
@@ -2832,6 +2906,7 @@ export function openEduGame(item, onClose) {
     const isSub = cfg.mode === 'sub';
     let roundIdx = 0;
     const totalRounds = 4;
+    setGoal(totalRounds);
 
     function nextRound() {
       clearActiveGame();
@@ -2846,7 +2921,7 @@ export function openEduGame(item, onClose) {
         `bubble-${isSub ? 'sub' : 'add'}-${maxV}`,
         () => {
           if (isSub) {
-            const aa = maxV <= 10 ? randInt(5, 10) : randInt(11, 18);
+            const aa = maxV <= 10 ? randInt(5, maxV) : randInt(11, maxV);
             const bb = randInt(2, Math.min(8, aa - 1));
             return { a: aa, b: bb, ans: aa - bb };
           }
@@ -2867,16 +2942,17 @@ export function openEduGame(item, onClose) {
         </div>
         <div class="edu-banner" id="bm-banner">
           ${isSub
-            ? `<strong>${a} − ${b}</strong>: Avval <strong>${b}</strong> ta şarçani bosing (yoring)!`
-            : `<strong>${a} + ${b}</strong>: Kök va sariq şarçalarni sanab javobni bosing!`}
+            ? `<strong>${a} − ${b}</strong>: Avval <strong>${b}</strong> ta pufakni yoring!`
+            : `<strong>${a} + ${b}</strong>: Ko‘k va sariq pufaklarni birga sanang.`}
         </div>
       `;
 
       const { canvas, ctx, w, h, getXY } = mountCanvasStage(230);
       const ansRow = document.createElement('div');
       ansRow.className = 'edu-options';
-      const opts = makeChoices(ans, [ans - 2, ans - 1, ans + 1, ans + 2, ans + 3].filter((x) => x >= 0 && x !== ans));
+      const opts = makeChoices(ans, [ans - 2, ans - 1, ans + 1, ans + 2, ans + 3].filter((x) => x >= 0 && x <= maxV && x !== ans));
       ansRow.innerHTML = opts.map((o) => `<button type="button" class="edu-opt" data-v="${o}">${o}</button>`).join('');
+      ansRow.inert = isSub;
       if (isSub) ansRow.style.opacity = '0.35';
       modalBody.appendChild(ansRow);
 
@@ -2887,12 +2963,14 @@ export function openEduGame(item, onClose) {
       const balls = [];
       if (isSub) {
         const cols = Math.min(a, w < 420 ? 5 : 6);
-        const subStep = Math.min(58, (w - 56) / Math.max(1, cols));
-        const subR = w < 420 ? 18 : 22;
+        const subStep = Math.min(62, (w - 16) / cols);
+        const rows = Math.ceil(a / cols);
+        const rowHeight = Math.min(64, (h - 12) / rows);
+        const subR = Math.min(22, rowHeight * 0.36, subStep * 0.40);
         for (let i = 0; i < a; i++) {
           balls.push({
             x: w / 2 - ((Math.min(cols, a) - 1) * subStep) / 2 + (i % cols) * subStep,
-            y: 62 + Math.floor(i / cols) * 60,
+            y: h / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * rowHeight,
             r: subR,
             color: '#5eead4',
             popped: false,
@@ -2918,6 +2996,7 @@ export function openEduGame(item, onClose) {
 
       let raf = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
         drawCoverBg(ctx, w, h, item.bg || 'aurora', 0.34);
@@ -2944,7 +3023,7 @@ export function openEduGame(item, onClose) {
         const pt = getXY(e);
         for (const bl of balls) {
           if (bl.popped) continue;
-          if (Math.hypot(pt.x - bl.x, pt.y - bl.y) < bl.r + 10) {
+          if (Math.hypot(pt.x - bl.x, pt.y - bl.y) < bl.r + 6) {
             bl.popped = true;
             poppedCount++;
             playSound('pop', poppedCount);
@@ -2953,9 +3032,10 @@ export function openEduGame(item, onClose) {
             if (hud) hud.textContent = `Yorildi: ${poppedCount} / ${b}`;
             if (poppedCount >= b) {
               phaseReady = true;
+              ansRow.inert = false;
               ansRow.style.opacity = '1';
               const ban = modalBody.querySelector('#bm-banner');
-              if (ban) ban.innerHTML = `Endi qolgan şarçalarni sanab <strong>${a} − ${b}</strong> javobini bosing!`;
+              if (ban) ban.innerHTML = `Qolgan pufaklarni sanab, <strong>${a} − ${b}</strong> javobini bosing!`;
             }
             break;
           }
@@ -2970,13 +3050,13 @@ export function openEduGame(item, onClose) {
           locked = true;
           if (Number(btn.dataset.v) === ans) {
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, isSub ? a+' − '+b+' = '+ans+'. '+b+' ta pufak yorildi.' : a+' + '+(10-a)+' = 10. Yana '+(ans-10)+' qo‘shsak, '+ans+' bo‘ladi.');
             playSound('good');
             spawnParticles(particles, w / 2, h / 2, '#5eead4', 26);
             gameTimeout(nextRound, 1250);
           } else {
             btn.classList.add('is-wrong');
-            playSound('bad');
+            miss(isSub ? 'Faqat yorilmagan pufaklarni qaytadan sana.' : 'Avval '+a+' ga '+(10-a)+' qo‘shib, 10 ni hosil qil.');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 1000);
           }
         });
@@ -2992,11 +3072,12 @@ export function openEduGame(item, onClose) {
     clearActiveGame();
     let roundIdx = 0;
     const totalRounds = 5;
-
+    setGoal(totalRounds);
+    const operations = cfg.mode === 'add' ? [] : shuffle([true, false, true, false, Math.random() < 0.5]);
     function nextWave() {
       clearActiveGame();
       if (roundIdx >= totalRounds) {
-        showVictory('Kosmik kapitan!', 'Raketangiz barça meteorlarni yengib oyga yetib bordi!');
+        showVictory('Kosmik kapitan!', 'Raketangiz barcha meteorlarni yengib oyga yetib bordi!');
         return;
       }
       roundIdx++;
@@ -3004,12 +3085,12 @@ export function openEduGame(item, onClose) {
         `rocket-${cfg.mode || 'add'}`,
         () => {
           if (cfg.mode === 'easy10') {
-            const isSub = Math.random() < 0.45;
+            const isSub = operations[roundIdx - 1];
             const aa = isSub ? randInt(4, 10) : randInt(1, 6);
             const bb = isSub ? randInt(1, aa - 1) : randInt(1, 10 - aa);
             return { a: aa, b: bb, op: isSub ? '−' : '+', ans: isSub ? aa - bb : aa + bb };
           }
-          const isMixSub = cfg.mode === 'mixed' && Math.random() < 0.5;
+          const isMixSub = operations[roundIdx - 1];
           const aa = isMixSub ? randInt(12, 28) : randInt(11, 27);
           const bb = isMixSub ? randInt(3, 11) : randInt(10, 22);
           return { a: aa, b: bb, op: isMixSub ? '−' : '+', ans: isMixSub ? aa - bb : aa + bb };
@@ -3034,13 +3115,15 @@ export function openEduGame(item, onClose) {
       const { canvas, ctx, w, h, getXY } = mountCanvasStage(310);
       const particles = [];
       const laserBeams = [];
-      const opts = makeChoices(ans, [ans - 2, ans - 1, ans + 1, ans + 2, ans + 10].filter((x) => x > 0 && x !== ans));
+      const distances = cfg.mode === 'easy10' ? [1, 2, 3, 4] : [1, 2, 10];
+      const opts = makeChoices(ans, distances.flatMap((d) => [ans - d, ans + d])
+        .filter((x) => x > 0 && (cfg.mode !== 'easy10' || x <= 10)));
 
       const meteorR = Math.min(32, Math.max(24, Math.round(w * 0.085)));
       const meteors = opts.map((val, idx) => ({
         val,
         x: w * (0.16 + idx * 0.22),
-        y: -20 - idx * 14,
+        y: 34 + (idx % 2) * Math.min(48, h * 0.18),
         vy: 0.18 + randInt(0, 10) * 0.01,
         r: meteorR,
         dead: false,
@@ -3053,11 +3136,12 @@ export function openEduGame(item, onClose) {
       let prevNow = 0;
 
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const dtScale = prevNow ? Math.min(2.5, Math.max(0.25, (now - prevNow) / 16.6667)) : 1;
         prevNow = now;
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
-        drawCoverBg(ctx, w, h, 'space', 0.22);
+        drawCoverBg(ctx, w, h, 'space', 0.36);
 
         for (const m of meteors) {
           if (m.dead) continue;
@@ -3066,7 +3150,7 @@ export function openEduGame(item, onClose) {
           if (m.y > h - 85) m.y = 35;
 
           const mx = m.x + Math.sin(t * 45) * m.shake * 7;
-          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.fillStyle = '#25254feb';
           ctx.strokeStyle = m.shake > 0.1 ? '#ff8fab' : '#68b5ff';
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -3111,13 +3195,13 @@ export function openEduGame(item, onClose) {
             if (m.val === ans) {
               solved = true;
               m.dead = true;
-              addStar(1);
+              addStar(1, a+' '+op+' '+b+' = '+ans+'. O‘nlik va birliklarni alohida hisobla.');
               playSound('good');
               spawnParticles(particles, m.x, m.y, '#5eead4', 28);
               gameTimeout(nextWave, 1250);
             } else {
               m.shake = 1;
-              playSound('bad');
+              retry();
               spawnParticles(particles, m.x, m.y, '#ff8fab', 10);
             }
             break;
@@ -3131,460 +3215,111 @@ export function openEduGame(item, onClose) {
   }
 
   // ── 16. MAGIC CONVEYOR TRANSFORMER (sh→ş, ch→ç, o'→ö, g'→ğ, '→ʼ) ──────────
-  // ── 17. TUG OF WAR MULTIPLICATION (Karra) ────────────────────────────────
-  function gameTugOfWar(cfg = {}) {
+  function gameMagicZap() {
     clearActiveGame();
-    const totalRounds = 6;
-    let round = 0;
-    let pull = 0.5;
-    let roundResolved = false;
-    const sideLocked = { left: false, right: false };
-    let mode = cfg.mode === 'lang' ? 'lang' : 'math';
+    const allPairs = [
+      { old: 'shahar', neo: 'Ş', full: 'şahar' },
+      { old: 'choy', neo: 'Ç', full: 'çoy' },
+      { old: "o'rdak", neo: 'Ö', full: 'ördak' },
+      { old: "g'oz", neo: 'Ğ', full: 'ğoz' },
+      { old: 'quyosh', neo: 'Ş', full: 'quyoş' },
+      { old: "to'rt", neo: 'Ö', full: 'tört' },
+      { old: 'chiroq', neo: 'Ç', full: 'çiroq' },
+      { old: 'shamol', neo: 'Ş', full: 'şamol' },
+      { old: "qo'zi", neo: 'Ö', full: 'qözi' },
+      { old: "bog'", neo: 'Ğ', full: 'boğ' },
+      { old: "ma'no", neo: 'ʼ', full: 'maʼno' },
+      { old: "a'lo", neo: 'ʼ', full: 'aʼlo' }
+    ];
+    const pairs = pickFreshBatch('magic-zap', allPairs, 6, (x) => x.old);
+    let idx = 0;
+    setGoal(pairs.length);
 
-    function nextLangQuestion() {
-      const q = pickFreshBatch('tug-lang', PVP_LANG_QUESTIONS, 1, (x) => x.q)[0] || PVP_LANG_QUESTIONS[randInt(0, PVP_LANG_QUESTIONS.length - 1)];
-      return { prompt: q.q, answer: q.a, options: shuffle(q.opts.slice()) };
-    }
-
-    function nextMathQuestion() {
-      const a = randInt(2, 10);
-      const b = randInt(2, 10);
-      const ans = a * b;
-      return {
-        prompt: `${a} × ${b} = ?`,
-        answer: String(ans),
-        options: makeChoices(ans, [ans - a, ans + a, ans - b, ans + b, ans - 1, ans + 1, ans + 2].filter((x) => x > 0 && x !== ans)).map(String)
-      };
-    }
-
-    function drawTugBackdrop(ctx, w, h, time) {
-      const day = isDayMode();
-      const bg = ctx.createLinearGradient(0, 0, w, h);
-      if (day) {
-        bg.addColorStop(0, '#dbeafe');
-        bg.addColorStop(0.5, '#e0f2fe');
-        bg.addColorStop(1, '#fce7f3');
-      } else {
-        bg.addColorStop(0, '#0b1026');
-        bg.addColorStop(0.45, '#0f1d3d');
-        bg.addColorStop(1, '#1a1033');
-      }
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      const a1 = ctx.createRadialGradient(w * 0.18, h * 0.22, 0, w * 0.18, h * 0.22, w * 0.55);
-      a1.addColorStop(0, day ? 'rgba(56, 189, 248, 0.24)' : 'rgba(34, 211, 238, 0.2)');
-      a1.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = a1;
-      ctx.fillRect(0, 0, w, h);
-
-      const a2 = ctx.createRadialGradient(w * 0.82, h * 0.28, 0, w * 0.82, h * 0.28, w * 0.6);
-      a2.addColorStop(0, day ? 'rgba(244, 114, 182, 0.18)' : 'rgba(251, 146, 60, 0.16)');
-      a2.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = a2;
-      ctx.fillRect(0, 0, w, h);
-
-      const wash = ctx.createLinearGradient(0, h * 0.52, 0, h);
-      wash.addColorStop(0, 'rgba(255,255,255,0)');
-      wash.addColorStop(1, day ? 'rgba(255,255,255,0.25)' : 'rgba(2,6,23,0.22)');
-      ctx.fillStyle = wash;
-      ctx.fillRect(0, h * 0.52, w, h * 0.48);
-
-      for (let i = 0; i < 4; i++) {
-        const x = (w * (0.12 + i * 0.24) + Math.sin(time * 0.2 + i) * 16) % (w + 120) - 60;
-        const y = h * (0.18 + (i % 2) * 0.08);
-        ctx.fillStyle = day ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.06)';
-        ctx.beginPath();
-        ctx.ellipse(x, y, 90 + i * 10, 24 + i * 4, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    function drawTugKid(ctx, x, y, size, time, accent, facing, number) {
-      const day = isDayMode();
-      const dir = facing === 'left' ? -1 : 1;
-      const s = size / 100;
-      const phase = facing === 'left' ? 0.4 : 2.1;
-      const bob = Math.sin(time * 3.4 + phase) * 1.6;
-      const sway = Math.sin(time * 2.6 + phase) * 1.2;
-      const tug = (Math.sin(time * 6.2 + phase) + 1) * 0.5;
-      const blink = ((time * 1.1 + phase) % 4.2) > 4.02;
-      const skin = facing === 'left' ? '#f6c9a6' : '#d09468';
-      const skinShade = facing === 'left' ? '#e3a77d' : '#b9774f';
-      const hair = facing === 'left' ? '#26344d' : '#4a2b21';
-      ctx.save();
-      ctx.translate(x, y + bob);
-      ctx.scale(dir * s, s);
-
-      ctx.fillStyle = day ? 'rgba(15, 23, 42, 0.17)' : 'rgba(2, 6, 23, 0.45)';
-      ctx.beginPath();
-      ctx.ellipse(0, 2, 36, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      ctx.strokeStyle = '#2b3a55';
-      ctx.lineWidth = 11;
-      ctx.beginPath();
-      ctx.moveTo(-9, -31 + sway);
-      ctx.lineTo(-15, -13);
-      ctx.stroke();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 12;
-      ctx.beginPath();
-      ctx.moveTo(8, -31 - sway);
-      ctx.lineTo(14, -13);
-      ctx.stroke();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.ellipse(-18, -3, 10, 5.5, -0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(17, -3, 10, 5.5, 0.08, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-27, -3);
-      ctx.lineTo(-9, -3);
-      ctx.moveTo(8, -3);
-      ctx.lineTo(26, -3);
-      ctx.stroke();
-
-      const shirt = ctx.createLinearGradient(-19, -72, 20, -25);
-      shirt.addColorStop(0, accent);
-      shirt.addColorStop(0.62, day ? '#ffffff' : '#dbeafe');
-      shirt.addColorStop(1, day ? '#cbd5e1' : '#94a3b8');
-      ctx.fillStyle = shirt;
-      roundRect(ctx, -19, -73, 38, 46, 13);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = accent;
-      roundRect(ctx, -19, -30, 38, 8, 4);
-      ctx.fill();
-
-      ctx.save();
-      ctx.scale(dir, 1);
-      ctx.fillStyle = day ? '#0f172a' : '#f8fafc';
-      ctx.font = '900 14px "Nunito", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(number), 0, -48);
-      ctx.restore();
-
-      ctx.strokeStyle = skinShade;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(-10, -64);
-      ctx.quadraticCurveTo(12, -55, 32, -46);
-      ctx.stroke();
-
-      ctx.strokeStyle = skin;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(12, -64);
-      ctx.quadraticCurveTo(30, -57, 38, -45 + tug * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(10, -65);
-      ctx.lineTo(17, -62);
-      ctx.stroke();
-
-      ctx.fillStyle = skinShade;
-      ctx.beginPath();
-      ctx.arc(33, -46, 4.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(39, -45 + tug * 2, 4.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = skin;
-      roundRect(ctx, -5, -80, 10, 10, 4);
-      ctx.fill();
-
-      ctx.fillStyle = hair;
-      ctx.beginPath();
-      ctx.arc(0, -92, 16, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(1, -89, 14, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(-14, -88, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(16, -88, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (number === '2') {
-        ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.ellipse(-1, -99, 15, 6, -0.1, Math.PI, Math.PI * 2);
-        ctx.fill();
-        roundRect(ctx, 11, -100, 13, 4, 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = hair;
-        ctx.beginPath();
-        ctx.arc(-8, -100, 7, Math.PI * 1.05, Math.PI * 1.92);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(6, -101, 8, Math.PI * 1.02, Math.PI * 1.9);
-        ctx.fill();
-      }
-
-      const eyeY = -91;
-      ctx.strokeStyle = '#1f2937';
-      ctx.fillStyle = '#1f2937';
-      ctx.lineWidth = 1.8;
-      for (const eyeX of [-5, 6]) {
-        if (blink) {
-          ctx.beginPath();
-          ctx.moveTo(eyeX - 3, eyeY);
-          ctx.quadraticCurveTo(eyeX, eyeY + 1.6, eyeX + 3, eyeY);
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.ellipse(eyeX, eyeY, 3.6, 4.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#1f2937';
-          ctx.beginPath();
-          ctx.arc(eyeX + 1.2, eyeY + 0.3, 1.9, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      ctx.strokeStyle = '#1f2937';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(-8, -96);
-      ctx.lineTo(-3, -97);
-      ctx.moveTo(4, -97);
-      ctx.lineTo(9, -96);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
-      ctx.beginPath();
-      ctx.arc(-9, -85, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(10, -85, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#9f1239';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(0, -84, 5, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
-
-      if (tug > 0.72) {
-        ctx.fillStyle = accent;
-        ctx.globalAlpha = (tug - 0.72) * 2.4;
-        ctx.beginPath();
-        ctx.arc(-24, -88, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(-20, -94, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-
-      ctx.restore();
-    }
-
-    function nextPull() {
+    function nextCap() {
       clearActiveGame();
-      roundResolved = false;
-      sideLocked.left = false;
-      sideLocked.right = false;
-
-      if (round >= totalRounds || pull >= 0.82 || pull <= 0.18) {
-        const tied = Math.abs(pull - 0.5) < 0.001;
-        const leftWon = pull > 0.5;
-        const winner = tied ? 'Durang!' : (leftWon ? '1-Öyinçi ğolib!' : '2-Öyinçi ğolib!');
-        showVictory(
-          winner,
-          tied
-            ? 'İkkala öyinçi ham teng tortdi. Yana bir marta urinib köring!'
-            : `Arqon ${leftWon ? '1' : '2'}-öyinçi tarafiga tortildi! ${mode === 'lang' ? 'Ona tili' : 'Karra'} bellaşuvi yakunlandi.`
-        );
+      if (idx >= pairs.length) {
+        showVictory('Sehrgar ustoz!', 'Eski yozuvni yangi Ş, Ç, Ö, Ğ va ʼ belgilariga ötkazdingiz!');
         return;
       }
-
-      round++;
-      const question = mode === 'lang' ? nextLangQuestion() : nextMathQuestion();
-      const answer = question.answer;
-      const opts = question.options;
+      const cur = pairs[idx];
+      idx++;
 
       modalBody.innerHTML = `
         <div class="edu-hud">
-          <span>Arqon ${round} / ${totalRounds}</span>
-          <div class="edu-tug-modes">
-            <button type="button" class="edu-tug-mode${mode === 'math' ? ' is-active' : ''}" data-mode="math">Matematika</button>
-            <button type="button" class="edu-tug-mode${mode === 'lang' ? ' is-active' : ''}" data-mode="lang">Ona tili</button>
-          </div>
-          <span class="edu-hud-pill" id="tug-hud">1: 50% · 2: 50%</span>
+          <span>Konveyer ${idx} / ${pairs.length}</span>
+          <span class="edu-hud-pill">Yangi belgini tanlang!</span>
         </div>
-        <div class="edu-banner" id="tug-banner">
-          <strong>${question.prompt}</strong> — kim tez töğri javob bersa, arqon öz tarafiga tortiladi!
+        <div class="edu-banner">
+          Eski yozuvdagi <strong>"${cur.old}"</strong> sözini yangi harf tugmasi bilan özgartiring:
         </div>
       `;
 
-      modalBody.querySelectorAll('.edu-tug-mode').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (roundResolved || btn.dataset.mode === mode) return;
-          mode = btn.dataset.mode;
-          round = 0;
-          pull = 0.5;
-          nextPull();
-        });
-      });
-
-      const { canvas, ctx, w, h } = mountCanvasStage(210);
-      const answersEl = document.createElement('div');
-      answersEl.className = 'edu-tug-answers';
-      answersEl.innerHTML = `
-        <div class="edu-tug-side edu-tug-side--left">
-          <div class="edu-tug-side-head"><span class="edu-tug-dot"></span>1-Öyinçi</div>
-          <div class="edu-tug-grid" data-side="left"></div>
-        </div>
-        <div class="edu-tug-gap" aria-hidden="true"><span class="edu-tug-vs">VS</span></div>
-        <div class="edu-tug-side edu-tug-side--right">
-          <div class="edu-tug-side-head"><span class="edu-tug-dot"></span>2-Öyinçi</div>
-          <div class="edu-tug-grid" data-side="right"></div>
-        </div>
-      `;
-      modalBody.appendChild(answersEl);
-
-      const leftGrid = answersEl.querySelector('[data-side="left"]');
-      const rightGrid = answersEl.querySelector('[data-side="right"]');
-      const makeAnswerButton = (o, side) => `<button type="button" class="edu-opt" data-v="${o}" data-side="${side}">${o}</button>`;
-      leftGrid.innerHTML = shuffle(opts.slice()).map((o) => makeAnswerButton(o, 'left')).join('');
-      rightGrid.innerHTML = shuffle(opts.slice()).map((o) => makeAnswerButton(o, 'right')).join('');
-
-      function syncTugHud() {
-        const hud = modalBody.querySelector('#tug-hud');
-        if (hud) hud.textContent = `1: ${Math.round(pull * 100)}% · 2: ${Math.round((1 - pull) * 100)}%`;
-      }
-
-      function lockSide(side, result) {
-        sideLocked[side] = true;
-        const sideEl = answersEl.querySelector(`.edu-tug-side--${side}`);
-        if (sideEl) {
-          sideEl.classList.add('is-locked');
-          sideEl.classList.add(result === 'win' ? 'is-winner' : 'is-missed');
-        }
-        const grid = side === 'left' ? leftGrid : rightGrid;
-        grid.querySelectorAll('.edu-opt').forEach((b) => { b.disabled = true; });
-      }
+      const { canvas, ctx, w, h } = mountCanvasStage(190);
+      const btnRow = document.createElement('div');
+      btnRow.className = 'edu-options';
+      btnRow.innerHTML = ['Ş', 'Ç', 'Ö', 'Ğ', 'ʼ'].map((l) => `<button type="button" class="edu-opt" data-l="${l}">${l}</button>`).join('');
+      modalBody.appendChild(btnRow);
 
       const particles = [];
+      let boxX = Math.max(96, w * 0.28);
+      let zapped = false;
       let raf = 0;
+      let prevNow = 0;
+
       const tick = (now) => {
-        const t = now * 0.001;
-        const day = isDayMode();
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
+        const dtScale = prevNow ? Math.min(2.5, Math.max(0.25, (now - prevNow) / 16.6667)) : 1;
+        prevNow = now;
         ctx.clearRect(0, 0, w, h);
-        drawTugBackdrop(ctx, w, h, t);
+        drawCoverBg(ctx, w, h, 'prism', 0.36);
 
-        const centerX = w * 0.5;
-        ctx.save();
-        ctx.setLineDash([5, 9]);
-        ctx.strokeStyle = day ? 'rgba(15,23,42,0.16)' : 'rgba(248,250,252,0.16)';
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fillRect(20, h - 42, w - 40, 14);
+
+        if (!zapped) boxX = Math.min(w - 96, boxX + 0.20 * dtScale);
+
+        ctx.fillStyle = zapped ? '#15534f' : '#27224feb';
+        ctx.strokeStyle = zapped ? '#5eead4' : 'rgba(255,255,255,0.35)';
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(centerX, h * 0.16);
-        ctx.lineTo(centerX, h * 0.78);
-        ctx.stroke();
-        ctx.restore();
-
-        const groundY = h * 0.68;
-        const kidSize = Math.min(118, w * 0.23);
-        const leftX = Math.max(kidSize * 0.58, w * 0.18);
-        const rightX = w - Math.max(kidSize * 0.58, w * 0.18);
-        drawTugKid(ctx, leftX, groundY, kidSize, t, '#22d3ee', 'right', '1');
-        drawTugKid(ctx, rightX, groundY, kidSize, t + 1.2, '#fb923c', 'left', '2');
-
-        const markerX = w * 0.5 - (pull - 0.5) * w * 0.62;
-        const ropeY = groundY - kidSize * 0.42;
-        ctx.strokeStyle = day ? '#0f172a' : '#f8fafc';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(leftX + kidSize * 0.40, ropeY);
-        ctx.lineTo(rightX - kidSize * 0.40, ropeY);
-        ctx.stroke();
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(markerX, ropeY, 9, 0, Math.PI * 2);
+        roundRect(ctx, boxX - 90, 42, 180, 74, 16);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-        ctx.lineWidth = 2;
         ctx.stroke();
 
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 29px "Nunito", sans-serif';
         ctx.textAlign = 'center';
-        ctx.font = '800 16px "Nunito", sans-serif';
-        for (const [label, cx, accent] of [['1-Öyinçi', leftX, '#22d3ee'], ['2-Öyinçi', rightX, '#fb923c']]) {
-          const tw = ctx.measureText(label).width;
-          ctx.fillStyle = day ? 'rgba(255,255,255,0.74)' : 'rgba(2,6,23,0.62)';
-          roundRect(ctx, cx - tw / 2 - 12, groundY + 18, tw + 24, 24, 999);
-          ctx.fill();
-          ctx.fillStyle = accent;
-          ctx.fillText(label, cx, groundY + 36);
-        }
+        ctx.textBaseline = 'middle';
+        ctx.fillText(zapped ? cur.full : cur.old, boxX, 79);
+
         updateAndDrawParticles(ctx, particles);
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
-      activeCleanup = () => cancelAnimationFrame(raf);
 
-      answersEl.querySelectorAll('.edu-opt').forEach((btn) => {
+      btnRow.querySelectorAll('.edu-opt').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const side = btn.dataset.side;
-          if (roundResolved || sideLocked[side]) return;
-
-          if (btn.dataset.v === answer) {
-            roundResolved = true;
+          if (zapped) return;
+          if (btn.dataset.l === cur.neo) {
+            zapped = true;
             btn.classList.add('is-correct');
-            lockSide(side, 'win');
             addStar(1);
             playSound('good');
-            pull = Math.max(0.04, Math.min(0.96, pull + (side === 'left' ? 0.085 : -0.085)));
-            syncTugHud();
-            spawnParticles(particles, side === 'left' ? w * 0.28 : w * 0.72, h * 0.44, side === 'left' ? '#22d3ee' : '#fb923c', 22);
-            answersEl.querySelectorAll('.edu-opt').forEach((b) => { b.disabled = true; });
-            gameTimeout(nextPull, 950);
+            spawnParticles(particles, boxX, 78, '#5eead4', 24);
+            gameTimeout(nextCap, 1350);
           } else {
             btn.classList.add('is-wrong');
-            lockSide(side, 'miss');
-            playSound('bad');
-            pull = Math.max(0.04, Math.min(0.96, pull + (side === 'left' ? -0.02 : 0.02)));
-            syncTugHud();
-            if (sideLocked.left && sideLocked.right) {
-              roundResolved = true;
-              gameTimeout(nextPull, 850);
-            }
+            miss();
+            gameTimeout(() => btn.classList.remove('is-wrong'), 950);
           }
         });
       });
+
+      activeCleanup = () => cancelAnimationFrame(raf);
     }
-    nextPull();
+    nextCap();
   }
 
-  // ── 18. ILLUSTRATED MEMORY MATCH CARDS (Art & Alphabet Modes) ────────────
+  // ── 17. ILLUSTRATED MEMORY MATCH CARDS (Art & Alphabet Modes) ────────────
   function gameMemoryArt(cfg = {}) {
     clearActiveGame();
     const artPairs = [
@@ -3616,12 +3351,13 @@ export function openEduGame(item, onClose) {
     let first = null;
     let lock = false;
     let moves = 0;
+    setGoal(picked.length);
 
     const render = () => {
       const done = cards.every((c) => c.matched);
       if (done) {
-        addStar(4);
-        showVictory('Zör xotira!', `Barça 4 juftlikni ${moves} urinişda topdingiz!`);
+
+        showVictory('Zör xotira!', `Barcha 4 juftlikni ${moves} urinişda topdingiz!`);
         return;
       }
       modalBody.innerHTML = `
@@ -3647,7 +3383,7 @@ export function openEduGame(item, onClose) {
         const mCtx = mc.getContext('2d');
         const mw = mc.width;
         const mh = mc.height;
-        drawIllustration(mCtx, mc.dataset.art, mw / 2, mh / 2, Math.min(mw, mh) * 0.88, 0.3, '#5eead4');
+        drawWord(mCtx, mc.parentElement.querySelector("span")?.textContent || "", mc.dataset.art, mw / 2, mh / 2, Math.min(mw, mh) * 0.88, 0.3, '#5eead4');
       });
 
       modalBody.querySelectorAll('.edu-mem-card').forEach((btn) => {
@@ -3671,7 +3407,7 @@ export function openEduGame(item, onClose) {
               render();
             } else {
               lock = true;
-              playSound('bad');
+              miss();
               const prev = first;
               first = null;
               gameTimeout(() => { prev.flipped = false; card.flipped = false; lock = false; render(); }, 1150);
@@ -3697,12 +3433,13 @@ export function openEduGame(item, onClose) {
     ];
     const rounds = pickFreshBatch('shadow-match', shapes, 5, (s) => s.id);
     let idx = 0;
+    setGoal(rounds.length);
 
     function drawShape(ctx, id, x, y, r, col) {
       ctx.save();
       ctx.translate(x, y);
       ctx.fillStyle = col;
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.strokeStyle = '#c5ebff';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       if (id === 'circle') {
@@ -3748,7 +3485,7 @@ export function openEduGame(item, onClose) {
     function nextShape() {
       clearActiveGame();
       if (idx >= rounds.length) {
-        showVictory('Geometriya ustasi!', 'Barça şakllarni va soyalarni bexato tanidingiz!');
+        showVictory('Geometriya ustasi!', 'Barcha şakllarni va soyalarni tanidingiz!');
         return;
       }
       const cur = rounds[idx];
@@ -3772,11 +3509,12 @@ export function openEduGame(item, onClose) {
       let locked = false;
       let raf = 0;
       const tick = (now) => {
+        if (!drawNow(tick,now)) { raf = requestAnimationFrame(tick); return; }
         const t = now * 0.001;
         ctx.clearRect(0, 0, w, h);
-        drawCoverBg(ctx, w, h, 'prism', 0.35);
+        drawCoverBg(ctx, w, h, 'aurora', 0.68);
         const pulse = 1 + Math.sin(t * 2.2) * 0.05;
-        drawShape(ctx, cur.id, w / 2, h / 2, Math.min(58, h * 0.32) * pulse, reveal ? cur.col : 'rgba(255,255,255,0.22)');
+        drawShape(ctx, cur.id, w / 2, h / 2, Math.min(58, h * 0.32) * pulse, reveal ? cur.col : '#181435');
         raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
@@ -3791,6 +3529,7 @@ export function openEduGame(item, onClose) {
             addStar(1);
             gameTimeout(nextShape, 1100);
           } else {
+            miss();
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 900);
           }
@@ -3818,11 +3557,12 @@ export function openEduGame(item, onClose) {
     ];
     const picked = pickFreshBatch('pattern-next', patternBank, 5, (p) => p.seq.join(','));
     let idx = 0;
+    setGoal(picked.length);
 
     function nextSeq() {
       clearActiveGame();
       if (idx >= picked.length) {
-        showVictory('Mantiq ustasi!', 'Barça mantiqiy zanjirlarni töğri davom ettirdingiz!');
+        showVictory('Mantiq ustasi!', 'Barcha mantiqiy zanjirlarni töğri davom ettirdingiz!');
         return;
       }
       const cur = picked[idx];
@@ -3856,6 +3596,7 @@ export function openEduGame(item, onClose) {
             addStar(1);
             gameTimeout(nextSeq, 1050);
           } else {
+            miss();
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 900);
           }
@@ -3879,11 +3620,12 @@ export function openEduGame(item, onClose) {
     ];
     const picked = pickFreshBatch('color-mixer', mixes, 5, (m) => `${m.aName}+${m.bName}`);
     let idx = 0;
+    setGoal(picked.length);
 
     function nextMix() {
       clearActiveGame();
       if (idx >= picked.length) {
-        showVictory('Rassom usta!', 'Ranglarni aralaştirib barça hosil bölgan ranglarni topdingiz!');
+        showVictory('Rassom usta!', 'Ranglarni aralaştirib barcha hosil bölgan ranglarni topdingiz!');
         return;
       }
       const cur = picked[idx];
@@ -3902,7 +3644,7 @@ export function openEduGame(item, onClose) {
           <span class="edu-color-op">+</span>
           <div class="edu-color-swatch" style="background:${cur.bHex}">${cur.bName}</div>
           <span class="edu-color-op">=</span>
-          <div class="edu-color-swatch" style="background:rgba(255,255,255,0.14)">?</div>
+          <div id="mix-result" class="edu-color-swatch" aria-live="polite">?</div>
         </div>
         <div class="edu-options">
           ${opts.map((o) => `<button type="button" class="edu-opt" data-v="${o}">${o}</button>`).join('')}
@@ -3915,9 +3657,14 @@ export function openEduGame(item, onClose) {
           locked = true;
           if (btn.dataset.v === cur.ans) {
             btn.classList.add('is-correct');
-            addStar(1);
-            gameTimeout(nextMix, 1050);
+            addStar(1, cur.aName+' va '+cur.bName+' bo‘yoqlarini qo‘shsak, '+cur.ans.toLowerCase()+' rang chiqadi.');
+            const paint = { Zarğaldoq: '#fa8625', Yaşil: '#238951', Binafşa: '#8149b7', Puşti: '#f58cb7', Kulrang: '#828897', Havorang: '#84d6ff', 'Oç yaşil': '#9bdd84' };
+            const result = modalBody.querySelector('#mix-result');
+            result.style.background = paint[cur.ans];
+            result.textContent = cur.ans;
+            gameTimeout(nextMix, 1550);
           } else {
+            miss();
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 900);
           }
@@ -3947,11 +3694,12 @@ export function openEduGame(item, onClose) {
     ];
     const picked = pickFreshBatch('syllable-clap', words, 5, (w) => w.word);
     let idx = 0;
+    setGoal(picked.length);
 
     function nextClap() {
       clearActiveGame();
       if (idx >= picked.length) {
-        showVictory('Böğin ustasi!', 'Sözlardagi barça böğinlarni töğri sanadingiz!');
+        showVictory('Böğin ustasi!', 'Sözlardagi barcha böğinlarni töğri sanadingiz!');
         return;
       }
       const cur = picked[idx];
@@ -3973,7 +3721,7 @@ export function openEduGame(item, onClose) {
         </div>
       `;
       const sCtx = modalBody.querySelector('#syl-art').getContext('2d');
-      drawIllustration(sCtx, cur.art, 42, 42, 68, 0.3, '#5eead4');
+      drawWord(sCtx, cur.word, cur.art, 42, 42, 68, 0.3, '#5eead4');
 
       modalBody.querySelectorAll('.edu-opt').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -3983,9 +3731,10 @@ export function openEduGame(item, onClose) {
             btn.classList.add('is-correct');
             const wEl = modalBody.querySelector('#syl-word');
             if (wEl) wEl.textContent = cur.syl;
-            addStar(1);
+            addStar(1, cur.syl+' so‘zida '+cur.count+' ta unli va '+cur.count+' ta bo‘g‘in bor.');
             gameTimeout(nextClap, 1100);
           } else {
+            miss(cur.word+' so‘zidagi unlilarni sanab ko‘r. Har unliga bir chapak chal.');
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 900);
           }
@@ -3998,18 +3747,19 @@ export function openEduGame(item, onClose) {
   // ── 22. VOWEL vs CONSONANT SORTER (All 29 Characters) ────────────────────
   function gameVowelSort() {
     clearActiveGame();
-    const picked = pickFreshBatch('vowel-sort', UZ_ALPHABET, 7, (l) => l.upper);
+    const picked = pickFreshBatch('vowel-sort', UZ_ALPHABET.filter((letter) => letter.type !== 'belgi'), 7, (l) => l.upper);
     let idx = 0;
+    setGoal(picked.length);
 
     function nextChar() {
       clearActiveGame();
       if (idx >= picked.length) {
-        showVictory('Tovuş bilimdoni!', 'Unli va undoş harflarni aʼlo darajada ajratdingiz!');
+        showVictory('Tovuş bilimdoni!', 'Unli va undosh harflarni aʼlo darajada ajratdingiz!');
         return;
       }
       const cur = picked[idx];
       idx++;
-      const isVowel = cur.type === 'unli';
+      const isVowel = 'AEIOUÖ'.includes(cur.upper);
       let locked = false;
 
       modalBody.innerHTML = `
@@ -4017,7 +3767,7 @@ export function openEduGame(item, onClose) {
           <span>Belgi ${idx} / ${picked.length}</span>
           <span class="edu-hud-pill">${cur.num}-örin · ${cur.example}</span>
         </div>
-        <div class="edu-banner">Ushbu belgi qaysi guruhga kiradi?</div>
+        <div class="edu-banner">Harf unli yoki undosh tovushni bildiradimi?</div>
         <div class="edu-sort-token">
           <span>${cur.type === 'belgi' ? 'ʼ' : `${cur.upper}${cur.lower}`}</span>
           <small>${cur.example}</small>
@@ -4028,8 +3778,8 @@ export function openEduGame(item, onClose) {
             <small>A · E · I · O · U · Ö</small>
           </button>
           <button type="button" class="edu-sort-bin" data-k="other">
-            <span>Undosh / Belgi</span>
-            <small>B Ç D ... Z va ʼ</small>
+            <span>Undosh tovush</span>
+            <small>B · Ç · D · F · …</small>
           </button>
         </div>
       `;
@@ -4041,9 +3791,10 @@ export function openEduGame(item, onClose) {
           const ok = (btn.dataset.k === 'unli') === isVowel;
           if (ok) {
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, cur.upper+' '+(isVowel?'unli':'undosh')+' tovushni bildiradi. Masalan, '+cur.example+'.');
             gameTimeout(nextChar, 850);
           } else {
+            miss();
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 850);
           }
@@ -4071,11 +3822,12 @@ export function openEduGame(item, onClose) {
     ];
     const picked = pickFreshBatch('opposite-words', pairs, 5, (p) => p.w);
     let idx = 0;
+    setGoal(picked.length);
 
     function nextPair() {
       clearActiveGame();
       if (idx >= picked.length) {
-        showVictory('Zid sözlar ustasi!', 'Barça qarama-qarşi maʼnoli sözlarni töğri topdingiz!');
+        showVictory('Zid sözlar ustasi!', 'Barcha qarama-qarşi maʼnoli sözlarni töğri topdingiz!');
         return;
       }
       const cur = picked[idx];
@@ -4103,9 +3855,10 @@ export function openEduGame(item, onClose) {
           locked = true;
           if (btn.dataset.v === cur.a) {
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, cur.w+' va '+cur.a.toLowerCase()+' qarama-qarshi ma’noli so‘zlar.');
             gameTimeout(nextPair, 950);
           } else {
+            miss();
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 850);
           }
@@ -4123,11 +3876,13 @@ export function openEduGame(item, onClose) {
       { h: 5, m: 0 }, { h: 6, m: 0 }, { h: 7, m: 0 }, { h: 8, m: 0 },
       { h: 9, m: 0 }, { h: 10, m: 0 }, { h: 11, m: 0 }, { h: 12, m: 0 },
       { h: 1, m: 30 }, { h: 2, m: 30 }, { h: 3, m: 30 }, { h: 4, m: 30 },
-      { h: 6, m: 30 }, { h: 7, m: 30 }, { h: 9, m: 30 }, { h: 11, m: 30 }
+      { h: 5, m: 30 }, { h: 6, m: 30 }, { h: 7, m: 30 }, { h: 8, m: 30 },
+      { h: 9, m: 30 }, { h: 10, m: 30 }, { h: 11, m: 30 }, { h: 12, m: 30 }
     ];
     const fmt = (t) => `${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')}`;
     const picked = pickFreshBatch('clock-time', times, 4, fmt);
     let idx = 0;
+    setGoal(picked.length);
 
     function nextClock() {
       clearActiveGame();
@@ -4162,8 +3917,8 @@ export function openEduGame(item, onClose) {
         const cy = h / 2;
         const r = Math.min(w, h) * 0.40;
 
-        ctx.fillStyle = 'rgba(255,255,255,0.14)';
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillStyle = '#202044';
+        ctx.strokeStyle = '#b8acec';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -4171,7 +3926,7 @@ export function openEduGame(item, onClose) {
         ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '700 13px "Nunito", sans-serif';
+        ctx.font = '800 14px "Nunito", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (let n = 1; n <= 12; n++) {
@@ -4212,9 +3967,10 @@ export function openEduGame(item, onClose) {
           locked = true;
           if (btn.dataset.v === ansStr) {
             btn.classList.add('is-correct');
-            addStar(1);
+            addStar(1, ansStr+'. Uzun mil '+(cur.m?'6 da. Yarim soat o‘tgan.':'12 da. Bu to‘liq soat.'));
             gameTimeout(nextClock, 1050);
           } else {
+            miss('Avval uzun milni top. U 6 da bo‘lsa, daqiqa 30. 12 da bo‘lsa, daqiqa 00.');
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 850);
           }
@@ -4244,11 +4000,12 @@ export function openEduGame(item, onClose) {
     ];
     const picked = pickFreshBatch('first-letter', bank, 5, (x) => x.word);
     let idx = 0;
+    setGoal(picked.length);
 
     function nextQ() {
       clearActiveGame();
       if (idx >= picked.length) {
-        showVictory('Boş harf ustasi!', 'Rasmga qarab barça sözlarning boş harfini töğri topdingiz!');
+        showVictory('Boş harf ustasi!', 'Rasmga qarab barcha sözlarning boş harfini töğri topdingiz!');
         return;
       }
       const cur = picked[idx];
@@ -4270,7 +4027,7 @@ export function openEduGame(item, onClose) {
         </div>
       `;
       const fCtx = modalBody.querySelector('#fl-art').getContext('2d');
-      drawIllustration(fCtx, cur.art, 42, 42, 68, 0.3, '#5eead4');
+      drawWord(fCtx, cur.word.replace('_', cur.a), cur.art, 42, 42, 68, 0.3, '#5eead4');
 
       modalBody.querySelectorAll('.edu-opt').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4280,9 +4037,10 @@ export function openEduGame(item, onClose) {
             btn.classList.add('is-correct');
             const wEl = modalBody.querySelector('#fl-word');
             if (wEl) wEl.innerHTML = cur.word.replace('_', `<span style="color:#5eead4">${cur.a}</span>`);
-            addStar(1);
+            addStar(1, cur.word.replace('_',cur.a)+' so‘zi '+cur.a+' harfi bilan boshlanadi.');
             gameTimeout(nextQ, 1050);
           } else {
+            miss();
             btn.classList.add('is-wrong');
             gameTimeout(() => { btn.classList.remove('is-wrong'); locked = false; }, 850);
           }
@@ -4306,6 +4064,7 @@ export function openEduGame(item, onClose) {
     const queue = pickFreshBatch(`letter-lab-${mode}-${letter}`, words, rounds, (x) => x.word);
     const letterPool = UZ_ALPHABET.filter((l) => l.type !== 'belgi').map((l) => l.upper).concat(['ʼ']);
     let qIdx = 0;
+    setGoal(queue.length);
 
     const headHtml = (extra) => `
       <div class="edu-hud">
@@ -4396,7 +4155,7 @@ export function openEduGame(item, onClose) {
         answer = letter;
       } else if (mode === 'joy') {
         prompt = `«${word}» sözda "${letter}" qayerda?`;
-        opts = shuffle(['Boşida', 'Örtasida', 'Oxirida']);
+        opts = shuffle(['Boshida', 'Örtasida', 'Oxirida']);
         answer = letterPosition(word, letter);
       } else if (mode === 'böğin') {
         prompt = `«${word}» sözida neçta böğin bor?`;
@@ -4420,7 +4179,6 @@ export function openEduGame(item, onClose) {
       const canvas = modalBody.querySelector('.app-letter-art canvas');
       if (canvas) {
         const ctx = canvas.getContext('2d');
-        drawCoverBg(ctx, 132, 132, 'prism', 0.18);
         drawIllustration(ctx, focus.art || art, 66, 66, 92, 0.4, '#5eead4');
       }
 
@@ -4440,7 +4198,7 @@ export function openEduGame(item, onClose) {
           } else {
             btn.classList.add('is-wrong');
             if (fb) fb.textContent = 'Yana bir marta urinib köring.';
-            playSound('bad');
+            miss();
             gameTimeout(() => btn.classList.remove('is-wrong'), 680);
           }
         });
@@ -4489,7 +4247,7 @@ export function openEduGame(item, onClose) {
               gameTimeout(next, 980);
             } else {
               if (fb) fb.textContent = 'Tartib xato, qaytadan urinib köring.';
-              playSound('bad');
+              miss();
               gameTimeout(() => {
                 typed = '';
                 used.clear();
@@ -4508,17 +4266,20 @@ export function openEduGame(item, onClose) {
 
   // ── 26. GRAND COMBINED MARATHON ──────────────────────────────────────────
   function gameFinalMix() {
-    const pick = pickFreshBatch('final-mix', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 1, String)[0];
-    if (pick === 0) gameFlashlightHunt({ letter: 'Ğ' });
-    else if (pick === 1) gameLionFeeder();
-    else if (pick === 2) gameTrainBuilder();
-    else if (pick === 3) gameXylophoneNotes();
-    else if (pick === 4) gameRocketShooter({ mode: 'mixed' });
-    else if (pick === 5) gameTugOfWar();
-    else if (pick === 6) gameShadowMatch();
-    else if (pick === 7) gamePatternNext();
-    else if (pick === 8) gameSyllableClap();
-    else gameOppositeWords();
+    if (!mix.length) {
+      const options = EDU_ITEMS.filter((game) => forGrade(game) && !['name-wheel', 'final-mix'].includes(game.gameType));
+      if (item.id === 40) {
+        const pools = [
+          [1, 4, 5, 6, 7, 8, 9, 22, 28, 29, 30, 32, 33, 35, 36, 39, 47, 54],
+          [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 34, 37, 46, 49, 52, 53],
+          [23, 25, 26, 27, 31, 38, 42, 43, 44, 45, 48, 50, 51]
+        ];
+        mix = pools.map((ids, i) => pickFreshBatch(`trip-${i}`, options.filter((game) => ids.includes(game.id)), 1, (game) => game.id)[0]);
+      } else {
+        mix = pickFreshBatch('final-mix', options, 1, (game) => game.id);
+      }
+    }
+    launchGame(mix[mixIndex]);
   }
 
   function gameNameWheel() {
@@ -4528,13 +4289,14 @@ export function openEduGame(item, onClose) {
     let names = [];
     let rotation = 0;
     let spinning = false;
+    setGoal(0);
 
     modalBody.innerHTML = `
       <div class="edu-wheel-app">
         <div class="edu-wheel-head">
-          <span class="edu-wheel-kicker">🎡 Gildirak Tanlovi</span>
+          <span class="edu-wheel-kicker">Ismlar g‘ildiragi</span>
           <h3 class="edu-wheel-title">Kim tanlanadi?</h3>
-          <p class="edu-wheel-lead">Ismlarni yozing, gildirakni aylantiring — o‘q tushgan ism ğolib!</p>
+          <p class="edu-wheel-lead">Ismlarni yozing va g‘ildirakni aylantiring. Yuqoridagi o‘q g‘olibni ko‘rsatadi.</p>
         </div>
         <div class="edu-wheel-grid">
           <div class="edu-wheel-stage">
@@ -4546,13 +4308,13 @@ export function openEduGame(item, onClose) {
             <button type="button" class="edu-btn-primary edu-wheel-spin" id="edu-wheel-spin">🎡 Aylantir</button>
           </div>
           <div class="edu-wheel-panel">
-            <label class="edu-wheel-label" for="edu-wheel-input">Ismlar <small>har satrda bitta</small></label>
+            <label class="edu-wheel-label" for="edu-wheel-input">Ismlar <small>har satrda bitta · 2–16 ta</small></label>
             <textarea id="edu-wheel-input" class="edu-wheel-input" rows="7" spellcheck="false" placeholder="Ali&#10;Vali&#10;Sara&#10;Bahodir">Ali
 Vali
 Sara
 Bahodir</textarea>
             <div class="edu-wheel-actions">
-              <button type="button" class="pill-btn" id="edu-wheel-apply">✓ Ismlarni qo‘şish</button>
+              <button type="button" class="pill-btn" id="edu-wheel-apply">✓ Ro‘yxatni yangilash</button>
               <button type="button" class="pill-btn" id="edu-wheel-clear">🗑 Tozalash</button>
             </div>
             <div class="edu-wheel-count" id="edu-wheel-count">0 ism</div>
@@ -4570,6 +4332,11 @@ Bahodir</textarea>
     const chipsEl = modalBody.querySelector('#edu-wheel-chips');
     const resultEl = modalBody.querySelector('#edu-wheel-result');
     const spinBtn = modalBody.querySelector('#edu-wheel-spin');
+    const controls = [input, modalBody.querySelector('#edu-wheel-apply'), modalBody.querySelector('#edu-wheel-clear'), spinBtn];
+    const lockWheel = (value) => {
+      spinning = value;
+      controls.forEach((el) => { el.disabled = value; });
+    };
     activeCleanup = () => gsap.killTweensOf(disc);
 
     const renderWheel = () => {
@@ -4577,10 +4344,12 @@ Bahodir</textarea>
       rotation = 0;
       gsap.set(disc, { rotation: 0 });
       const n = names.length;
+      guide.odds(n);
+      modalBody.querySelector('.lesson-check')?.remove();
       countEl.textContent = `${n} ism`;
       chipsEl.innerHTML = n
         ? names.map((name, i) => `<span class="edu-wheel-chip" style="--chip:${palette[i % palette.length]}" title="${esc(name)}">${esc(name)}</span>`).join('')
-        : '<span class="edu-wheel-empty">Ismlarni yozib qöşing</span>';
+        : '<span class="edu-wheel-empty">Ismlarni yozib qo‘şing</span>';
       resultEl.classList.remove('is-win');
       spinBtn.disabled = n < 2;
       resultEl.textContent = n >= 2 ? `${n} ism tayyor · Aylantiring!` : 'Kamida 2 ta ism yozing';
@@ -4591,11 +4360,11 @@ Bahodir</textarea>
       }
       const seg = 360 / n;
       const stops = names.map((_, i) => `${palette[i % palette.length]} ${i * seg}deg ${(i + 1) * seg}deg`).join(', ');
-      disc.style.background = `conic-gradient(from ${-90 - seg / 2}deg, ${stops})`;
-      const radius = n > 10 ? 112 : n > 7 ? 128 : 142;
+      disc.style.background = `conic-gradient(from ${-seg / 2}deg, ${stops})`;
+      labelsEl.classList.toggle('is-dense', n > 8);
       labelsEl.innerHTML = names.map((name, i) => {
         const mid = i * seg;
-        return `<span class="edu-wheel-name" style="--a:${mid}deg;--r:${radius}px" title="${esc(name)}">${esc(name)}</span>`;
+        return `<span class="edu-wheel-name" style="--a:${mid}deg" title="${esc(name)}">${esc(name)}</span>`;
       }).join('');
     };
 
@@ -4606,22 +4375,25 @@ Bahodir</textarea>
         .split(/[\n,]+/)
         .map((name) => name.trim())
         .filter(Boolean)
-        .slice(0, 16)
+
         .filter((name) => {
           const key = name.toLocaleLowerCase('uz');
           if (seen.has(key)) return false;
           seen.add(key);
           return true;
-        });
+        }).slice(0, 16);
       renderWheel();
+      if (seen.size > names.length) {
+        countEl.textContent = 'Faqat birinchi 16 ta turli ism qatnashadi';
+      }
     };
 
     const spin = () => {
       if (spinning || names.length < 2) return;
-      spinning = true;
-      spinBtn.disabled = true;
+      modalBody.querySelector('.lesson-check')?.remove();
+      lockWheel(true);
       resultEl.classList.remove('is-win');
-      resultEl.textContent = '🎡 Gildirak aylanyapti...';
+      resultEl.textContent = '🎡 G‘ildirak aylanyapti...';
       const winner = Math.floor(Math.random() * names.length);
       const seg = 360 / names.length;
       const jitter = (Math.random() - 0.5) * seg * 0.5;
@@ -4631,14 +4403,14 @@ Bahodir</textarea>
       rotation += 360 * (5 + Math.floor(Math.random() * 3)) + delta;
       gsap.to(disc, {
         rotation,
-        duration: 4.2,
+        duration: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0.15 : 4.2,
         ease: 'power3.out',
         onComplete: () => {
-          spinning = false;
-          spinBtn.disabled = false;
+          lockWheel(false);
+          guide.review(41,names.length);
           resultEl.classList.add('is-win');
           resultEl.innerHTML = `🏆 Tanlangan: <strong>${esc(names[winner])}</strong>`;
-          addStar(1);
+
           playSound('win');
         }
       });
@@ -4646,6 +4418,7 @@ Bahodir</textarea>
 
     modalBody.querySelector('#edu-wheel-apply').addEventListener('click', applyNames);
     modalBody.querySelector('#edu-wheel-clear').addEventListener('click', () => {
+      if (spinning) return;
       input.value = '';
       applyNames();
       input.focus();
@@ -4656,6 +4429,17 @@ Bahodir</textarea>
   }
 
   function launchGame(cur) {
+    setGuide(cur);
+    modalSub.textContent = mix.length && cur !== item
+      ? `${mixIndex + 1}/${mix.length} · ${cur.title}`
+      : `${item.category} · ${item.year}`;
+    if (usesBoard(cur)) {
+      clearActiveGame();
+      activeCleanup = startSchoolGame(cur, {
+        root: modalBody, setGoal, addStar, miss, later: gameTimeout, finish: showVictory
+      });
+      return;
+    }
     switch (cur.gameType) {
       case 'pvp-duel': gamePvpDuel(cur.config); break;
       case 'letter-lab': gameLetterLab(cur.config); break;
@@ -4674,7 +4458,7 @@ Bahodir</textarea>
       case 'balance-scale': gameBalanceScale(cur.config); break;
       case 'bubble-math': gameBubbleMath(cur.config); break;
       case 'rocket-shooter': gameRocketShooter(cur.config); break;
-      case 'tug-of-war': gameTugOfWar(cur.config); break;
+      case 'magic-zap': gameMagicZap(); break;
       case 'memory-art': gameMemoryArt(cur.config); break;
       case 'shadow-match': gameShadowMatch(); break;
       case 'pattern-next': gamePatternNext(); break;
@@ -4685,10 +4469,17 @@ Bahodir</textarea>
       case 'clock-time': gameClockTime(); break;
       case 'first-letter': gameFirstLetter(); break;
       case 'final-mix': gameFinalMix(); break;
+      case 'snow-trail':
+        clearActiveGame();
+        activeCleanup = startSnowTrail({
+          root: modalBody, setGoal, addStar, miss, later: gameTimeout, finish: showVictory
+        });
+        break;
       case 'name-wheel': gameNameWheel(); break;
       default: gameAppleBasket({ max: 10 });
     }
   }
 
   launchGame(item);
+  document.getElementById('edu-close').focus({ preventScroll: true });
 }

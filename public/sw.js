@@ -1,55 +1,62 @@
-const CACHE = 'vesna-kids-v17';
-const CORE = ['/', '/manifest.webmanifest'];
+const CACHE = 'vesna-kids-v35';
+const PAGES = ['/', '/harflar/', '/matematika/', '/oyinlar/', '/sfera/', '/yoriqnoma/'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(CORE))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([...PAGES, '/manifest.webmanifest', '/assets/vesna-atmosphere.svg', '/assets/vesna-card.svg', '/assets/vesna-forest.webp', '/assets/vesna-frost-crest.svg', '/assets/vesna-moon.webp', '/assets/vesna-pendant.svg', '/assets/vesna-snow.svg', '/assets/vesna-winter-valley.svg']);
+    const files = new Set();
+    for (const path of PAGES) {
+      const response = await cache.match(path);
+      const html = await response.text();
+      for (const [, asset] of html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)) files.add(asset);
+    }
+    const list = await fetch('/offline-assets.json', { cache: 'no-store' });
+    if (!list.ok) throw Error('Oflayn fayllar ro‘yxati yuklanmadi');
+    for (const asset of await list.json()) {
+      if (/^\/assets\/[\w.-]+\.(js|css)$/.test(asset)) files.add(asset);
+    }
+    await cache.addAll([...files]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith('vesna-kids-') && key !== CACHE)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (request.mode === 'navigation') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('/', copy));
-          return response;
-        })
-        .catch(async () => (await caches.match('/')) || Response.error())
-    );
+  if (request.method !== 'GET' || url.origin !== self.location.origin ||
+      url.pathname.startsWith('/api/')) return;
+  if (request.mode === 'navigate') {
+    const page = url.pathname.replace(/index\.html$/, '');
+    if (!PAGES.includes(page)) return;
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(page, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return (await cache.match(page)) || Response.error();
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
-          if (response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-    )
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const saved = await cache.match(request);
+    if (saved) return saved;
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') await cache.put(request, response.clone()).catch(() => {});
+    return response;
+  })());
 });
