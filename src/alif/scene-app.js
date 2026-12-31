@@ -1222,7 +1222,7 @@ window.gsap = gsap;
 
     viewBuilders.projects = () => createQuestCatalog(document.getElementById("view-projects"), ITEMS);
 
-    // ── 5. View 3: About (Chrome Bot + Magnetic Horizontal Track) ─────────
+    // ── 5. View 3: About (Qirov + Magnetic Horizontal Track) ─────────
     viewBuilders.about = () => {
       const section = document.getElementById('view-about');
       const host = document.getElementById('about-canvas');
@@ -1387,88 +1387,13 @@ window.gsap = gsap;
         return mat;
       }
 
-      const chromeMat = enhanceBotMaterial(new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
-        metalness: 1,
-        roughness: 0.07
-      }));
-
-      const visorMat = enhanceBotMaterial(new THREE.MeshPhysicalMaterial({
-        color: 0x040405,
-        metalness: 0.3,
-        roughness: 0.12,
-        clearcoat: 1,
-        clearcoatRoughness: 0.04
-      }));
-
-      const eyeMat = enhanceBotMaterial(new THREE.MeshBasicMaterial({
-        color: 0xf2f2ee
-      }));
-
-      // Assemble bot
       const botRoot = new THREE.Group();
       botRoot.position.set(0, 0, -1);
       scene.add(botRoot);
-
       const botInner = new THREE.Group();
+      botInner.name = 'Qirov';
       botRoot.add(botInner);
-
-      // Head
-      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), chromeMat);
-      headMesh.scale.set(1.1, 1, 0.98);
-      botInner.add(headMesh);
-
-      // Visor patch
-      const visorGeo = new THREE.SphereGeometry(1, 40, 24, Math.PI / 2 - 1.02, 2.04, Math.PI / 2 - 0.5, 1.0);
-      const visorMesh = new THREE.Mesh(visorGeo, visorMat);
-      visorMesh.scale.set(1.1 * 1.015, 1 * 1.015, 0.98 * 1.015);
-      botInner.add(visorMesh);
-
-      // Eyes on visor surface
-      const eyeGeo = new THREE.CapsuleGeometry(0.075, 0.2, 8, 16);
-      const eyes = [];
-      [-0.3, 0.3].forEach((ex) => {
-        const ey = 0.03;
-        const rx = 1.1 * 1.015;
-        const ry = 1.015;
-        const rz = 0.98 * 1.015;
-        const ez = Math.sqrt(Math.max(0.01, 1 - (ex / rx) ** 2 - (ey / ry) ** 2)) * rz + 0.015;
-        const eye = new THREE.Mesh(eyeGeo, eyeMat);
-        eye.position.set(ex, ey, ez);
-        eye.scale.set(1, 1, 0.45);
-        botInner.add(eye);
-        eyes.push(eye);
-      });
-
-      // Antenna
-      const stemMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.42, 24), chromeMat);
-      stemMesh.position.set(0, 1.15, 0);
-      botInner.add(stemMesh);
-
-      const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 16), chromeMat);
-      ballMesh.position.set(0, 1.38, 0);
-      botInner.add(ballMesh);
-
-      // Ears
-      [-1.1, 1.1].forEach((ex) => {
-        const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.065, 20, 36), chromeMat);
-        earRing.position.set(ex, 0, 0);
-        earRing.rotation.y = Math.PI / 2;
-        botInner.add(earRing);
-
-        const earCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 24), visorMat);
-        earCap.position.set(ex, 0, 0);
-        earCap.rotation.z = Math.PI / 2;
-        botInner.add(earCap);
-      });
-
-      // Halo under head
-      const haloPivot = new THREE.Group();
-      haloPivot.position.set(0, -1.28, 0);
-      haloPivot.rotation.x = 0.92 * (Math.PI / 2);
-      const haloMesh = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 16, 44), chromeMat);
-      haloPivot.add(haloMesh);
-      botInner.add(haloPivot);
+      const eyes = THREE.buildPenguin(THREE, botInner, enhanceBotMaterial);
 
       // Center on bounding box
       const bbox = new THREE.Box3().setFromObject(botInner);
@@ -2025,7 +1950,7 @@ window.gsap = gsap;
       let pointerNdcX = 0;
       let pointerNdcY = 0;
       let hasMouseMoved = false;
-      let botTargetRot = touch ? { x: 0, y: 0, z: 0 } : { x: -0.62, y: 0.59, z: 0.2 };
+      let botTargetRot = touch ? { x: 0, y: 0, z: 0 } : { x: -0.03, y: 0.12, z: 0.035 };
       let botCurrRot = { x: botTargetRot.x, y: botTargetRot.y, z: botTargetRot.z };
       const floatState = { phase: 0, speed: 1, amplitude: 1 };
       const shakeState = { y: 0 };
@@ -2326,8 +2251,7 @@ window.gsap = gsap;
         botRoot.position.y = floatY + shakeState.y;
         botUniforms.uBotCenter.value.copy(botRoot.position);
 
-        // Halo spin
-        haloMesh.rotation.z += 0.35 * dt;
+
 
         // Hover raycast on bot & interactive links
         if (pointerDirty) {

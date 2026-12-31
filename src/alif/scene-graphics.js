@@ -31,3 +31,5 @@ export {
   WebGLRenderer
 } from 'three';
 export { createCrystalField } from './crystal-bg.ts';
+
+export { buildPenguin } from './penguin-model.js';
