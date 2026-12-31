@@ -7,7 +7,7 @@ import { emblem } from './quest-emblems.js';
 
 import { toggleTheme, onThemeChange } from './theme.ts';
 import { scenePaths } from './routes.ts';
-import { EDU_ITEMS as KIDS_ITEMS, getKidsProgress } from './edu-engine.js';
+import { EDU_ITEMS as KIDS_ITEMS, getKidsProgress, isEduGameOpen } from './edu-engine.js';
 import { setContentLang, st } from './senior-content.js';
 
 // ───────────────────────── SOZLAMALAR (SHUNI O'ZGARTIR) ─────────────────────────
@@ -20,8 +20,7 @@ const CONFIG = {
   defaultInterval: 20,
   defaultRest: 40,
   idleCutoffMs: 45000,               // shuncha vaqt harakat bölmasa, ekran vaqti sanalmaydi
-  snoozeMin: 5,
-  promptAutoMs: 12000                // robot xabaridan keyin tölqin özi başlanadi
+  snoozeMin: 5
 };
 const DEMO = /[?&]demo\b/.test(location.search); // ?demo — taqdimot uçun: 30 s da eslatma, 15 s dam olish
 
@@ -30,7 +29,7 @@ const DEMO = /[?&]demo\b/.test(location.search); // ?demo — taqdimot uçun: 30
 const I18N = {
   uz: {
     nav_sphere: '3D sfera', nav_games: 'Öyinlar', nav_letters: 'Harflar', nav_math: 'Matematika', nav_alphabet: 'Yöriqnoma', nav_contact: 'Boğlaniş',
-    hint_spin: 'AYLANTIRIB TANLANG', play_arrow: 'Boşlaş →', close: 'Yopiş', scroll: 'SURİŞ',
+    hint_spin: 'AYLANTIRIB TANLANG', play_arrow: 'O‘ynash →', close: 'Yopiş', scroll: 'SURİŞ',
     menu_intro: 'Bolalar uçun rangli öyinlar',
     gallery_left: 'VESNA · 28 HARF + ʼ', gallery_right: 'ÖYIN · RANG · 3D',
     tag1: 'Bolalar uçun', tag2: 'Yangi alifbo', tag3: KIDS_ITEMS.length + ' ta öyin',
@@ -400,15 +399,6 @@ function dressPenguin() {
   if (mascot.dataset.season !== season) {
     mascot.dataset.season = season;
     mascot.innerHTML = penguinArt(season);
-    mascot.classList.remove('has-portrait');
-    const portrait = new Image();
-    portrait.alt = '';
-    portrait.src = '/assets/qirov-' + season + '.webp';
-    portrait.decode().then(() => {
-      if (mascot.dataset.season !== season) return;
-      mascot.style.setProperty('--portrait', 'url("' + portrait.src + '")');
-      mascot.classList.add('has-portrait');
-    }).catch(() => {});
   }
 }
 dressPenguin();
@@ -444,42 +434,6 @@ function say(text, { actions = null, ms = 6000 } = {}) {
   if (ms) bubbleTimer = setTimeout(hideBubble, ms);
 }
 function hideBubble() { clearTimeout(bubbleTimer); bubble.classList.remove('is-open'); }
-function hop() {
-  mascot.classList.remove('is-hop');
-  void mascot.offsetWidth;
-  mascot.classList.add('is-hop');
-}
-
-// közlari kursor/barmoqqa ergashadi
-const gazeEnabled = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
-let gazeFrame = 0, pointerX = 0, pointerY = 0;
-function lookAtPointer() {
-  gazeFrame = 0;
-  if (paused || document.hidden || mascot.classList.contains('is-sleep')) return;
-  const {left, top, width, height} = mascot.getBoundingClientRect();
-  const dx = pointerX - left - width / 2, dy = pointerY - top - height / 2;
-  mascot.dataset.facing = Math.abs(dx) < 45 ? 'front' : dx < 0 ? 'left' : 'right';
-  const distance = Math.max(150, Math.hypot(dx,dy));
-  mascot.style.setProperty('--ex', (dx / distance * 2.6).toFixed(1));
-  mascot.style.setProperty('--ey', (dy / distance * 2).toFixed(1));
-}
-window.addEventListener('pointermove', event => {
-  if (!gazeEnabled.matches || paused || document.hidden) return;
-  pointerX = event.clientX;
-  pointerY = event.clientY;
-  if (!gazeFrame) gazeFrame = realRAF(lookAtPointer);
-}, {passive:true});
-// köz qisiş
-(function blinkLoop() {
-  setTimeout(() => {
-    if (!mascot.classList.contains('is-sleep')) {
-      mascot.classList.add('is-blink');
-      setTimeout(() => mascot.classList.remove('is-blink'), 140);
-    }
-    blinkLoop();
-  }, 2600 + Math.random() * 3200);
-})();
-
 // ───────────────────────── EKRAN VAQTI TAYMERI ─────────────────────────
 let state = 'awake'; // awake | prompt | dissolving | resting | returning
 let activeSec = Number(store.sget('active', 0)) || 0;
@@ -488,14 +442,13 @@ let lastMsgIdx = -1;
 ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'].forEach((ev) =>
   window.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true })
 );
-let promptTimer = 0;
 setInterval(() => {
   if (state !== 'awake') return;
   if (document.visibilityState !== 'visible') return;
   if (Date.now() - lastInput > CONFIG.idleCutoffMs) return;
   activeSec += 1;
   if (activeSec % 5 === 0) store.sset('active', activeSec);
-  if (activeSec >= effInterval()) promptBreak();
+  if (activeSec >= effInterval() && !isEduGameOpen()) promptBreak();
 }, 1000);
 
 function pickBreakMsg() {
@@ -508,10 +461,9 @@ function pickBreakMsg() {
 function promptBreak() {
   if (state !== 'awake') return;
   state = 'prompt';
-  hop();
-  const go = () => { clearTimeout(promptTimer); hideBubble(); startRest(cornerOrigin()); };
+
+  const go = () => startRest(cornerOrigin());
   const later = () => {
-    clearTimeout(promptTimer);
     hideBubble();
     state = 'awake';
     activeSec = Math.max(0, effInterval() - CONFIG.snoozeMin * 60);
@@ -519,7 +471,6 @@ function promptBreak() {
     store.sset('active', activeSec);
   };
   say(pickBreakMsg(), { ms: 0, actions: [{ label: t('prompt_now'), onClick: go }, { label: t('prompt_later'), onClick: later, ghost: true }] });
-  promptTimer = setTimeout(go, CONFIG.promptAutoMs);
 }
 
 // ───────────────────────── TO'LQIN EFFEKTI ─────────────────────────
@@ -599,7 +550,6 @@ function setRestTexts(titleKey, subText) {
 
 async function startRest(origin, opts = {}) {
   if (state === 'dissolving' || state === 'resting' || state === 'returning') return;
-  clearTimeout(promptTimer);
   hideBubble();
   closeLangPop();
   state = 'dissolving';
@@ -650,7 +600,7 @@ async function endRest() {
   state = 'awake';
   activeSec = 0;
   store.sset('active', 0);
-  hop();
+
   say(t('back_msg'), { ms: 5000 });
 }
 
@@ -751,7 +701,7 @@ function startExercise(id) {
     if (completed) {
       el.title.textContent = t('ex_done');
       el.sub.textContent = t('back_msg');
-      hop();
+
       restLeft = Math.min(restLeft, 3); // maşqdan keyin tez qaytamiz
     }
   };
@@ -905,7 +855,7 @@ function isGuideOpen() {
 
 function openGuide(navigateToAbout = false, moveFocus = false) {
   if (navigateToAbout && !isGuidePage) {
-    location.assign(scenePaths.about);
+    location.assign(scenePaths.about + '#guide');
     return;
   }
   if (!aboutGuidePanel) return;
@@ -966,13 +916,7 @@ window.addEventListener('keydown', (e) => {
 
 // ───────────────────────── ULASH: tugmalar va hodisalar ─────────────────────────
 mascot.addEventListener('click', () => {
-  if (state === 'resting') { hop(); return; }
-  if (state !== 'awake' && state !== 'prompt') return;
-  hop();
-  startRest(cornerOrigin());
-});
-window.addEventListener('alif:robot-click', (e) => {
-  if (state === 'awake' || state === 'prompt') startRest({ x: e.detail.x, y: e.detail.y });
+  if (state === 'awake') promptBreak();
 });
 $('#btn-rest-now').addEventListener('click', () => { $('#dock-menu-btn').click(); startRest(cornerOrigin()); });
 $('#btn-eye-now').addEventListener('click', () => { $('#dock-menu-btn').click(); startRest(cornerOrigin(), { exercise: true }); });
@@ -1009,12 +953,4 @@ setInterval(() => { if (state === 'awake' && paused) resumeSite(); }, 1500);
 // ───────────────────────── BOSHLASH ─────────────────────────
 renderPicker();
 applyLang();
-if (isGuidePage) openGuide();
-const visited = store.get('visited', '');
-store.set('visited', '1');
-setTimeout(() => {
-  if (state !== 'awake') return;
-  hop();
-  if (visited) say(t('again'), { ms: 5000 });
-  else { const g = t('greet'); say(g[0] + ' ' + g[1], { ms: 7000 }); }
-}, 4500);
+if (isGuidePage && location.hash === '#guide') openGuide();

@@ -22,24 +22,27 @@ export function seasonForMonth(month) {
 }
 
 export function penguinArt(season) {
+  const eye = (x) => `<g class="m-eye" transform="translate(0 0)">
+    <ellipse cx="${x}" cy="56" rx="6" ry="8.2" fill="#302d4a"/>
+    <ellipse cx="${x}" cy="58" rx="4.4" ry="5" fill="#9182bc"/>
+    <ellipse cx="${x}" cy="55" rx="3.5" ry="4.6" fill="#403b56"/>
+    <circle cx="${x-2}" cy="52.3" r="2.25" fill="#fffcf3"/>
+    <circle cx="${x+2.2}" cy="59" r="1" fill="#fff2f4"/></g>`;
   return `<svg viewBox="0 0 112 124" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="qirov-feathers" x2=".8" y2="1"><stop stop-color="#545880"/><stop offset=".5" stop-color="#353759"/><stop offset="1" stop-color="#24273f"/></linearGradient>
-      <linearGradient id="qirov-down" x2=".3" y2="1"><stop stop-color="#fffaf0"/><stop offset=".7" stop-color="#f8eff3"/><stop offset="1" stop-color="#cfcae2"/></linearGradient>
-    </defs>
-    <ellipse cx="56" cy="116" rx="33" ry="4" fill="#19162d" opacity=".24"/>
-    <g stroke="#aaa1c1" stroke-width="2" stroke-linejoin="round">
-      <path fill="#e6a06b" d="M37 104q-9 2-12 10 10 4 23-1l4-7Zm28 1 11-1q10 3 13 10-10 4-24-1Z"/>
-      <path fill="url(#qirov-feathers)" d="M32 58C20 61 10 79 9 91c9 2 23-9 29-22Zm46 2q11 1 19-16 8 3 4 16-4 16-22 21Z"/>
-      <path fill="url(#qirov-feathers)" d="M23 51c0-20 13-32 33-32s35 14 35 34c0 13 6 25 4 39-3 17-18 22-38 22S19 107 18 91c-1-12 5-25 5-40Z"/>
+    <ellipse cx="56" cy="116" rx="32" ry="3.5" fill="#241c38" opacity=".22"/>
+    <g stroke="#39394f" stroke-width="1.8" stroke-linejoin="round">
+      <path fill="#efa777" d="M39 105q-9 0-14 8 1 4 9 3l14-2 1-8Zm25 0 10-1q10 2 13 10-4 4-14 1l-9-2Z"/>
+      <path fill="#616687" d="M28 62Q14 65 9 82q-3 10 4 8 10-3 19-18Zm54 0q14 4 19 16 5 12-3 11-13-4-20-18Z"/>
+      <path fill="#505777" d="M19 55c-1-21 12-36 36-36 23 0 38 14 38 35 0 11 6 26 3 39-3 15-19 21-40 21S19 108 16 94c-3-14 4-27 3-39Z"/>
     </g>
-    <path fill="url(#qirov-down)" d="M30 55c0-10 7-16 15-16 6 0 10 4 13 8 4-6 9-9 15-8 8 1 13 7 13 17 0 8-4 13-8 16 6 5 11 14 10 21-2 12-16 16-30 16s-30-5-31-17c-1-7 3-15 10-20-4-4-7-9-7-17Z"/>
-    <g fill="#dca6aa" opacity=".69"><ellipse cx="38" cy="64" rx="5.5" ry="2.6"/><ellipse cx="79" cy="64" rx="5.5" ry="2.6"/></g>
-    <g class="m-eye"><ellipse cx="45" cy="56" rx="4" ry="5.6" fill="#292840"/><circle cx="46" cy="54" r="1.25" fill="white"/></g>
-    <g class="m-eye"><ellipse cx="70" cy="56" rx="4" ry="5.6" fill="#292840"/><circle cx="71" cy="54" r="1.25" fill="white"/></g>
-    <path fill="#d38a65" d="M50 62q7-7 15 0-2 7-8 8-4-2-7-8Z"/><path fill="#f5b478" d="M50 62q7-7 15 0l-8 2Z"/>
-    <path d="M29 75q27 11 55-1l1 7q-28 13-57 1Z" fill="#7b76b0"/><path d="m72 81 8-2 4 13-6-1-3 3Z" fill="#a69ad2"/>
-    <path fill="#fff1cb" d="m57 76 2 4 4 1-4 2-2 4-2-4-4-2 4-1Z"/>
-    ${wardrobes[season]}
+    <path fill="#fff4e8" d="M25 57c0-12 7-19 17-19 6 0 10 4 14 9 5-6 10-9 16-9 11 0 17 9 16 21 0 9-4 14-9 18 6 6 9 12 7 20-3 10-16 14-31 14-17 0-29-5-31-16-1-8 3-14 9-19-5-3-8-9-8-19Z"/>
+    <path fill="#eedfe3" d="M25 95q6 11 31 11 19 0 30-10-5 16-31 15-25 0-30-16Z"/>
+    <g fill="#edaeb8"><ellipse cx="34" cy="65" rx="5.7" ry="2.7"/><ellipse cx="78" cy="65" rx="5.7" ry="2.7"/></g>
+    ${eye(43)}${eye(69)}
+    <path fill="#edaa7c" stroke="#ad745e" stroke-width="1.15" d="M50 64q6-5 12 0-2 5-6 6-4-1-6-6Z"/>
+    <path d="m67 81 10-3 6 15-5-1-3 3Z" fill="#b6a2d3" stroke="#6b638c" stroke-width="1.4"/>
+    <path d="M26 75q26 10 60-1l1 7q-30 13-62 1Z" fill="#a393c6" stroke="#655d83" stroke-width="1.5"/>
+    <path fill="#ffe3ac" d="m55 78 1.7 2.8 3.1.5-2.3 2.1.5 3-3-1.4-2.8 1.4.4-3-2.2-2.1 3-.5Z"/>
+    ${wardrobes[season] ?? wardrobes.winter}
   </svg>`;
 }

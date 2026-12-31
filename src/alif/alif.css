@@ -116,15 +116,8 @@ body { font-family: var(--sans); }
   transition: right .9s var(--ease), bottom .9s var(--ease), transform .9s var(--ease);
   touch-action: manipulation;
 }
-.mascot svg { width: 100%; height: 100%; overflow: visible; display: block; animation: mascot-float 4.2s ease-in-out infinite; }
-@keyframes mascot-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-.mascot:hover svg { animation-duration: 2.4s; }
-.mascot .m-eye { transition: transform .12s linear; transform: translate(calc(var(--ex, 0) * 1px), calc(var(--ey, 0) * 1px)); }
-.mascot .m-lids { opacity: 0; transition: opacity .25s; }
-.mascot.is-blink .m-eye { transform: translate(calc(var(--ex, 0) * 1px), calc(var(--ey, 0) * 1px)) scaleY(.1); }
-.mascot.is-sleep .m-eye { transform: scaleY(.08); }
-.mascot.is-hop svg { animation: mascot-hop .7s var(--ease) 1; }
-@keyframes mascot-hop { 0% { transform: translateY(0) scale(1,1); } 30% { transform: translateY(-22px) scale(.95,1.08); } 60% { transform: translateY(0) scale(1.08,.92); } 100% { transform: translateY(0) scale(1,1); } }
+.mascot svg { width: 100%; height: 100%; display: block; }
+.mascot.is-sleep .m-eye { transform: scaleY(.1); }
 .mascot.is-center { right: calc(50% - var(--mw) / 2); bottom: calc(67% - var(--mh) / 2); transform: scale(2.1); }
 .mascot.is-hidden { opacity: 0; pointer-events: none; }
 .mascot.is-center svg { animation-duration: 5s; }
@@ -270,46 +263,24 @@ button.mascot { appearance:none; padding:0; border:0; background:transparent; bo
 
 html[data-theme] body[data-scene] button.mascot:not(:focus-visible) { outline:0; box-shadow:none; }
 
-.mascot.has-portrait svg { visibility:hidden; }
-.mascot.has-portrait::after {
-  content:''; position:absolute; inset:0; pointer-events:none; background-image:var(--portrait);
-  background-size:400% 100%; background-position:0 center; background-repeat:no-repeat;
+.guide-story {
+  position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: clamp(146px, 20vh, 210px) max(20px, calc((100% - 36rem) / 2)) 7rem;
+  color: #f7f1ff;
+  background: radial-gradient(ellipse at 50% 18%, #575979, #2a2949 45%, #1b1c37 90%);
 }
-.mascot.has-portrait::after { background-size:500% 400%; background-position:var(--gaze,0%) top; }
-.mascot.has-portrait[data-facing="left"] { --gaze:25%; }
-.mascot.has-portrait[data-facing="right"] { --gaze:50%; }
-.mascot.has-portrait:is(.is-blink,.is-sleep)::after { background-position:75% 0%; }
-@media (prefers-reduced-motion:no-preference) {
-  .mascot.has-portrait:not(.is-sleep)::after { animation:qirov-steps 9s steps(1,end) infinite; }
-  .mascot.has-portrait.is-blink::after { background-position:75% 0% !important; }
+html[data-theme="light"] .guide-story { color: #302e4e; background: linear-gradient(#e4e3f6, #f3eff8); }
+.guide-qirov { margin: 0 auto 2rem; text-align: center; }
+.guide-qirov svg { display: block; width: clamp(120px, 24vh, 185px); margin: auto; }
+.guide-qirov figcaption { margin-top: .3rem; font: 800 1.35rem var(--sans); }
+.guide-story section { margin: 0 auto 1.8rem; max-width: 36rem; }
+.guide-story h2 { margin: 0 0 .5em; font-size: 1.25rem; }
+.guide-story p { margin: .35em 0; line-height: 1.55; }
+.guide-story a { display: inline-flex; margin: .5rem .5rem 0 0; }
+.mascot-bubble:not(.is-open) { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .mascot:not(.is-sleep) .m-eye, .guide-qirov .m-eye {
+    transform-box: fill-box; transform-origin: center; animation: qirov-blink 8s linear infinite;
+  }
 }
-@keyframes qirov-steps {
-  0% { background-position:var(--gaze,0%) 0%; }
-  20% { background-position:100% 0%; }
-  21.6% { background-position:0% 33.333333333333336%; }
-  23.2% { background-position:25% 33.333333333333336%; }
-  24.8% { background-position:50% 33.333333333333336%; }
-  26.4% { background-position:75% 33.333333333333336%; }
-  28% { background-position:100% 33.333333333333336%; }
-  29.6% { background-position:0% 66.66666666666667%; }
-  31.2% { background-position:25% 66.66666666666667%; }
-  32.8% { background-position:100% 0%; }
-  34.4% { background-position:0% 33.333333333333336%; }
-  36% { background-position:25% 33.333333333333336%; }
-  37.6% { background-position:50% 33.333333333333336%; }
-  39.2% { background-position:75% 33.333333333333336%; }
-  40.8% { background-position:100% 33.333333333333336%; }
-  42.4% { background-position:0% 66.66666666666667%; }
-  44% { background-position:25% 66.66666666666667%; }
-  46% { background-position:var(--gaze,0%) 0%; }
-  64% { background-position:50% 66.66666666666667%; }
-  65.8% { background-position:75% 66.66666666666667%; }
-  67.6% { background-position:100% 66.66666666666667%; }
-  69.4% { background-position:0% 100%; }
-  71.2% { background-position:25% 100%; }
-  73% { background-position:50% 100%; }
-  74.8% { background-position:75% 100%; }
-  76.6% { background-position:100% 100%; }
-  79% { background-position:var(--gaze,0%) 0%; }
-  100% { background-position:var(--gaze,0%) 0%; }
-}
+@keyframes qirov-blink { 0%, 74%, 76.5%, 100% { transform: scaleY(1); } 75.2% { transform: scaleY(.09); } }
