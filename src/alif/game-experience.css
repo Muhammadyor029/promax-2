@@ -1,22 +1,21 @@
 .quest-loading {
-  position: fixed; inset: 0; z-index: 110;
-  display: grid; place-content: center; justify-items: center; gap: 14px;
-  background: radial-gradient(ellipse at 50% 44%,#444884,#111538 70%);
-  font: 800 17px var(--sans); color: #edfbff; pointer-events: none;
-  animation: quest-loader-exit .35s 5s forwards;
+  position:fixed; inset:0; z-index:110; display:grid; place-content:center; justify-items:center; gap:14px;
+  pointer-events:none; color:#f4efff; font:750 16px/1.4 var(--sans); letter-spacing:.02em;
+  background:radial-gradient(ellipse at center,#47406d 0%,#28264e 36%,#141630 78%);
 }
-.quest-loading i {
-  display: grid; place-items: center; width: 68px; aspect-ratio: 1;
-  font: 46px Georgia; color: #fffaf0; border-radius: 50%;
-  border: 2px solid #e2efff; border-bottom-color: transparent;
-  text-shadow: 0 0 18px #b2faff;
-}
+.quest-astrolabe { width:clamp(84px,22vw,118px); height:auto; fill:none; }
+.astrolabe-track { stroke:#b3adc9; stroke-opacity:.49; }
+.astrolabe-orbit { stroke:#eee9ff; stroke-width:2; }
+.astrolabe-pin { fill:#faf7ff; stroke:#9690b3; }
+.astrolabe-inlay { stroke:#a8a7cd; stroke-dasharray:17 4 2 4; }
+.astrolabe-star { fill:#a9a5d5; stroke:#f1ebff; stroke-width:1.2; }
+.astrolabe-star path+path { fill:#fffaf1; stroke:none; }
 @media (prefers-reduced-motion:no-preference) {
-  .quest-loading i { animation: quest-wheel 2.4s linear infinite; }
+  .astrolabe-orbit { transform-origin:60px 60px; animation:astrolabe-turn 4.8s linear infinite; }
+  .astrolabe-star { transform-origin:60px 60px; animation:astrolabe-glow 2.2s ease-in-out infinite alternate; }
 }
-@keyframes quest-wheel { to { transform: rotate(360deg); } }
-@keyframes quest-loader-exit { to { visibility: hidden; opacity: 0; } }
-
+@keyframes astrolabe-turn { to { transform:rotate(360deg); } }
+@keyframes astrolabe-glow { from { opacity:.72; transform:scale(.94); } to { opacity:1; transform:scale(1); } }
 #view-projects .quest-catalog-shell {
   width: min(1760px,100%); --gutter: clamp(17px,4vw,70px);
   row-gap: clamp(10px,1.45vh,18px);
@@ -235,4 +234,87 @@ html[data-theme] body[data-scene="projects"] #edu-modal .edu-stage {
 }
 html[data-theme] body[data-scene="projects"] #edu-modal {
   background: radial-gradient(ellipse at 50% 10%,#35316978,#151637cc);
+}
+
+/* Navigation uses a single symbol per destination at every breakpoint. */
+#dock .dock-symbol {
+  display:block; flex:0 0 auto; width:21px; height:21px; pointer-events:none;
+}
+html[data-theme] body #dock.dock {
+  --dock-face:linear-gradient(165deg,#343355,#222440 68%,#2b2a49);
+  --dock-metal:linear-gradient(135deg,#eff4ff,#9496b7 24%,#625e83 48%,#c3bdda 78%,#f1eef9);
+  border:1.5px solid transparent; border-radius:18px;
+  background:var(--dock-face) padding-box,var(--dock-metal) border-box;
+  box-shadow:inset 0 0 0 2px #ffffff0f,0 4px 12px #13122e42;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+html[data-theme="light"] body #dock.dock { --dock-face:linear-gradient(155deg,#faf8ff,#e6e4f1); }
+html[data-theme] body #dock.dock .dock-tab { justify-content:center; border-radius:10px; }
+html[data-theme] body #dock.dock .dock-tab::before,
+html[data-theme] body #dock.dock .dock-tab::after { content:none; }
+html[data-theme] body #dock.dock .dock-tab[aria-current="page"] {
+  color:#fffbff; background:linear-gradient(160deg,#686390,#413f68);
+  border:1px solid #cdcbe6;
+  box-shadow:inset 0 1px #fff6,inset 0 -2px #25214350;
+}
+html[data-theme] body #dock.dock .dock-tab[aria-current="page"] .dock-tab-label { color:inherit; text-shadow:none; }
+html[data-theme="light"] body #dock.dock .dock-tab[aria-current="page"] {
+  color:#342952; background:linear-gradient(155deg,#fff,#ddd6f3); border-color:#8c80ad;
+}
+html[data-theme] body #dock.dock :is(a,button):focus-visible { outline:2px solid var(--quest-focus); outline-offset:-2px; }
+@media (max-width:560px) {
+  html[data-theme] body[data-scene] #dock.dock {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.18fr) minmax(0,1.12fr);
+    grid-template-rows:auto auto; gap:1px 2px; padding:4px; box-sizing:border-box;
+    width:min(460px,calc(100% - max(16px,env(safe-area-inset-left) + env(safe-area-inset-right))));
+    height:auto; overflow:visible; align-items:center; justify-content:center;
+  }
+  html[data-theme] body[data-scene] #dock.dock .dock-tab {
+    display:flex; flex-direction:column; align-items:center; gap:3px; grid-row:1;
+    padding:3px 0; margin:0; height:auto; min-height:46px; min-width:0; width:100%; box-sizing:border-box;
+  }
+  #dock.dock [data-route="gallery"] { grid-column:1; }
+  #dock.dock [data-route="projects"] { grid-column:2; }
+  #dock.dock [data-route="alphabet"] { grid-column:3; }
+  #dock.dock [data-route="math"] { grid-column:4; }
+  #dock.dock [data-route="about"] { grid-column:5; }
+  html[data-theme] body[data-scene] #dock.dock .dock-tab-label {
+    display:block; margin:0; width:100%; max-width:none; white-space:normal; overflow-wrap:anywhere;
+    font:800 clamp(10px,2.8vw,12px)/1.1 var(--sans); text-align:center; letter-spacing:0;
+  }
+  #dock.dock .dock-tab .dock-symbol { width:22px; height:22px; }
+  html[data-theme] body[data-scene] #dock.dock #kids-total { margin:0; justify-self:center; align-self:center; }
+  html[data-theme] body[data-scene] #dock.dock :is(#dock-menu-btn,#nav-lang) { width:auto; min-width:44px; min-height:44px; padding:2px 4px; }
+  #dock .dock-icon .dock-symbol,#dock-menu-btn .dock-symbol { width:18px; height:18px; }
+  html[data-theme] body[data-scene="projects"] .quest-catalog-shell { padding-top:calc(max(12px,env(safe-area-inset-top)) + 116px); }
+  html[data-theme] body[data-scene] :is(.dock-menu-panel,.lang-pop) { top:calc(max(12px,env(safe-area-inset-top)) + 106px); }
+}
+#view-projects .quest-portal {
+  --bevel:linear-gradient(145deg,#8b87ad 0%,#eef4ff 9%,#babbd9 17%,#686888 32%,#c6c9e1 48%,#f3edfc 57%,#8b83b1 72%,#6d648e 88%,#c8cbe0);
+  box-shadow:inset 0 0 0 1px #34324e,inset 0 0 0 2px #f8f4ffb0,0 0 0 1px #555270,0 3px 0 #504d70,0 7px 14px #17153445;
+}
+#view-projects .quest-portal-window::after {
+  background:
+    linear-gradient(135deg,transparent 41%,#e5e5faa8 45% 49%,transparent 53%) top left / 17px 17px,
+    linear-gradient(315deg,transparent 41%,#e5e5faa8 45% 49%,transparent 53%) bottom right / 17px 17px;
+  background-repeat:no-repeat;
+  box-shadow:inset 0 0 0 1px #e5e8ffcf,inset 0 0 0 3px #36365278;
+}
+
+#view-projects .quest-portal.is-launching .quest-portal-pane {
+  overflow:hidden; background:radial-gradient(ellipse at 77% 47%,#fff9f0a6,transparent 49%);
+}
+#view-projects .quest-portal.is-launching .quest-portal-pane::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(108deg,transparent 36%,#f3edff24 45%,#fff9f4a1 50%,#d3d8ff38 54%,transparent 63%);
+  animation:portal-crosslight var(--travel,2s) ease-in-out both;
+}
+@keyframes portal-crosslight {
+  0%,18% { transform:translateX(-84%); opacity:0; }
+  52% { opacity:.85; }
+  92%,100% { transform:translateX(84%); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #view-projects .quest-portal.is-launching .quest-portal-pane::before { content:none; }
+  #view-projects .quest-portal.is-launching .quest-portal-art { transform:none; }
 }

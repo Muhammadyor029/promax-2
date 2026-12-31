@@ -18,6 +18,20 @@ const drawings = {
   search: '<circle cx="22" cy="22" r="7"/><path d="M27 27l7 7"/>'
 };
 
+const dockSymbols = {
+  sphere: '<circle cx="12" cy="12" r="7"/><path d="M3 14c-2 3 2 4 10 1s11-7 8-8"/><circle cx="19" cy="5" r="1" fill="currentColor" stroke="none"/>',
+  games: '<path d="M8 7h8c2.4 0 3.6 2 4.2 4.4l1 4.6c.6 2.7-1.7 4-3.5 2.3L15 15.8H9l-2.7 2.5C4.5 20 2.2 18.7 2.8 16l1-4.6C4.4 9 5.6 7 8 7Z"/><path d="M8 9.8v4m-2-2h4"/><circle cx="15.3" cy="12.3" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="10.3" r="1" fill="currentColor" stroke="none"/>',
+  letters: '<path d="M12 6.3C9.6 4.6 5.8 4.4 2.8 5v13c3.4-.6 6.2-.3 9.2 1.5 3-1.8 5.8-2.1 9.2-1.5V5c-3-.6-6.8-.4-9.2 1.3Zm0 0v13M5.7 9l3.4.6m6.5-.6 2.7-.5"/>',
+  math: '<rect x="4.7" y="2.6" width="14.6" height="18.8" rx="3"/><path d="M8 7.5h8M8 13h4m-2-2v4m4.5-2h1.8m-1.8 4h1.8"/>',
+  guide: '<circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.5 5.9-5.9 2.5 2.5-5.9Z"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>',
+  language: '<circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.8" ry="8.6"/><path d="M3.8 12h16.4"/>',
+  settings: '<path d="M3.5 7h5m5 0h7m-17 10h10m5 0h2"/><circle cx="11" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/>'
+};
+
+function dockEmblem(kind) {
+  return '<svg class="dock-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + dockSymbols[kind] + '</svg>';
+}
+
 export function emblem(kind = 'special') {
   return '<svg class="quest-emblem" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'
     + '<path class="quest-case" d="M24 2 34 9 39 9 39 14 46 24 39 34 39 39 34 39 24 46 14 39 9 39 9 34 2 24 9 14 9 9 14 9Z"/>'
@@ -35,8 +49,10 @@ export function mountQuestEmblems() {
       + '</defs></svg>');
   }
   document.querySelectorAll('[data-quest-emblem]').forEach(element => {
-    if (element.querySelector(':scope > .quest-emblem')) return;
-    element.insertAdjacentHTML('afterbegin', emblem(element.dataset.questEmblem));
+    if (element.querySelector(':scope > .quest-emblem, :scope > .dock-symbol')) return;
+    const kind = element.dataset.questEmblem;
+    const inDock = element.closest('#dock') && Object.hasOwn(dockSymbols, kind);
+    element.insertAdjacentHTML('afterbegin', inDock ? dockEmblem(kind) : emblem(kind));
   });
   document.addEventListener('visibilitychange', () => {
     document.documentElement.classList.toggle('quest-paused', document.hidden);

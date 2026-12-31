@@ -2506,4 +2506,15 @@ window.gsap = gsap;
       window.dispatchEvent(new Event('alif:ready'));
     }
 
-    boot();
+    boot().catch(error => {
+      const loader = document.querySelector('.quest-loading');
+      if (loader) {
+        loader.replaceChildren();
+        const retry = document.createElement('a');
+        retry.href = location.href;
+        retry.textContent = 'O‘yinlarni qayta yuklash';
+        retry.style.cssText = 'pointer-events:auto;color:inherit;padding:12px';
+        loader.append(retry);
+      }
+      console.error(error);
+    });

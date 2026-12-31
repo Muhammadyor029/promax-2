@@ -19,8 +19,16 @@
     <script type="module" src="/src/main.tsx"></script>
   </head>
   <body data-scene="projects">
-    <div class="quest-loading" role="status"><i aria-hidden="true">✦</i>O‘yinlar tayyorlanmoqda…</div>
+    <div class="quest-loading" role="status">
+      <svg class="quest-astrolabe" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+        <circle class="astrolabe-track" cx="60" cy="60" r="46"/>
+        <g class="astrolabe-orbit"><path d="M14 60a46 46 0 0 1 46-46m46 46a46 46 0 0 1-46 46"/><path class="astrolabe-pin" d="m60 9 4 5-4 5-4-5zm0 92 4 5-4 5-4-5z"/></g>
+        <path class="astrolabe-inlay" d="m60 23 37 37-37 37-37-37z"/>
+        <g class="astrolabe-star"><path d="m60 30 6 23 14-6-11 13 11 13-14-6-6 23-6-23-14 6 11-13-11-13 14 6z"/><path d="m60 41 3 17 9 2-9 2-3 17-3-17-9-2 9-2z"/></g>
+      </svg>
+      <span>O‘yinlar tayyorlanmoqda…</span>
+    </div>
     <!--VESNA_INTERACTIVE_SHELL-->
-    <noscript><p>Bu mashg‘ulot uchun JavaScript kerak. <a href="/">Bosh sahifaga qaytish</a></p></noscript>
+    <noscript><style>.quest-loading{display:none}</style><p>Bu mashg‘ulot uchun JavaScript kerak. <a href="/">Bosh sahifaga qaytish</a></p></noscript>
   </body>
 </html>
