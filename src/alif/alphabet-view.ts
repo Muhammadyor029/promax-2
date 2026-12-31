@@ -3,7 +3,7 @@ import { emblem } from './quest-emblems.js';
 // Supports 3 switchable layout concepts so the user can preview and keep one.
 
 import { UZ_ALPHABET, EDU_ITEMS, openEduGame, getLetterWords, LETTER_GAME_MODES } from './edu-engine.js';
-import { t as ct } from './senior-content.js';
+import { getContentLang, t as ct } from './senior-content.js';
 import { drawWord } from './game-guides.js';
 import { orderCatalog } from './catalog-order.ts';
 import { isDayMode, onThemeChange } from './theme.ts';
@@ -120,19 +120,12 @@ function buildCheckForLetter(entry: AlphabetEntry): AlphabetCheckSchema {
   };
 }
 
-function convertOldToReformed(input: string): string {
+function writeUzbekLetters(input: string): string {
   return input
-    .replace(/Ch/g, 'Ç')
-    .replace(/CH/g, 'Ç')
-    .replace(/ch/g, 'ç')
-    .replace(/Sh/g, 'Ş')
-    .replace(/SH/g, 'Ş')
-    .replace(/sh/g, 'ş')
-    .replace(/O['‘ʻ`]/g, 'Ö')
-    .replace(/o['‘ʻ`]/g, 'ö')
-    .replace(/G['‘ʻ`]/g, 'Ğ')
-    .replace(/g['‘ʻ`]/g, 'ğ')
-    .replace(/([A-Za-zÖöĞğŞşÇç])['‘`]/g, '$1ʼ');
+    .replace(/[Oo]['‘’ʻʼ`]/g, pair => pair[0] === 'O' ? 'Ö' : 'ö')
+    .replace(/[Gg]['‘’ʻʼ`]/g, pair => pair[0] === 'G' ? 'Ğ' : 'ğ')
+    .replace(/sh/gi, pair => pair[0] === 'S' ? 'Ş' : 'ş')
+    .replace(/ch/gi, pair => pair[0] === 'C' ? 'Ç' : 'ç');
 }
 
 function accentForEntry(entry: AlphabetEntry): string {
@@ -175,7 +168,7 @@ export function createAlphabetView() {
   let activeFilter: FilterId = 'all';
   let selectedIdx = 0;
   let matrixSubTab: 'trace' | 'check' = 'trace';
-  let converterText = 'Çoynak, Şar, Ördak, Ğoz va Maʼno';
+  let converterText = 'Choynak, shar, o‘rdak, g‘oz va maʼno';
   let expandedCardIdx: number | null = 0;
   let quizIdx = 0;
   let quizStreak = 0;
@@ -192,12 +185,12 @@ export function createAlphabetView() {
   let traceCanvasCleanup: (() => void) | null = null;
 
   const CARD_QUIZ_BANK = [
-    { q: '22-örinda turgan yangi harf qaysi?', opts: ['Ç ç', 'Ş ş', 'Ö ö', 'Ğ ğ'], a: 'Ç ç' },
+    { q: '22-örinda turgan harf qaysi?', opts: ['Ç ç', 'Ş ş', 'Ö ö', 'Ğ ğ'], a: 'Ç ç' },
     { q: '28 harfdan keyin alifboga nima qöşilgan?', opts: ['ʼ (tutuq belgisi)', 'Ng ng', 'Ş ş', 'Ç ç'], a: 'ʼ (tutuq belgisi)' },
     { q: '16-örinda qaysi harf turadi?', opts: ['16 · Ö ö', '15 · O o', '7 · Ğ ğ', '21 · Ş ş'], a: '16 · Ö ö' },
     { q: '21-örindagi harf qaysi?', opts: ['Ş ş (21)', 'Ç ç (22)', 'S s (20)', 'Ğ ğ (7)'], a: 'Ş ş (21)' },
     { q: '7-örindagi harf qaysi?', opts: ['Ğ ğ (7)', 'G g (6)', 'Q q (18)', 'Ö ö (16)'], a: 'Ğ ğ (7)' },
-    { q: '«Quyosh» sözining yangi alifbodagi töğri yozuvi:', opts: ['Quyoş', 'Quyos', 'Quyoch', 'Qöyoş'], a: 'Quyoş' },
+    { q: '«Quyosh» sözining töğri yozilişi:', opts: ['Quyoş', 'Quyos', 'Quyoch', 'Qöyoş'], a: 'Quyoş' },
     { q: '«Maʼno» sözida tutuq belgisi qanday qöyiladi?', opts: ['Maʼno', 'Mano', 'Mağno', 'Maçno'], a: 'Maʼno' },
     { q: '«Choynak» sözi qaysi harf bilan boşlanadi?', opts: ['Ç', 'Ş', 'T', 'Ğ'], a: 'Ç' },
     { q: '«Toğ» sözi oxirida qaysi harf yoziladi?', opts: ['ğ', 'g', 'q', 'ç'], a: 'ğ' },
@@ -357,8 +350,8 @@ export function createAlphabetView() {
 
     const ideaTabs: Array<{ id: IdeaId; label: string; desc: string }> = [
       { id: 'matrix', label: 'Harflar', desc: 'Tanla va yoz' },
-      { id: 'strip', label: 'Lenta', desc: 'Solishtir' },
-      { id: 'cards', label: 'Kartalar', desc: 'O‘zingni sina' }
+      { id: 'strip', label: 'Lenta', desc: 'Soliştir' },
+      { id: 'cards', label: 'Kartalar', desc: 'Özingni sina' }
     ];
 
     hostEl.innerHTML = '';
@@ -371,11 +364,11 @@ export function createAlphabetView() {
     header.className = 'alpha-studio-head';
     header.innerHTML = `
       <div class="alpha-studio-heading">${emblem('letters')}<div class="alpha-head-title-wrap">
-        <h1 class="alpha-head-title">Yangi o‘zbek alifbosi <span class="alpha-count-tag">28 harf + ʼ</span></h1>
-        <p class="alpha-head-sub">Harfni tanla, rasmni ayt va yozib ko‘r.</p>
+        <h1 class="alpha-head-title">${ct('alphabet_title')} <span class="alpha-count-tag">${ct('alphabet_count')}</span></h1>
+        <p class="alpha-head-sub">Harfni tanla, rasmni ayt va yozib kör.</p>
       </div>
       </div>
-      <div class="alpha-idea-switcher" role="tablist" aria-label="Alifbo mashqlari">
+      <div class="alpha-idea-switcher" role="tablist" aria-label="Alifbo maşqlari">
         ${ideaTabs
           .map(
             (tab) => `
@@ -425,7 +418,7 @@ export function createAlphabetView() {
     const samples = words.slice(0, 6).map((w: { word: string }) => w.word).join(' · ');
     const baseItem = {
       id: 900 + entry.num,
-      category: 'Yangi Alifbo',
+      category: 'Alifbo',
       year: 'Harf asasi',
       accent: accentForEntry(entry),
       art: entry.art,
@@ -501,9 +494,9 @@ export function createAlphabetView() {
   function renderMatrixIdea(shell: HTMLElement, entry: AlphabetEntry, accent: string) {
     const filters: Array<{ id: FilterId; label: string }> = [
       { id: 'all', label: 'Hammasi' },
-      { id: 'yangi', label: 'Yangi harflar' },
+      { id: 'yangi', label: 'Ö · Ğ · Ş · Ç' },
       { id: 'unli', label: 'Unlilar' },
-      { id: 'undosh', label: 'Undoshlar' },
+      { id: 'undosh', label: 'Undoşlar' },
       { id: 'belgi', label: 'Tutuq belgisi' }
     ];
 
@@ -597,7 +590,7 @@ export function createAlphabetView() {
       <div class="alpha-stage-meta">
         <span>${String(entry.num).padStart(2, '0')} / 29</span>
         <span>·</span>
-        <span>${entry.type === 'yangi' ? 'Yangi harf' : entry.type === 'belgi' ? 'Tutuq belgisi' : entry.type === 'unli' ? 'Unli' : 'Undosh'}</span>
+        <span>${entry.type === 'belgi' ? 'Tutuq belgisi' : inGroup(entry, 'unli') ? 'Unli' : 'Undoş'}</span>
         ${entry.old ? `<span>· Avvalgi: <strong>${entry.old}</strong></span>` : ''}
       </div>
       <div class="alpha-stage-pair" style="--entry-accent:${accent}">${displayPair}</div>
@@ -702,6 +695,50 @@ export function createAlphabetView() {
     shell.appendChild(gridLayout);
   }
 
+  function renderUzbekConverter(shell: HTMLElement) {
+    const conv = document.createElement('div');
+    conv.className = 'alpha-converter-card';
+    conv.innerHTML = `
+      <div class="alpha-conv-head">
+        <strong>Tört harfning yozilişi</strong>
+        <div class="alpha-conv-presets">
+          <button type="button" class="alpha-preset-btn" data-txt="Choynak, shahar, o'rdak, g'oz, ma'no">Namuna 1</button>
+          <button type="button" class="alpha-preset-btn" data-txt="Quyosh chiqdi, bog'da a'lo dars">Namuna 2</button>
+        </div>
+      </div>
+      <div class="alpha-conv-grid">
+        <label class="alpha-conv-col">
+          <span>Özbekça matn (Ch, Sh, O‘, G‘)</span>
+          <input type="text" class="alpha-conv-input" maxlength="80" />
+        </label>
+        <div class="alpha-conv-col">
+          <span>Natija (Ç, Ş, Ö, Ğ)</span>
+          <div class="alpha-conv-output"></div>
+        </div>
+      </div>
+    `;
+
+    const inputEl = conv.querySelector('.alpha-conv-input') as HTMLInputElement;
+    const outputEl = conv.querySelector('.alpha-conv-output') as HTMLElement;
+    inputEl.value = converterText;
+    outputEl.textContent = writeUzbekLetters(converterText);
+
+    inputEl.addEventListener('input', () => {
+      converterText = inputEl.value;
+      outputEl.textContent = writeUzbekLetters(converterText) || '—';
+    });
+
+    conv.querySelectorAll('.alpha-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = (btn as HTMLElement).dataset.txt || '';
+        converterText = val;
+        inputEl.value = val;
+        outputEl.textContent = writeUzbekLetters(val);
+      });
+    });
+    shell.appendChild(conv);
+  }
+
   // ── IDEA 2: Editorial Spotlight Strip + Old-to-New Live Converter ─────────
   function renderStripIdea(shell: HTMLElement, entry: AlphabetEntry, accent: string) {
     const spotlight = document.createElement('div');
@@ -755,7 +792,7 @@ export function createAlphabetView() {
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 'edu-btn-primary';
-    playBtn.textContent = 'Bu harf bilan o‘yin →';
+    playBtn.textContent = 'Bu harf bilan öyin →';
     playBtn.addEventListener('click', () => launchRelatedGame(entry));
     actionCol.appendChild(playBtn);
 
@@ -763,48 +800,7 @@ export function createAlphabetView() {
     spotlight.append(prevBtn, center, nextBtn);
     shell.appendChild(spotlight);
 
-    // Live Eski -> Yangi Converter
-    const conv = document.createElement('div');
-    conv.className = 'alpha-converter-card';
-    conv.innerHTML = `
-      <div class="alpha-conv-head">
-        <strong>Eski yozuvdan yangisiga jonli ögirgiç</strong>
-        <div class="alpha-conv-presets">
-          <button type="button" class="alpha-preset-btn" data-txt="Choynak, shahar, o'rdak, g'oz, ma'no">Namuna 1</button>
-          <button type="button" class="alpha-preset-btn" data-txt="Quyosh chiqdi, bog'da a'lo dars">Namuna 2</button>
-        </div>
-      </div>
-      <div class="alpha-conv-grid">
-        <label class="alpha-conv-col">
-          <span>Avvalgi yozuv (ch, sh, o', g', ')</span>
-          <input type="text" class="alpha-conv-input" maxlength="80" />
-        </label>
-        <div class="alpha-conv-col">
-          <span>Yangi alifbo (ç, ş, ö, ğ, ʼ)</span>
-          <div class="alpha-conv-output"></div>
-        </div>
-      </div>
-    `;
-
-    const inputEl = conv.querySelector('.alpha-conv-input') as HTMLInputElement;
-    const outputEl = conv.querySelector('.alpha-conv-output') as HTMLElement;
-    inputEl.value = converterText;
-    outputEl.textContent = convertOldToReformed(converterText);
-
-    inputEl.addEventListener('input', () => {
-      converterText = inputEl.value;
-      outputEl.textContent = convertOldToReformed(converterText) || '—';
-    });
-
-    conv.querySelectorAll('.alpha-preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const val = (btn as HTMLElement).dataset.txt || '';
-        converterText = val;
-        inputEl.value = val;
-        outputEl.textContent = convertOldToReformed(val);
-      });
-    });
-    shell.appendChild(conv);
+    if (getContentLang() === 'uz') renderUzbekConverter(shell);
 
     // Horizontal tactile dock strip (1..29)
     const stripWrap = document.createElement('div');
@@ -935,10 +931,12 @@ export function createAlphabetView() {
     el: section,
     enter() {
       isVisible = true;
+      window.addEventListener('alif:lang', render);
       render();
     },
     leave() {
       isVisible = false;
+      window.removeEventListener('alif:lang', render);
       clearTimeout(quizTimer);
       quizTimer = 0;
       stopArtLoop();

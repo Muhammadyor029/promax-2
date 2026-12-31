@@ -36,7 +36,7 @@ const insignia = {
 };
 
 const crests = new Map([
-  ['Yangi Alifbo','alphabet'], ['Alifbo','letters'], ['Öqiş','words'], ['Raqamlar','numbers'],
+  ['Alifbo','letters'], ['Öqiş','words'], ['Raqamlar','numbers'],
   ['Qöşiş','sum'], ['Ayiriş','difference'], ['Matematika','math'], ['Mantiq','logic'],
   ['Sinov','duel'], ['Ijod','drawing'], ['Tanlov','wheel']
 ]);
@@ -46,7 +46,7 @@ function categoryEmblem(name) {
 }
 
 const labels = {
-  uz: ['O‘yinlar', 'Sinfingni tanla va o‘yna!', 'O‘yin qidirish', 'Hammasi', 'Barcha darajalar', 'Toifa', 'Daraja', 'Mos o‘yin topilmadi.'],
+  uz: ['Öyinlar', 'Sinfingni tanla va öyna!', 'Öyin qidiriş', 'Hammasi', 'Barça darajalar', 'Toifa', 'Daraja', 'Mos öyin topilmadi.'],
   kaa: ['Oyınlar', 'Klasıńdı sayla hám oyna!', 'Oyın izlew', 'Hámmesi', 'Barlıq dárejeler', 'Kategoriya', 'Dáreje', 'Sáykes oyın tabılmadı.'],
   ru: ['Игры', 'Выбери класс и играй!', 'Поиск игр', 'Все', 'Все уровни', 'Категория', 'Уровень', 'Игры не найдены.'],
   en: ['Games', 'Choose your grade and play!', 'Search games', 'All', 'All levels', 'Category', 'Level', 'No matching games.']
@@ -221,7 +221,7 @@ export function createQuestCatalog(section, items) {
     animation.refresh();
   }
   function describeFilter() {
-    const label = ({en:'Filters',ru:'Фильтры',kaa:'Súzgi'})[window.__alifLang] || 'Saralash';
+    const label = ({en:'Filters',ru:'Фильтры',kaa:'Súzgi'})[window.__alifLang] || 'Saralaş';
     toggle.querySelector('span').textContent = [category,level.value].filter(Boolean).join(' · ') || label;
     toggle.classList.toggle('has-filter',Boolean(category || level.value));
   }

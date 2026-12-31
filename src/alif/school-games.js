@@ -15,7 +15,7 @@ const games = [
   [52,4,'spring-water','Muz buloq','Suvni aniq o‘lcha','Matematika','◒','Bir idishdan boshqasiga quyishda suv birinchi idish bo‘shaguncha yoki ikkinchisi to‘lguncha oqadi.'],
   [53,4,'slice-lab','Kasrli pirog','Ulushlarni birlashtir','Matematika','½','Bir butun pirog 12 teng bo‘lak. Masalan, 1/3 ulush 4 bo‘lakka teng.'],
   [54,4,'word-ladder','So‘z zinasi','Bitta harfni almashtir','Öqiş','A→B','Har qadamda faqat bitta harf o‘zgaradi. Harflarning joyini almashtirma.'],
-  [55,1,"letter-press","Harf bosmaxonasi","Eski va yangi yozuv","Yangi Alifbo","Ş","Avvalgi yozuvga qarab bo‘sh joyga yangi harf muhrini bos."],
+  [55,1,"letter-press","Harf bosmaxonasi","Eski va yangi yozuv","Alifbo","Ş","Böş katakka mos harf muhrini bos."],
   [56,2,"ribbon-ruler","Kumuş tasma","Chizg‘ich bilan o‘lcha","Matematika","↔","Tasmaning ikki uchini top va oraliqlarni sana."],
   [57,3,"bird-chart","Quşlar kundaligi","Kuzatuvdan diagrammaga","Matematika","▥","Qushlar ro‘yxatini o‘qib, har bir turga mos ustun qur."],
   [58,4,"rover-route","Qutb roboti","Buyruqlar yo‘lini tuz","Mantiq","◆","Robot uchun qadamlarni ter va dasturingni ishga tushir."]

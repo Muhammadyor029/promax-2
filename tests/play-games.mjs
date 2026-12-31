@@ -384,7 +384,8 @@ function playQuestion(game) {
     }
     case 'magic-zap': {
       const old = labels[0].value;
-      const pair = Object.entries({sh:'Ş',ch:'Ç',"o'":'Ö',"g'":'Ğ',"'":'ʼ'}).find(([pattern])=>old.includes(pattern));
+      assert.deepEqual(all('.edu-opt').map(button=>button.dataset.l).sort(), ['Ş','Ç','Ö','Ğ'].sort());
+      const pair = Object.entries({sh:'Ş',ch:'Ç',"o'":'Ö',"g'":'Ğ'}).find(([pattern])=>old.includes(pattern));
       assert(pair,old);
       checkChoice(pair[1],'.edu-opt','l');
       break;
@@ -795,7 +796,7 @@ Object.defineProperty(level, 'value', { value: chosenLevel });
 level.dispatchEvent(new window.Event('change'));
 assert.deepEqual(portals.filter(card => !card.hidden).map(card => Number(card.dataset.gameId)),
   EDU_ITEMS.filter(item => item.year === chosenLevel).map(item => item.id));
-for (const [locale, title] of [['ru','Игры'], ['en','Games'], ['kaa','Oyınlar'], ['uz','O‘yinlar']]) {
+for (const [locale, title] of [['ru','Игры'], ['en','Games'], ['kaa','Oyınlar'], ['uz','Öyinlar']]) {
   window.__alifLang = locale;
   window.dispatchEvent(new window.Event('alif:lang'));
   assert.equal(text('.quest-page-title h1'), title);
