@@ -1,5 +1,8 @@
 export {
   Box3,
+  BufferAttribute,
+  DirectionalLight,
+  HemisphereLight,
   CanvasTexture,
   CapsuleGeometry,
   CircleGeometry,

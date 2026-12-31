@@ -1393,7 +1393,14 @@ window.gsap = gsap;
       const botInner = new THREE.Group();
       botInner.name = 'Qirov';
       botRoot.add(botInner);
-      const eyes = THREE.buildPenguin(THREE, botInner, enhanceBotMaterial);
+      const softSky = new THREE.HemisphereLight(0xfff3df,0x8983ae,1.25);
+      const key = new THREE.DirectionalLight(0xffecd3,1.8);
+      key.position.set(-3,5,5);
+      const rim = new THREE.DirectionalLight(0xc3ddff,1.25);
+      rim.position.set(3,2,-3);
+      scene.add(softSky,key,rim);
+      let poseTime=0, greetUntil=0;
+      const {eyes,pose} = THREE.buildPenguin(THREE, botInner, enhanceBotMaterial);
 
       // Center on bounding box
       const bbox = new THREE.Box3().setFromObject(botInner);
@@ -1401,9 +1408,7 @@ window.gsap = gsap;
       const bSize = new THREE.Vector3();
       bbox.getCenter(bCenter);
       bbox.getSize(bSize);
-      botInner.children.forEach((child) => {
-        child.position.sub(bCenter);
-      });
+      botInner.position.sub(bCenter);
 
       const centeredBox = new THREE.Box3().setFromObject(botInner);
       botUniforms.uMinY.value = centeredBox.min.y;
@@ -1952,12 +1957,9 @@ window.gsap = gsap;
       let hasMouseMoved = false;
       let botTargetRot = touch ? { x: 0, y: 0, z: 0 } : { x: -0.03, y: 0.12, z: 0.035 };
       let botCurrRot = { x: botTargetRot.x, y: botTargetRot.y, z: botTargetRot.z };
-      const floatState = { phase: 0, speed: 1, amplitude: 1 };
       const shakeState = { y: 0 };
-      const clickAnimRot = { x: 0, y: 0, z: 0 };
       let isSleeping = false;
       let isClickFrozen = false;
-      let hitToggle = false;
       let lensActive = false;
       let lastActivityTime = performance.now();
       let blinkTimer = null;
@@ -1993,8 +1995,7 @@ window.gsap = gsap;
         lastActivityTime = performance.now();
         if (!isSleeping) return;
         isSleeping = false;
-        gsap.to(floatState, { speed: 1, amplitude: 1, duration: 0.8, ease: 'power2.out' });
-        eyes.forEach((eye) => gsap.to(eye.scale, { y: 1, duration: 0.15, ease: 'power2.out' }));
+        eyes.forEach((eye) => gsap.to(eye.scale, { y: .87, duration: 0.15, ease: 'power2.out' }));
         triggerHeadShake();
       }
 
@@ -2003,7 +2004,6 @@ window.gsap = gsap;
         isSleeping = true;
         eyes.forEach((eye) => gsap.to(eye.scale, { y: 0.2, duration: 1.1, ease: 'power2.inOut' }));
         gsap.to(botTargetRot, { x: 0.42, y: 0, z: 0.12, duration: 1.4, ease: 'power2.inOut' });
-        gsap.to(floatState, { speed: 0.35, amplitude: 1.6, duration: 1.6, ease: 'power2.inOut' });
       }
 
       function fireLensAndBotReaction() {
@@ -2039,32 +2039,8 @@ window.gsap = gsap;
           }
         });
 
-        hitToggle = !hitToggle;
-        if (hitToggle) {
-          // Recoil
-          eyes.forEach((eye) => gsap.to(eye.scale, { y: 0.15, duration: 0.16, ease: 'power3.out' }));
-          const tl = gsap.timeline({
-            onComplete: () => {
-              isClickFrozen = false;
-              triggerHeadShake();
-            }
-          });
-          tl.to(clickAnimRot, { x: -0.45, y: 0.18, duration: 0.16, ease: 'power3.out' })
-            .to(clickAnimRot, { x: 0, y: 0, duration: 0.9, ease: 'elastic.out(1, 0.45)' });
-          eyes.forEach((eye) => gsap.to(eye.scale, { y: 1, duration: 0.4, delay: 0.25, ease: 'power2.out' }));
-        } else {
-          // Spin + Z wobble
-          const tl = gsap.timeline({
-            onComplete: () => {
-              clickAnimRot.y = 0;
-              isClickFrozen = false;
-              triggerHeadShake();
-            }
-          });
-          tl.to(clickAnimRot, { y: Math.PI * 2, duration: 1.1, ease: 'power3.inOut' }, 0)
-            .to(clickAnimRot, { z: 0.25, duration: 0.35, ease: 'power2.out' }, 0)
-            .to(clickAnimRot, { z: 0, duration: 0.75, ease: 'elastic.out(1, 0.5)' }, 0.35);
-        }
+        greetUntil = poseTime + 2;
+        gsap.delayedCall(.45, () => { isClickFrozen = false; });
       }
 
       // Raycasting & input for About
@@ -2236,19 +2212,16 @@ window.gsap = gsap;
           botCurrRot.y += (botTargetRot.y - botCurrRot.y) * rotEase;
           botCurrRot.z += (botTargetRot.z - botCurrRot.z) * rotEase;
         }
-        botRoot.rotation.set(
-          botCurrRot.x + clickAnimRot.x,
-          botCurrRot.y + clickAnimRot.y,
-          botCurrRot.z + clickAnimRot.z
-        );
 
-        let floatY = 0;
-        if (!reducedMotion) {
-          floatState.phase += dt * 1.5 * floatState.speed;
-          const targetFloat = Math.sin(floatState.phase) * 0.2 * floatState.amplitude * botUniforms.uReveal.value;
-          floatY = botRoot.position.y + (targetFloat - botRoot.position.y) * rotEase;
+
+        if (!reducedMotion && !isSleeping) {
+          poseTime += dt;
+          const greeting = Math.sin(Math.PI * THREE.MathUtils.clamp((poseTime % 10 - 5) / 3, 0, 1));
+          const remaining = greetUntil - poseTime;
+          const wave = THREE.MathUtils.smoothstep(remaining, 0, .35) * (1 - THREE.MathUtils.smoothstep(remaining, 1.55, 2));
+          pose(poseTime,botCurrRot.y,botCurrRot.x,Math.max(greeting,wave));
         }
-        botRoot.position.y = floatY + shakeState.y;
+        botRoot.position.y = reducedMotion ? 0 : shakeState.y*.15;
         botUniforms.uBotCenter.value.copy(botRoot.position);
 
 

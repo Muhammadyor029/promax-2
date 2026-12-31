@@ -275,10 +275,41 @@ html[data-theme] body[data-scene] button.mascot:not(:focus-visible) { outline:0;
   content:''; position:absolute; inset:0; pointer-events:none; background-image:var(--portrait);
   background-size:400% 100%; background-position:0 center; background-repeat:no-repeat;
 }
-.mascot.has-portrait[data-facing="left"]::after { background-position:33.333333% center; }
-.mascot.has-portrait[data-facing="right"]::after { background-position:66.666667% center; }
-.mascot.has-portrait:is(.is-blink,.is-sleep)::after { background-position:100% center; }
+.mascot.has-portrait::after { background-size:500% 400%; background-position:var(--gaze,0%) top; }
+.mascot.has-portrait[data-facing="left"] { --gaze:25%; }
+.mascot.has-portrait[data-facing="right"] { --gaze:50%; }
+.mascot.has-portrait:is(.is-blink,.is-sleep)::after { background-position:75% 0%; }
 @media (prefers-reduced-motion:no-preference) {
-  .mascot.has-portrait::after { animation:mascot-float 4.2s ease-in-out infinite; }
-  .mascot.has-portrait.is-hop::after { animation:mascot-hop .7s var(--ease) 1; }
+  .mascot.has-portrait:not(.is-sleep)::after { animation:qirov-steps 9s steps(1,end) infinite; }
+  .mascot.has-portrait.is-blink::after { background-position:75% 0% !important; }
+}
+@keyframes qirov-steps {
+  0% { background-position:var(--gaze,0%) 0%; }
+  20% { background-position:100% 0%; }
+  21.6% { background-position:0% 33.333333333333336%; }
+  23.2% { background-position:25% 33.333333333333336%; }
+  24.8% { background-position:50% 33.333333333333336%; }
+  26.4% { background-position:75% 33.333333333333336%; }
+  28% { background-position:100% 33.333333333333336%; }
+  29.6% { background-position:0% 66.66666666666667%; }
+  31.2% { background-position:25% 66.66666666666667%; }
+  32.8% { background-position:100% 0%; }
+  34.4% { background-position:0% 33.333333333333336%; }
+  36% { background-position:25% 33.333333333333336%; }
+  37.6% { background-position:50% 33.333333333333336%; }
+  39.2% { background-position:75% 33.333333333333336%; }
+  40.8% { background-position:100% 33.333333333333336%; }
+  42.4% { background-position:0% 66.66666666666667%; }
+  44% { background-position:25% 66.66666666666667%; }
+  46% { background-position:var(--gaze,0%) 0%; }
+  64% { background-position:50% 66.66666666666667%; }
+  65.8% { background-position:75% 66.66666666666667%; }
+  67.6% { background-position:100% 66.66666666666667%; }
+  69.4% { background-position:0% 100%; }
+  71.2% { background-position:25% 100%; }
+  73% { background-position:50% 100%; }
+  74.8% { background-position:75% 100%; }
+  76.6% { background-position:100% 100%; }
+  79% { background-position:var(--gaze,0%) 0%; }
+  100% { background-position:var(--gaze,0%) 0%; }
 }
