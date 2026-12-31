@@ -269,3 +269,16 @@ button.mascot { appearance:none; padding:0; border:0; background:transparent; bo
 }
 
 html[data-theme] body[data-scene] button.mascot:not(:focus-visible) { outline:0; box-shadow:none; }
+
+.mascot.has-portrait svg { visibility:hidden; }
+.mascot.has-portrait::after {
+  content:''; position:absolute; inset:0; pointer-events:none; background-image:var(--portrait);
+  background-size:400% 100%; background-position:0 center; background-repeat:no-repeat;
+}
+.mascot.has-portrait[data-facing="left"]::after { background-position:33.333333% center; }
+.mascot.has-portrait[data-facing="right"]::after { background-position:66.666667% center; }
+.mascot.has-portrait:is(.is-blink,.is-sleep)::after { background-position:100% center; }
+@media (prefers-reduced-motion:no-preference) {
+  .mascot.has-portrait::after { animation:mascot-float 4.2s ease-in-out infinite; }
+  .mascot.has-portrait.is-hop::after { animation:mascot-hop .7s var(--ease) 1; }
+}

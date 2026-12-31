@@ -400,6 +400,15 @@ function dressPenguin() {
   if (mascot.dataset.season !== season) {
     mascot.dataset.season = season;
     mascot.innerHTML = penguinArt(season);
+    mascot.classList.remove('has-portrait');
+    const portrait = new Image();
+    portrait.alt = '';
+    portrait.src = '/assets/qirov-' + season + '.webp';
+    portrait.decode().then(() => {
+      if (mascot.dataset.season !== season) return;
+      mascot.style.setProperty('--portrait', 'url("' + portrait.src + '")');
+      mascot.classList.add('has-portrait');
+    }).catch(() => {});
   }
 }
 dressPenguin();
@@ -449,6 +458,7 @@ function lookAtPointer() {
   if (paused || document.hidden || mascot.classList.contains('is-sleep')) return;
   const {left, top, width, height} = mascot.getBoundingClientRect();
   const dx = pointerX - left - width / 2, dy = pointerY - top - height / 2;
+  mascot.dataset.facing = Math.abs(dx) < 45 ? 'front' : dx < 0 ? 'left' : 'right';
   const distance = Math.max(150, Math.hypot(dx,dy));
   mascot.style.setProperty('--ex', (dx / distance * 2.6).toFixed(1));
   mascot.style.setProperty('--ey', (dy / distance * 2).toFixed(1));

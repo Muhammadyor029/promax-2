@@ -6,7 +6,7 @@ export function buildPenguin(THREE, group, materialEffect, season = seasonForMon
   function paint(color) {
     if (!paints.has(color)) {
       paints.set(color, materialEffect(new THREE.MeshPhysicalMaterial({
-        color, roughness: 0.68, metalness: 0, emissive: color, emissiveIntensity: 0.28
+        color, roughness: 0.78, metalness: 0, emissive: color, emissiveIntensity: 0.28
       })));
     }
     return paints.get(color);
@@ -19,30 +19,42 @@ export function buildPenguin(THREE, group, materialEffect, season = seasonForMon
     parent.add(mesh);
     return mesh;
   }
-  const down = '#fff3e5', plum = '#454362', bill = '#efab76';
+  const down = '#fff4e9', plum = '#534a72', bill = '#efab76';
   oval('body', plum, [0,-0.36,0], [.72,.85,.58]);
   oval('belly', down, [0,-.4,.32], [.58,.66,.34]);
-  oval('head', plum, [0,.42,.02], [.72,.65,.61]);
+  oval('head', plum, [0,.42,.02], [.747,.685,.62]);
+  oval('face mask',down,[0,.28,.495],[.47,.32,.163]);
   const eyes = [];
   for (const side of [-1,1]) {
     oval('cheek', down, [side*.23,.37,.43], [.36,.4,.22]);
     const eye = new THREE.Group();
     eye.name = 'eye';
-    eye.position.set(side*.25,.45,.63);
+    eye.position.set(side*.245,.445,.665);
     group.add(eye);
-    oval('pupil','#252039',[0,0,0],[.072,.099,.042],eye);
-    oval('glint','#ffffff',[.018,.036,.035],[.023,.023,.012],eye);
+    const ink = oval('eye contour','#2c233c',[0,0,0],[.119,.148,.054],eye);
+    ink.rotation.z = -side*.10;
+    oval('iris','#66639a',[0,-.009,.032],[.098,.122,.036],eye);
+    oval('lower iris','#9dbdd4',[0,-.058,.056],[.074,.056,.018],eye);
+    oval('pupil','#372a49',[0,.011,.060],[.052,.084,.022],eye);
+    oval('catchlight','#fffaf3',[-.038,.057,.077],[.033,.038,.012],eye);
+    oval('reflected light','#ecedff',[.046,-.058,.076],[.015,.018,.009],eye);
     eyes.push(eye);
-    oval('blush','#dfa9a9',[side*.39,.30,.63],[.088,.032,.017]);
-    oval('foot',bill,[side*.35,-1.12,.16],[.28,.115,.34]).rotation.y = side*.22;
+    oval('blush','#eca9ac',[side*.407,.29,.637],[.089,.034,.019]);
+    oval('foot',bill,[side*.32,-1.045,.23],[.28,.115,.34]).rotation.y = side*.22;
     const wing = oval('flipper',plum,[side*.68,side===1?-.08:-.37,.02],[.16,.54,.25]);
     wing.rotation.z = side===1 ? -.86 : -.32;
   }
-  oval('beak',bill,[0,.28,.69],[.14,.083,.16]);
-  oval('scarf','#8b7eba',[0,-.09,.025],[.71,.13,.6]);
+  oval('lower bill','#d68e65',[.005,.247,.70],[.113,.063,.11]);
+  oval('beak',bill,[0,.285,.71],[.141,.068,.16]);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.585,.093,10,40), paint('#9282bc'));
+  collar.rotation.x = Math.PI / 2 - .09;
+  collar.scale.set(1.09,1,.86);
+  collar.position.set(0,-.09,.055);
+  group.add(collar);
   oval('scarf end','#ab9ace',[.40,-.29,.49],[.115,.22,.06]).rotation.z=.28;
   const jewel = oval('star clasp','#ffdfa4',[.10,-.1,.616],[.078,.078,.025]);
   jewel.geometry = new THREE.CylinderGeometry(1,1,1,4);
+  jewel.scale.set(.078,.032,.093);
   jewel.rotation.x = Math.PI/2;
   const crown = (color,position,scale) => oval('hat',color,position,scale);
   if (season === 'winter') {
