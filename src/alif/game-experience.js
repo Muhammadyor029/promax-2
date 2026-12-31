@@ -19,7 +19,9 @@ const themes = [
   ['#c4f3ff','#3660a0','ink'], ['#ffebba','#514698','sky'], ['#afffe1','#245570','garden'],
   ['#ffe3ac','#744270','sun'], ['#eec6ff','#55388a','book'], ['#96edff','#27557f','water'],
   ['#c0ffdf','#30667e','garden'], ['#cfdaff','#3f357e','sky'], ['#baffe3','#1e6180','orbit'],
-  ['#95f1ff','#225886','water'], ['#ffdeb4','#814862','sun'], ['#ead4ff','#614586','rail']
+  ['#95f1ff','#225886','water'], ['#ffdeb4','#814862','sun'], ['#ead4ff','#614586','rail'],
+  ['#f2ddff','#663e83','book'], ['#e7f8ff','#42567c','rail'],
+  ['#bffae4','#36596a','garden'], ['#c5ddff','#41427f','sky']
 ];
 
 export function styleGame(element,item) {

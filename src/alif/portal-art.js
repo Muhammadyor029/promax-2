@@ -355,6 +355,31 @@ export function paintPortalFigure(ctx,item,time,x,y,size) {
         local(6+wave*3,-9-wave*3,0,()=>path('M0 0V-65Q50-64 64-18Z',ice));
         for(let j=1;j<6;j++) local(0,0,j*tau/6,()=>{line(0,0,0,-61,pearl);gem(19,-35,10);});
         break;
+      case 'letter-press':
+        path('M-59-35H59V49H-59Z',deep,metal,5);
+        mark('Ş',0,26,62);
+        line(-42,-49,42,-49,pearl,6);
+        break;
+      case 'ribbon-ruler':
+        local(0,0,-.32,()=>{
+          path('M-74-24H74V24H-74Z',ice,metal,4);
+          for(let j=0;j<11;j++) line(-60+12*j,-22,-60+12*j,j%2?-9:0,deep,3);
+        });
+        break;
+      case 'bird-chart':
+        [23,57,40].forEach((h,i)=>{
+          const x=-45+i*32;
+          path(`M${x} 42v-${h}h22v${h}Z`,i===1?ice:violet,pearl,3);
+        });
+        mark('✦',0,-34,30);
+        break;
+      case 'rover-route':
+        line(-57,33,0,33,metal,6);
+        line(0,33,0,-31,metal,6);
+        line(0,-31,44,-31,metal,6);
+        gem(-57,33,15,wave);
+        star(45,-32,.48,0);
+        break;
       case 'word-ladder':
         ['A','B','D'].forEach((c,i)=>local(-48+48*i,41-41*i,0,()=>{
           path('M-24-25H24V25H-24Z',deep,metal,4);

@@ -4270,9 +4270,9 @@ export function openEduGame(item, onClose) {
       const options = EDU_ITEMS.filter((game) => forGrade(game) && !['name-wheel', 'final-mix'].includes(game.gameType));
       if (item.id === 40) {
         const pools = [
-          [1, 4, 5, 6, 7, 8, 9, 22, 28, 29, 30, 32, 33, 35, 36, 39, 47, 54],
-          [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 34, 37, 46, 49, 52, 53],
-          [23, 25, 26, 27, 31, 38, 42, 43, 44, 45, 48, 50, 51]
+          [1, 4, 5, 6, 7, 8, 9, 22, 28, 29, 30, 32, 33, 35, 36, 39, 47, 54, 55],
+          [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 34, 37, 46, 49, 52, 53, 56, 57],
+          [23, 25, 26, 27, 31, 38, 42, 43, 44, 45, 48, 50, 51, 58]
         ];
         mix = pools.map((ids, i) => pickFreshBatch(`trip-${i}`, options.filter((game) => ids.includes(game.id)), 1, (game) => game.id)[0]);
       } else {

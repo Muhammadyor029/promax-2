@@ -7,11 +7,11 @@ import { createPortalLaunch } from './portal-launch.js';
 import { openEduGame, isEduGameOpen } from './edu-engine.js';
 
 const families = {
-  letters: [5, 6, 7, 29, 39],
-  math: [15, 16, 17, 18, 19, 20, 21, 37, 46, 49, 52, 53],
+  letters: [5, 6, 7, 29, 39, 55],
+  math: [15, 16, 17, 18, 19, 20, 21, 37, 46, 49, 52, 53, 56, 57],
   numbers: [10, 11, 12, 13, 14, 34],
   memory: [23, 38, 44],
-  logic: [25, 26, 27, 31, 42, 45, 48, 51],
+  logic: [25, 26, 27, 31, 42, 45, 48, 51, 58],
   drawing: [2, 43, 50],
   words: [8, 9, 28, 30, 36, 47, 54],
   special: [1, 3, 4, 22, 32, 33, 35],
@@ -51,7 +51,7 @@ const labels = {
   ru: ['Игры', 'Выбери класс и играй!', 'Поиск игр', 'Все', 'Все уровни', 'Категория', 'Уровень', 'Игры не найдены.'],
   en: ['Games', 'Choose your grade and play!', 'Search games', 'All', 'All levels', 'Category', 'Level', 'No matching games.']
 };
-const normalize = value => value.toLocaleLowerCase('uz').replace(/[ʻ‘’`ʼ]/g, "'");
+const normalize = value => value.toLocaleLowerCase('uz').replace(/[ʻ‘’`ʼ]/g, "'").replace(/ş/g,'sh').replace(/ç/g,'ch').replace(/ö/g,"o'").replace(/ğ/g,"g'");
 
 export function createQuestCatalog(section, items) {
   section.classList.add('quest-catalog');

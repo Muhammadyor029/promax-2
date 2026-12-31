@@ -52,7 +52,11 @@ const rows = [
   [51,'Teskari amal','Bir xil tugmani ikki marta bossang, o‘zgargan chiroqlar avvalgi holatiga qaytadi.','O‘chiq chiroq 3 marta almashdi. Hozir qanday?','Yoniq','O‘chiq','Bilmaymiz','Birinchi safar yonadi, keyin o‘chadi, uchinchi safar yana yonadi.'],
   [52,'Suyuqlik hajmi','Idishdan idishga suv quysak, to‘kilmasa, jami suv miqdori o‘zgarmaydi.','7 litr suvdan bo‘sh 4 litrli idishni to‘ldirding. Birinchi idishda qancha qoldi?','3 litr','4 litr','11 litr','7 − 4 = 3. Ikki idishdagi suv jami 3 + 4 = 7 litr.'],
   [53,'Kasrlar','Bir butunni 12 teng bo‘lakka bo‘lsak, yarmi 6 ta, choragi 3 ta bo‘lak bo‘ladi.','12 bo‘lakli pirogning uchdan biri necha bo‘lak?','4','3','6','12 ni uchta teng guruhga ajratamiz. 12 ÷ 3 = 4. Demak, 1/3 = 4/12.'],
-  [54,'Bir harf va yangi ma’no','Bir harfni o‘zgartirsak, ma’no o‘zgarishi mumkin. Gul → kul.','QOR so‘zining faqat birinchi harfini almashtir. Qaysi so‘z chiqadi?','BOR','BOL','QOL','Q o‘rniga B qo‘ydik. O va R o‘z joyida qoldi.']
+  [54,'Bir harf va yangi ma’no','Bir harfni o‘zgartirsak, ma’no o‘zgarishi mumkin. Gul → kul.','QOR so‘zining faqat birinchi harfini almashtir. Qaysi so‘z chiqadi?','BOR','BOL','QOL','Q o‘rniga B qo‘ydik. O va R o‘z joyida qoldi.'],
+  [55,"Yangi harf shakllari","Sharf → Şarf, cho‘l → çöl, g‘isht → ğişt.","Qaysi yozuv QO‘SHIQ so‘ziga mos?","QÖŞIQ","QÖÇIQ","QOŞIQ","O‘ o‘rnida Ö, Sh o‘rnida Ş yoziladi. Qolgan harflar joyida turadi."],
+  [56,"Uzunlikni o‘lchash","Boshlanish belgisi 2, oxiri 8 bo‘lsa, uzunlik 8 − 2 = 6 sm.","Ip 3 sm belgisidan 8 sm gacha yotibdi. Uzunligi qancha?","5 sm","8 sm","11 sm","Boshlanish belgisini oxirgi belgidan ayiramiz. 8 − 3 = 5 sm."],
+  [57,"Kuzatuv va diagramma","Uchta kabutar qayd etilsa, kabutar ustuni 3 birlik bo‘ladi.","Kabutar ustuni 4, qarg‘a ustuni 2. Jami nechta qush?","6","2","8","Ikki tur sonini qo‘shamiz. 4 + 2 = 6 ta qush."],
+  [58,"Buyruqlar ketma-ketligi","Robot har buyruqda bitta katak yuradi. Ikki marta → ikki katak o‘ngga olib boradi.","Robot markazdan ↑, →, ↓ yurdi. U markazning qayerida?","O‘ngida","Chapida","Tepasida","Yuqoriga va pastga qadamlar bir-birini qoplaydi. Bitta o‘ngga qadam qoladi."]
 ];
 
 export const lessons = new Map(rows.map(([id,topic,example,question,answer,b,c,reason])=>

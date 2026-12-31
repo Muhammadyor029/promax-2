@@ -157,3 +157,32 @@ html[data-theme] #edu-modal .sc-game .sc-sky button { width: 44px; border-radius
   html[data-theme] #edu-modal.school-game #edu-body { padding-inline: 0; }
   .sc-note { min-height: 3.8em; }
 }
+
+.lab-proof,.lab-ruler,.lab-bars,.lab-route {
+  width:min(100%,24rem); margin:.4rem auto; box-sizing:border-box;
+  border:1px solid #a3a3c8; border-radius:16px; background:linear-gradient(145deg,#272848,#20233e);
+  color:#faf5ff;
+}
+.lab-proof { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.65rem 1rem; padding:1rem; text-align:left; }
+.lab-proof small { color:#e4d8ed; }
+.lab-proof b,.lab-proof strong { font:700 clamp(1.4rem,5vw,2.25rem) Georgia,serif; letter-spacing:.06em; }
+.lab-proof i { color:#c1efff; font-style:normal; }
+.lab-keys { display:flex; flex-wrap:wrap; gap:.4rem; justify-content:center; align-items:center; margin:.55rem auto; }
+.lab-keys button { min-width:44px!important; }
+.lab-ruler { padding:1.3rem 1.1rem .8rem; }
+.lab-scale { position:relative; padding-top:1.2rem; margin:0 .4rem; }
+.lab-scale>i { position:absolute; top:0; height:.85rem; background:linear-gradient(#fff1f6,#d6b1ec 55%,#b291c9); border-radius:3px; }
+.lab-scale>div { display:flex; justify-content:space-between; position:relative; border-top:2px solid #ccdafa; }
+.lab-scale span { display:grid; justify-items:center; width:0; font:700 .9rem monospace; }
+.lab-scale span::before { content:''; width:1px; height:.6rem; background:#e7eafe; }
+.lab-journal { display:flex; justify-content:center; gap:.35rem; flex-wrap:wrap; }
+.lab-journal span { padding:.2rem .55rem; border:1px solid currentColor; border-radius:12px; }
+.lab-bars { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:.5rem; gap:.3rem; }
+html[data-theme] #edu-modal .lab-bars button { grid-template-rows:1.3rem 4rem 1.4rem; padding:.3rem; font-size:.9rem; }
+.lab-bars i { align-self:end; height:calc(var(--units)*.75rem); width:48%; background:linear-gradient(90deg,#8acedb,#e7f6fe); border-radius:4px 4px 0 0; }
+.lab-route { display:grid; grid-template-columns:repeat(3,1fr); max-width:9rem; gap:3px; padding:5px; }
+.lab-route span { display:grid; place-items:center; aspect-ratio:1.3; background:#3e4568; border-radius:4px; }
+.lab-route [data-cell="Manzil"] { color:#ffe9bb; }
+.lab-route [data-cell="Robot"] { color:#a9ffff; }
+.lab-route [data-cell="Tosh"] { background:#17192d; color:#a8a5c7; }
+.lab-program { text-align:center; letter-spacing:.15em; font-weight:800; min-height:1.6rem; }

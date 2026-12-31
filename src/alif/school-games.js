@@ -1,5 +1,7 @@
 import { expeditions } from './expeditions.js';
 
+import { workshopGames } from './workshop-games.js';
+
 const games = [
   [43,1,'ice-mirror','Muz ko‘zgusi','Naqshni aks ettir','Ijod','❖','Chiziqdan bir xil uzoqlikdagi kataklarni top. O‘ngdagi katakni yana bossang, u o‘chadi.'],
   [44,1,'star-hide','Yashirin yulduzlar','Joyini eslab qol','Mantiq','✦','Yulduzlarning joyini eslab qol. «Yashir»ni bos, so‘ng o‘sha kataklarni och.'],
@@ -12,7 +14,11 @@ const games = [
   [51,3,'polar-lights','Qutb chiroqlari','Hammasini yoq','Mantiq','☀','Bir katakka bossang, u va tepasi, pasti, ikki yonidagi chiroqlar almashadi. Qayta bossang, orqaga qaytadi.'],
   [52,4,'spring-water','Muz buloq','Suvni aniq o‘lcha','Matematika','◒','Bir idishdan boshqasiga quyishda suv birinchi idish bo‘shaguncha yoki ikkinchisi to‘lguncha oqadi.'],
   [53,4,'slice-lab','Kasrli pirog','Ulushlarni birlashtir','Matematika','½','Bir butun pirog 12 teng bo‘lak. Masalan, 1/3 ulush 4 bo‘lakka teng.'],
-  [54,4,'word-ladder','So‘z zinasi','Bitta harfni almashtir','Öqiş','A→B','Har qadamda faqat bitta harf o‘zgaradi. Harflarning joyini almashtirma.']
+  [54,4,'word-ladder','So‘z zinasi','Bitta harfni almashtir','Öqiş','A→B','Har qadamda faqat bitta harf o‘zgaradi. Harflarning joyini almashtirma.'],
+  [55,1,"letter-press","Harf bosmaxonasi","Eski va yangi yozuv","Yangi Alifbo","Ş","Avvalgi yozuvga qarab bo‘sh joyga yangi harf muhrini bos."],
+  [56,2,"ribbon-ruler","Kumuş tasma","Chizg‘ich bilan o‘lcha","Matematika","↔","Tasmaning ikki uchini top va oraliqlarni sana."],
+  [57,3,"bird-chart","Quşlar kundaligi","Kuzatuvdan diagrammaga","Matematika","▥","Qushlar ro‘yxatini o‘qib, har bir turga mos ustun qur."],
+  [58,4,"rover-route","Qutb roboti","Buyruqlar yo‘lini tuz","Mantiq","◆","Robot uchun qadamlarni ter va dasturingni ishga tushir."]
 ];
 
 export const schoolItems = games.map(([id,grade,gameType,title,subGlyph,category,glyph,desc]) => ({
@@ -307,6 +313,7 @@ function ladder({r,view,note,win,fail}) {
 
 const activities={
   ...expeditions,
+  ...workshopGames,
   'ice-mirror':mirror,'star-hide':memory,'pine-order':forest,
   'snow-market':market,'word-hunt':hunt,'ice-pipes':pipes,
   'winter-garden':garden,'one-stroke':stroke,'polar-lights':lights,

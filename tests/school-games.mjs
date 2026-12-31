@@ -92,6 +92,20 @@ export function playSchool(game,{find,all,hit,text,stars,nums}) {
     }
     case 53: solve([2,'undo',...[[3,2],[4,3],[6,3,2]][r]]);break;
     case 54: solve([['BOR','BOL','BEL'],['KUN','KUL','GUL','PUL'],['SON','SOT','SUT','KUT']][r]);break;
+    case 55:
+      click('Ö'); solve([['Ş'],['Ç','Ö'],['Ğ','Ş']][r]); break;
+    case 56: {
+      const [from, to] = nums(find('.lab-ruler').getAttribute('aria-label'));
+      click('measure'); solve(Array(to-from).fill('plus')); click('measure'); break;
+    }
+    case 57:
+      click('verify');
+      all('.lab-journal span').forEach(el=>click(['Çumçuq','Kabutar','Qarğa'].indexOf(el.textContent)));
+      click('verify'); break;
+    case 58:
+      solve(['left','run','undo']);
+      solve([['right','right','down','down'],['down','down','right','right','up','up'],['up','up','right','down','right','down']][r]);
+      click('run'); break;
     default: throw Error(game.title);
   }
   click('reset');
