@@ -318,3 +318,17 @@ html[data-theme] body #dock.dock :is(a,button):focus-visible { outline:2px solid
   #view-projects .quest-portal.is-launching .quest-portal-pane::before { content:none; }
   #view-projects .quest-portal.is-launching .quest-portal-art { transform:none; }
 }
+
+@media (max-width:560px) {
+  html[data-theme] body[data-scene] #dock.dock .dock-tab { align-self:stretch; }
+  html[data-theme] body[data-scene] #dock.dock .dock-tab:not([aria-current="page"]) {
+    color:var(--quest-text); border:1px solid transparent; background:transparent; box-shadow:none;
+  }
+  body:is([data-scene="projects"],[data-scene="math"],[data-scene="alphabet"]) .mascot:not(.is-center) {
+    top:auto; left:auto; right:max(10px,env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom));
+  }
+  body:is([data-scene="projects"],[data-scene="math"],[data-scene="alphabet"]) .mascot-bubble {
+    top:auto; left:auto; right:max(12px,env(safe-area-inset-right)); bottom:calc(62px + env(safe-area-inset-bottom));
+    border-radius:16px 16px 4px 16px;
+  }
+}
