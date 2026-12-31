@@ -250,6 +250,11 @@ function applyLang() {
   const codeEl = $('#lang-code');
   if (codeEl) codeEl.textContent = cur ? cur.short : 'UZ';
   document.querySelectorAll('.lang-opt').forEach((b) => b.classList.toggle('is-active', b.dataset.lang === lang));
+  document.querySelectorAll('#dock .dock-tab').forEach(link => {
+    link.title = link.querySelector('.dock-tab-label').textContent;
+  });
+  const menuNames = {uz:'Sozlamalar va yo‘riqnoma',kaa:'Sazlamalar hám qollanba',ru:'Настройки и руководство',en:'Settings and guide'};
+  $('#dock-menu-btn').setAttribute('aria-label', menuNames[lang]);
   renderChips();
   renderGuide();
   const guideNavBtn = $('#nav-guide');
@@ -297,6 +302,27 @@ function closeLangPop(restoreFocus = false) {
   langBtn.setAttribute('aria-expanded', 'false');
   langPop.setAttribute('aria-hidden', 'true');
 }
+const compactNav = matchMedia('(max-width: 600px), (pointer: coarse) and (max-width: 930px) and (max-height: 550px)');
+const compactTools = $('#compact-tools');
+const compactItems = [$('#kids-total'), ...(document.body.dataset.scene === 'gallery' ? [$('.sphere-lessons-link')] : []), langBtn, langPop];
+const originalSlots = compactItems.map(item => {
+  const slot = document.createComment('dock');
+  item.before(slot);
+  return slot;
+});
+function arrangeCompactTools() {
+  closeLangPop();
+  compactItems.forEach((item,index) => {
+    if (compactNav.matches) compactTools.append(item);
+    else originalSlots[index].after(item);
+  });
+}
+arrangeCompactTools();
+compactNav.addEventListener('change', arrangeCompactTools);
+compactTools.addEventListener('click', event => {
+  if (event.target.closest('.sphere-lessons-link')) $('#dock-menu-btn').click();
+});
+
 langBtn.addEventListener('click', (e) => { e.stopPropagation(); langPop.classList.contains('is-open') ? closeLangPop() : openLangPop(); });
 document.addEventListener('pointerdown', (e) => {
   if (!langPop.contains(e.target) && !langBtn.contains(e.target)) closeLangPop();

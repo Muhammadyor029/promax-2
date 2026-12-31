@@ -332,3 +332,47 @@ html[data-theme] body #dock.dock :is(a,button):focus-visible { outline:2px solid
     border-radius:16px 16px 4px 16px;
   }
 }
+
+.compact-tools { display:none; }
+@media (max-width: 600px), (pointer: coarse) and (max-width: 930px) and (max-height: 550px) {
+  html[data-theme] body[data-scene] #dock.dock {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)) 44px 44px;
+    grid-template-rows:44px; align-items:center; justify-content:center; gap:1px;
+    box-sizing:border-box; width:min(354px,calc(100% - 16px)); height:52px;
+    padding:3px 4px; border-radius:15px; overflow:visible;
+  }
+  html[data-theme] body[data-scene] #dock.dock .dock-tab {
+    display:grid; place-items:center; grid-row:1; min-width:0; min-height:44px;
+    width:100%; height:44px; margin:0; padding:0; border-radius:10px;
+  }
+  html[data-theme] body[data-scene] #dock.dock .dock-tab-label {
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  #dock.dock .dock-tab .dock-symbol { width:23px; height:23px; }
+  html[data-theme] body[data-scene] #dock.dock :is([data-route="about"],.dock-brand,.dock-sep,#nav-guide,.sphere-lessons-link,#kids-total,#nav-lang) { display:none; }
+  html[data-theme] body[data-scene] #dock.dock :is(#nav-theme,#dock-menu-btn) {
+    grid-row:1; display:grid; place-items:center; justify-self:center; min-width:44px;
+    width:44px; height:44px; min-height:44px; box-sizing:border-box; padding:0; margin:0;
+    background:transparent; border:0; box-shadow:none; border-radius:12px;
+  }
+  html[data-theme] body[data-scene] #dock.dock #dock-menu-btn { grid-column:5; color:var(--quest-text); }
+  #dock.dock #dock-menu-btn .dock-symbol { width:22px; height:22px; }
+  html[data-theme] body[data-scene] #dock.dock #nav-theme { grid-column:6; }
+  #nav-theme::before,#nav-theme::after,#nav-theme :is(.vts-glow,.vts-stars) { display:none; }
+  html[data-theme] #dock.dock #nav-theme .vts-thumb {
+    display:grid; place-items:center; box-sizing:border-box; width:28px; height:28px;
+    background:var(--dock-face); border:1px solid #a5a6c4; border-radius:50%; transform:none; color:var(--quest-text); box-shadow:none;
+  }
+  #nav-theme .vts-icon { width:17px; height:17px; }
+  html[data-theme] body[data-scene] :is(.dock-menu-panel,.lang-pop) { top:calc(max(12px,env(safe-area-inset-top)) + 58px); }
+  #dock-menu-panel { max-height:calc(100dvh - 90px); overflow-y:auto; overscroll-behavior:contain; }
+  #dock-menu-panel .compact-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .compact-tools #kids-total { margin-inline-end:auto; padding:4px 7px; }
+  .compact-tools :is(#nav-lang,.sphere-lessons-link) { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; min-height:44px; color:var(--quest-text); }
+  .compact-tools .dock-symbol { width:19px; height:19px; }
+  .compact-tools #lang-pop { display:none; }
+  .compact-tools #lang-pop.is-open { position:static; display:grid; flex-basis:100%; width:100%; transform:none; opacity:1; }
+  html[data-theme] body[data-scene="projects"] .quest-catalog-shell { padding-top:calc(max(12px,env(safe-area-inset-top)) + 69px); }
+  html[data-theme] body[data-scene] .alpha-host { padding-top:calc(max(12px,env(safe-area-inset-top)) + 68px); }
+}

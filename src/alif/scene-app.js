@@ -165,7 +165,7 @@ window.gsap = gsap;
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       setMenuOpen(!menuOpen);
-      if (menuOpen && e.detail === 0) menuPanel.querySelector('button:not(:disabled)')?.focus();
+      if (menuOpen && e.detail === 0) menuPanel.querySelector('#btn-guide-open')?.focus();
     });
 
     document.addEventListener('pointerdown', (e) => {

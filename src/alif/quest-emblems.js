@@ -25,7 +25,7 @@ const dockSymbols = {
   math: '<rect x="4.7" y="2.6" width="14.6" height="18.8" rx="3"/><path d="M8 7.5h8M8 13h4m-2-2v4m4.5-2h1.8m-1.8 4h1.8"/>',
   guide: '<circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.5 5.9-5.9 2.5 2.5-5.9Z"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>',
   language: '<circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.8" ry="8.6"/><path d="M3.8 12h16.4"/>',
-  settings: '<path d="M3.5 7h5m5 0h7m-17 10h10m5 0h2"/><circle cx="11" cy="7" r="2.3"/><circle cx="16" cy="17" r="2.3"/>'
+  settings: '<path d="M3.5 6h17m-17 6h17m-17 6h17"/>'
 };
 
 function dockEmblem(kind) {
@@ -51,7 +51,7 @@ export function mountQuestEmblems() {
   document.querySelectorAll('[data-quest-emblem]').forEach(element => {
     if (element.querySelector(':scope > .quest-emblem, :scope > .dock-symbol')) return;
     const kind = element.dataset.questEmblem;
-    const inDock = element.closest('#dock') && Object.hasOwn(dockSymbols, kind);
+    const inDock = (element.closest('#dock') || element.id === 'nav-lang') && Object.hasOwn(dockSymbols, kind);
     element.insertAdjacentHTML('afterbegin', inDock ? dockEmblem(kind) : emblem(kind));
   });
   document.addEventListener('visibilitychange', () => {
