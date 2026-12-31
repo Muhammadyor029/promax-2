@@ -1,3 +1,4 @@
+import { penguinArt, seasonForMonth } from './penguin.js';
 import { emblem } from './quest-emblems.js';
 /* VESNA.KIDS — qöşimça qatlam:
    tillar (uz/kaa/ru/en), kontakt, sozlamalar, robot-yordamchi, köz dam oliş taymeri,
@@ -253,6 +254,9 @@ function applyLang() {
   document.querySelectorAll('#dock .dock-tab').forEach(link => {
     link.title = link.querySelector('.dock-tab-label').textContent;
   });
+  const penguinLabel = {uz:'Qirov bilan dam olish', kaa:'Qirov menen dem alıw', ru:'Отдохнуть с пингвином Киров', en:'Take a break with Qirov the penguin'};
+  mascot.title = penguinLabel[lang];
+  mascot.setAttribute('aria-label', mascot.title);
   const menuNames = {uz:'Sozlamalar va yo‘riqnoma',kaa:'Sazlamalar hám qollanba',ru:'Настройки и руководство',en:'Settings and guide'};
   $('#dock-menu-btn').setAttribute('aria-label', menuNames[lang]);
   renderChips();
@@ -388,88 +392,19 @@ function resumeSite() {
 }
 
 // ───────────────────────── ROBOT-YORDAMCHI ─────────────────────────
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const mascot = document.createElement('div');
+const mascot = document.createElement('button');
+mascot.type = 'button';
 mascot.className = 'mascot';
-mascot.setAttribute('role', 'button');
-mascot.setAttribute('aria-label', 'Vesna robot');
-mascot.tabIndex = 0;
-mascot.innerHTML = `
-<svg viewBox="0 0 120 130" aria-hidden="true">
-  <defs>
-    <!-- Studio Chrome Metallic Gradient (matches Alifbo 3D Bot) -->
-    <radialGradient id="mChromeHead" cx="38%" cy="24%" r="76%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="28%" stop-color="#e4e9f5"/>
-      <stop offset="56%" stop-color="#7c859e"/>
-      <stop offset="82%" stop-color="#222738"/>
-      <stop offset="100%" stop-color="#9ca6c2"/>
-    </radialGradient>
-    <linearGradient id="mChromeMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="40%" stop-color="#b8c1d6"/>
-      <stop offset="75%" stop-color="#2a3042"/>
-      <stop offset="100%" stop-color="#e3e8f4"/>
-    </linearGradient>
-    <radialGradient id="mChromeBall" cx="35%" cy="30%" r="70%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="45%" stop-color="#c4cde0"/>
-      <stop offset="100%" stop-color="#2b3145"/>
-    </radialGradient>
-    <radialGradient id="mVisorBlack" cx="42%" cy="28%" r="78%">
-      <stop offset="0%" stop-color="#191c26"/>
-      <stop offset="48%" stop-color="#06070a"/>
-      <stop offset="100%" stop-color="#020203"/>
-    </radialGradient>
-    <linearGradient id="mVisorGloss" x1="15%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="mHaloMetal" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#606982"/>
-      <stop offset="30%" stop-color="#ffffff"/>
-      <stop offset="65%" stop-color="#9ea8c2"/>
-      <stop offset="100%" stop-color="#485068"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Left & Right Chrome Torus Ears + Dark Obsidian Inner Caps -->
-  <g>
-    <ellipse cx="20" cy="60" rx="8.5" ry="12.5" fill="url(#mChromeMetal)" stroke="#1a1f2d" stroke-width="1"/>
-    <ellipse cx="19" cy="60" rx="4.2" ry="7.2" fill="#06070b"/>
-    <ellipse cx="100" cy="60" rx="8.5" ry="12.5" fill="url(#mChromeMetal)" stroke="#1a1f2d" stroke-width="1"/>
-    <ellipse cx="101" cy="60" rx="4.2" ry="7.2" fill="#06070b"/>
-  </g>
-
-  <!-- Chrome Antenna Stem & Chrome Silver Sphere -->
-  <rect x="57.6" y="13" width="4.8" height="16" rx="2" fill="url(#mChromeMetal)"/>
-  <circle cx="60" cy="10.5" r="5.5" fill="url(#mChromeBall)"/>
-
-  <!-- Wide-Oval Studio Chrome Head (1.1 x 1.0) -->
-  <ellipse cx="60" cy="60" rx="39" ry="35.5" fill="url(#mChromeHead)"/>
-  <ellipse cx="60" cy="60" rx="38.5" ry="35" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.8"/>
-
-  <!-- Glossy Curved Obsidian Visor -->
-  <path d="M 30 58 C 30 43, 44 37, 60 37 C 76 37, 90 43, 90 58 C 90 73, 76 80, 60 80 C 44 80, 30 73, 30 58 Z"
-        fill="url(#mVisorBlack)" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
-  <!-- Crisp Studio Clearcoat Reflection on Visor -->
-  <path d="M 35 50 C 40 41, 56 39, 71 42 C 62 45, 44 49, 36 56 Z" fill="url(#mVisorGloss)"/>
-
-  <!-- #f2f2ee Off-White Vertical Capsule Eyes (1:1 with Alifbo 3D Robot) -->
-  <g class="m-eyes">
-    <rect class="m-eye" x="45.5" y="50" width="7.2" height="17" rx="3.6" fill="#f2f2ee"/>
-    <rect class="m-eye" x="67.3" y="50" width="7.2" height="17" rx="3.6" fill="#f2f2ee"/>
-  </g>
-
-  <!-- Floating Tilted Chrome Halo Ring Underneath -->
-  <ellipse cx="60" cy="112" rx="30" ry="6.2" fill="none" stroke="url(#mHaloMetal)" stroke-width="4.2"/>
-</svg>`;
+function dressPenguin() {
+  const season = seasonForMonth(new Date().getMonth());
+  if (mascot.dataset.season !== season) {
+    mascot.dataset.season = season;
+    mascot.innerHTML = penguinArt(season);
+  }
+}
+dressPenguin();
 document.body.appendChild(mascot);
-// SVG ichidagi elementlarga transform-box kerak
-const mStyle = document.createElement('style');
-mStyle.textContent = '.mascot .m-eye{transform-box:fill-box;transform-origin:center}';
-document.head.appendChild(mStyle);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) dressPenguin(); });
 
 const bubble = document.createElement('div');
 bubble.className = 'mascot-bubble';
@@ -507,31 +442,23 @@ function hop() {
 }
 
 // közlari kursor/barmoqqa ergashadi
-let eyeX = 0, eyeY = 0, tgtX = 0, tgtY = 0, lastSentX = 99, lastSentY = 99;
-function aimAt(px, py) {
-  const r = mascot.getBoundingClientRect();
-  const dx = px - (r.left + r.width / 2);
-  const dy = py - (r.top + r.height / 2);
-  const d = Math.hypot(dx, dy) || 1;
-  const k = Math.min(1, d / 220);
-  tgtX = (dx / d) * 4.5 * k;
-  tgtY = (dy / d) * 3.5 * k;
+const gazeEnabled = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+let gazeFrame = 0, pointerX = 0, pointerY = 0;
+function lookAtPointer() {
+  gazeFrame = 0;
+  if (paused || document.hidden || mascot.classList.contains('is-sleep')) return;
+  const {left, top, width, height} = mascot.getBoundingClientRect();
+  const dx = pointerX - left - width / 2, dy = pointerY - top - height / 2;
+  const distance = Math.max(150, Math.hypot(dx,dy));
+  mascot.style.setProperty('--ex', (dx / distance * 2.6).toFixed(1));
+  mascot.style.setProperty('--ey', (dy / distance * 2).toFixed(1));
 }
-window.addEventListener('pointermove', (e) => aimAt(e.clientX, e.clientY), { passive: true });
-window.addEventListener('touchstart', (e) => { if (e.touches[0]) aimAt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-(function eyeLoop() {
-  if (!paused && !document.hidden) {
-    eyeX += (tgtX - eyeX) * 0.18;
-    eyeY += (tgtY - eyeY) * 0.18;
-    if (Math.abs(eyeX - lastSentX) > 0.02 || Math.abs(eyeY - lastSentY) > 0.02) {
-      lastSentX = eyeX;
-      lastSentY = eyeY;
-      mascot.style.setProperty('--ex', eyeX.toFixed(2));
-      mascot.style.setProperty('--ey', eyeY.toFixed(2));
-    }
-  }
-  realRAF(eyeLoop);
-})();
+window.addEventListener('pointermove', event => {
+  if (!gazeEnabled.matches || paused || document.hidden) return;
+  pointerX = event.clientX;
+  pointerY = event.clientY;
+  if (!gazeFrame) gazeFrame = realRAF(lookAtPointer);
+}, {passive:true});
 // köz qisiş
 (function blinkLoop() {
   setTimeout(() => {
@@ -1034,7 +961,6 @@ mascot.addEventListener('click', () => {
   hop();
   startRest(cornerOrigin());
 });
-mascot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mascot.click(); } });
 window.addEventListener('alif:robot-click', (e) => {
   if (state === 'awake' || state === 'prompt') startRest({ x: e.detail.x, y: e.detail.y });
 });

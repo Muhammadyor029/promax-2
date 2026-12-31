@@ -259,3 +259,13 @@ body { font-family: var(--sans); }
 }
 
 @media (max-height: 560px) { .mascot.is-center { transform: scale(1.3); } .rest-title { font-size: 22px; } .rest-sub { margin-bottom: 8px; } }
+
+button.mascot { appearance:none; padding:0; border:0; background:transparent; box-shadow:none; }
+.mascot .m-eye { transform-box:fill-box; transform-origin:center; }
+.mascot:focus-visible { outline:2px solid #baa9ea; outline-offset:2px; border-radius:40%; }
+@media (prefers-reduced-motion:reduce) {
+  .mascot.is-hop svg,.mascot svg { animation:none!important; }
+  .mascot .m-eye { transition:none; }
+}
+
+html[data-theme] body[data-scene] button.mascot:not(:focus-visible) { outline:0; box-shadow:none; }
