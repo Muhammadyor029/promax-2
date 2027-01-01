@@ -3,6 +3,10 @@ import { hasPrivateDetails, readRequest, replyFor } from './qirov-search.js';
 import { penguinArt, seasonForMonth } from './penguin.js';
 
 const api = '/api/qirov';
+const remoteAdvice = location.hostname === 'vesnauz.onrender.com';
+const adviceApi = remoteAdvice
+  ? 'https://vesna-qirov-api.onrender.com/api/qirov/advice'
+  : api + '/advice';
 const introductoryPrompts = [
   '1-sinf uchun harf o‘yini',
   '3-sinf uchun ko‘paytirish o‘yini',
@@ -22,6 +26,8 @@ export function initQirovChat(section, items, playGame) {
   const suggestions = dialog.querySelector('.qirov-suggestions');
   let context = {};
   let active = null;
+  let study = null;
+  let warmed = false;
   let modelReady = false;
   let probed = false;
 
@@ -31,12 +37,20 @@ export function initQirovChat(section, items, playGame) {
     if (dialog.open) return;
     dialog.showModal();
     launch.setAttribute('aria-expanded', 'true');
-    if (!probed) void checkModel();
+    if (remoteAdvice && !warmed) {
+      warmed = true;
+      void fetch(adviceApi, { credentials: 'omit', signal: AbortSignal.timeout(45000) })
+        .then(response => { if (!response.ok) warmed = false; })
+        .catch(() => { warmed = false; });
+    } else if (!remoteAdvice && !probed) {
+      void checkModel();
+    }
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     launch.setAttribute('aria-expanded', 'false');
     active?.abort();
+    study?.abort();
     if (!document.querySelector('#edu-modal[aria-hidden="false"]')) launch.focus();
   });
   form.addEventListener('submit', event => {
@@ -114,6 +128,7 @@ export function initQirovChat(section, items, playGame) {
     }
     messages.append(content);
     messages.scrollTop = messages.scrollHeight;
+    return content;
   }
 
   async function modelTopic(question, signal) {
@@ -125,6 +140,37 @@ export function initQirovChat(section, items, playGame) {
     });
     if (!response.ok) return null;
     return (await response.json()).topic;
+  }
+
+  async function attachAdvice(message, request) {
+    if (!request.hint || !request.topic) return;
+    study?.abort();
+    const controller = new AbortController();
+    study = controller;
+    try {
+      const response = await fetch(adviceApi, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: request.topic, grade: request.grade }),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(17000)])
+      });
+      if (!response.ok) return;
+      const answer = await response.json();
+      if (!dialog.open || study !== controller || !message.isConnected ||
+          answer.provider !== 'zai' || typeof answer.tip !== 'string' || !answer.tip.trim() || answer.tip.length > 360) return;
+      const addition = document.createElement('p');
+      addition.className = 'qirov-ai-message';
+      const label = document.createElement('strong');
+      label.textContent = 'Qirov · Z.ai maslahati';
+      addition.append(label, document.createTextNode(answer.tip));
+      message.append(addition);
+      messages.scrollTop = messages.scrollHeight;
+    } catch {
+      // The locally prepared learning tip is already visible.
+    } finally {
+      if (study === controller) study = null;
+    }
   }
 
   async function ask(raw) {
@@ -161,7 +207,9 @@ export function initQirovChat(section, items, playGame) {
       if (controller.signal.aborted) return;
     }
     context = { grade: request.grade, topic: request.topic };
-    showMessage(result.text, 'qirov', result.games);
+    study?.abort();
+    const message = showMessage(result.text, 'qirov', result.games);
+    void attachAdvice(message, request);
     const next = [];
     if (request.grade && request.grade < 4) next.push(`${request.grade + 1}-sinf o‘yinlari`);
     if (request.topic && !request.hint) next.push('Qanday mashq qilsam bo‘ladi?');

@@ -29,3 +29,7 @@ Lokal Django katalogi 62 ta ID qaytaradi. API manzili sozlanmasa yoki javob berm
 Yo‘riqnomadagi Qirov haqiqiy VESNA katalogidan mavzu va sinfga mos o‘yinlarni topadi hamda qisqa o‘quv maslahatlarini beradi. Suhbat brauzer xotirasida turadi va sahifa yangilanganda tozalanadi. Render’dagi statik saytda katalog yordamchisi ishlaydi.
 
 Ixtiyoriy lokal AI uchun [Ollama](https://docs.ollama.com/) xizmatini bulut rejimi o‘chirilgan holda ishga tushiring (`OLLAMA_NO_CLOUD=1`). Yuklangan model nomini, masalan `QIROV_MODEL=qwen2.5:0.5b`, loyihaning `.env.local` fayliga yozing. Saytni `npm run dev -- --host 127.0.0.1` orqali oching. Qirovga noaniq mavzu so‘ralganda lokal model uning mavzusini ajratadi. Javoblar va o‘yin kartalari VESNA katalogi hamda o‘quv maslahatlaridan olinadi. API faqat localhost ulanishini qabul qiladi va model ishlamasa, katalog yordamchisiga qaytadi.
+
+Z.ai yoqilgan muhitda tavsiya so‘ralganda Qirov GLM-4.7-Flash orqali qo‘shimcha o‘quv misolini beradi. API’ga faqat katalogdagi mavzu kodi va sinf uzatiladi. Xabarning asl matni brauzerda qoladi. Bir mavzu va sinf bo‘yicha tayyor maslahat vaqtincha server xotirasida qayta ishlatiladi. Model band yoki mavjud bo‘lmasa, VESNA maslahati darhol ko‘rinadi.
+
+Mahalliy ulanish uchun `QIROV_ZAI_KEY` server o‘zgaruvchisini `.env.local` faylida sozlang. Render’da `node server/render-qirov.mjs` alohida API xizmatini ishga tushiradi. Kalit faqat shu xizmatning Environment Variables bo‘limiga kiritiladi. Statik saytning o‘zgaruvchilariga kalit kiritilmaydi.

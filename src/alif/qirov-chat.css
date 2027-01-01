@@ -166,3 +166,6 @@ html[data-theme="light"] #qirov-chat {
 }
 @keyframes qirov-breathe { 0%, 100% { transform: scale(1); } 50% { transform: translateY(-1px) scale(1.012, .993); } }
 @keyframes qirov-appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.qirov-message .qirov-ai-message { margin-top: 6px; border-color: var(--qc-accent); }
+.qirov-ai-message strong { display: block; margin-bottom: 4px; color: var(--qc-accent); font-size: .76rem; }

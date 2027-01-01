@@ -5,9 +5,10 @@ import react from '@vitejs/plugin-react';
 
 import { defineConfig, loadEnv } from 'vite';
 import { qirovApi } from './server/qirov.mjs';
+import { qirovAdviceApi } from './server/qirov-advice.mjs';
 
 export default defineConfig(({ mode }) => {
-  const { QIROV_MODEL } = loadEnv(mode, process.cwd(), 'QIROV_');
+  const { QIROV_MODEL, QIROV_ZAI_KEY } = loadEnv(mode, process.cwd(), 'QIROV_');
   return {
     appType: 'mpa',
     plugins: [
@@ -16,9 +17,11 @@ export default defineConfig(({ mode }) => {
       {
         name: 'vesna-interactive-shell',
         configureServer(server) {
+          server.middlewares.use('/api/qirov/advice', qirovAdviceApi({ apiKey: QIROV_ZAI_KEY }));
           server.middlewares.use('/api/qirov', qirovApi(QIROV_MODEL));
         },
         configurePreviewServer(server) {
+          server.middlewares.use('/api/qirov/advice', qirovAdviceApi({ apiKey: QIROV_ZAI_KEY }));
           server.middlewares.use('/api/qirov', qirovApi(QIROV_MODEL));
         },
         generateBundle(_, bundle) {
