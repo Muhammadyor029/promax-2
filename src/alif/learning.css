@@ -34,16 +34,16 @@ html[data-theme="light"] .lesson-strip[data-mode="retry"] strong { color: #80410
 .lesson-check small { font-size: 13px; }
 .lesson-check h4 { margin: 6px 0 12px; color: inherit; font: 900 1.08em/1.32 var(--sans); }
 .lesson-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
-html[data-theme] #edu-modal .lesson-options button {
+html[data-theme] :is(#edu-modal,.review-desk) .lesson-options button {
   cursor: pointer; min-height: 46px; min-width: 0; padding: 7px 5px;
   font: 900 1em/1.25 var(--sans); color: #282452; overflow-wrap: anywhere;
   background: linear-gradient(#fffdf9,#d6dfff); border-radius: 12px;
   box-shadow: 0 3px 0 #8184b4; border: 1px solid #fff;
   touch-action: manipulation;
 }
-html[data-theme] #edu-modal .lesson-options button:focus-visible { outline: 3px solid #f8bd74; outline-offset: 2px; }
-html[data-theme] #edu-modal .lesson-options button[aria-invalid="true"] { background: #ffe1c4; color: #712a1a; }
-html[data-theme] #edu-modal .lesson-options .lesson-right { background: #b9ffe5; color: #0e4939; }
+html[data-theme] :is(#edu-modal,.review-desk) .lesson-options button:focus-visible { outline: 3px solid #f8bd74; outline-offset: 2px; }
+html[data-theme] :is(#edu-modal,.review-desk) .lesson-options button[aria-invalid="true"] { background: #ffe1c4; color: #712a1a; }
+html[data-theme] :is(#edu-modal,.review-desk) .lesson-options .lesson-right { background: #b9ffe5; color: #0e4939; }
 .lesson-right::before { content: "✓ "; }
 .lesson-options button:disabled { opacity: .55; }
 .lesson-check p { margin: 12px 0 0; font-size: .96em; color: inherit; }
@@ -55,3 +55,62 @@ html[data-theme] #edu-modal .lesson-options .lesson-right { background: #b9ffe5;
   .lesson-check { padding: 10px; }
   .lesson-options { gap: 5px; }
 }
+
+#view-projects .quest-count-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: clamp(7px,1.6vw,18px);
+}
+#view-projects .quest-count-row .quest-count { flex: 1; min-width: 0; }
+#view-projects .quest-review-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 12px;
+  color: #f8f4ff;
+  background: linear-gradient(155deg,#4d4878,#28264c);
+  border: 1px solid #bfbce5;
+  border-radius: 13px;
+  font: 800 clamp(12px,2.8vw,15px)/1.2 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#view-projects .quest-review-button svg { width: 20px; height: 20px; flex: none; }
+.review-desk {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(540px,calc(100% - 28px));
+  max-width: none;
+  padding: clamp(13px,3vw,25px);
+  max-height: min(720px,calc(100dvh - 28px));
+  overflow: auto;
+  color: #fbf7ff;
+  border: 3px solid transparent;
+  border-radius: 21px;
+  background: linear-gradient(155deg,#3d385f,#222141) padding-box,
+    linear-gradient(140deg,#efeaff,#928bb7 40%,#e0e8ff 72%,#b29dcf) border-box;
+  box-shadow: 0 18px 42px #100e2b82;
+}
+.review-desk::backdrop { background: #16152bdc; }
+html[data-theme="light"] .review-desk { color: #2e2546; background: linear-gradient(150deg,#fbf9ff,#e5e2f6) padding-box,linear-gradient(140deg,#fdfbff,#a09bc1,#dde3fa) border-box; }
+.review-desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid #b2a8d86b; }
+.review-desk-head h2 { margin: 0; color: inherit; font: 900 clamp(20px,4vw,27px)/1.2 var(--sans); }
+.review-desk-body > p { margin: 14px 0 3px; line-height: 1.5; }
+.review-desk .lesson-check { width: 100%; margin: 10px 0 0; }
+.review-desk-actions { display: flex; justify-content: flex-end; margin-top: 7px; }
+.review-desk-actions:has(button[hidden]) { display: none; }
+.review-desk :is(.review-desk-close,.review-desk-next) {
+  min-height: 44px;
+  padding: 5px 13px;
+  border: 1px solid #d0c9e4;
+  border-radius: 11px;
+  color: #322746;
+  background: linear-gradient(145deg,#fcf9ff,#d9d9f5);
+  font: 800 14px/1.2 var(--sans);
+  cursor: pointer;
+}
+.review-desk button:focus-visible,#view-projects .quest-review-button:focus-visible { outline: 2px solid #f6d093; outline-offset: 2px; }

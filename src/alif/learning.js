@@ -116,6 +116,92 @@ export function practiceFor(id,turn=0) {
   }
 }
 
+const reviewKey = 'vesna.lesson-reviews-v1';
+let reviewMemory = [];
+let canPersist = true;
+
+export function listReviews() {
+  if (!canPersist) return reviewMemory;
+  try {
+    const stored = JSON.parse(localStorage.getItem(reviewKey) || '[]');
+    const valid = new Map();
+    if (Array.isArray(stored)) {
+      for (const entry of stored) {
+        if (entry && lessons.has(entry.id) && Number.isSafeInteger(entry.turn) && entry.turn >= 0 && entry.turn <= 999) {
+          valid.set(entry.id, {id: entry.id, turn: entry.turn});
+        }
+      }
+    }
+    reviewMemory = [...valid.values()];
+  } catch (error) {
+    if (error instanceof SyntaxError) reviewMemory = [];
+    else canPersist = false;
+  }
+  return reviewMemory;
+}
+
+function writeReviews(queue) {
+  reviewMemory = queue;
+  if (canPersist) {
+    try { localStorage.setItem(reviewKey, JSON.stringify(queue)); }
+    catch { canPersist = false; }
+  }
+  window.dispatchEvent(new Event('alif:reviews'));
+}
+
+function rememberReview(id, turn) {
+  const queue = listReviews();
+  if (queue.some(entry => entry.id === id)) return;
+  writeReviews([...queue, {id, turn: turn % 999}]);
+}
+
+export function removeReview(id) {
+  writeReviews(listReviews().filter(entry => entry.id !== id));
+}
+
+export function createPracticeCard({topic,question,answer,choices,reason,example},{id,onMistake,onSolved}={}) {
+  const check=document.createElement('section');
+  check.className='lesson-check';
+  check.setAttribute('aria-label','Bilimingni sinab ko‘r');
+  check.dataset.lesson=String(id);
+  check.innerHTML='<small></small><h4></h4><div class="lesson-options"></div><p role="status"></p>';
+  check.querySelector('small').textContent='O‘zingni sina · '+topic;
+  check.querySelector('h4').textContent=question;
+  const result=check.querySelector('p');
+  const options=check.querySelector('.lesson-options');
+  const order=[...choices];
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  for(const choice of order) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=choice;
+    button.addEventListener('click',()=>{
+      if(check.dataset.state==='solved') return;
+      if(choice!==answer) {
+        check.dataset.state='retry';
+        button.setAttribute('aria-invalid','true');
+        onMistake?.();
+        result.textContent='Yana urinib ko‘r. '+example;
+        return;
+      }
+      check.dataset.state='solved';
+      button.classList.add('lesson-right');
+      result.textContent='To‘g‘ri! '+reason;
+      for(const sibling of options.children) {
+        sibling.removeAttribute('aria-invalid');
+        sibling.setAttribute('aria-disabled','true');
+        if(sibling!==button) sibling.disabled=true;
+      }
+      onSolved?.();
+    });
+    options.append(button);
+  }
+  return check;
+}
+
 const byMode = { 'letter-trace':2, 'balloon-pop':7, 'letter-lab':5 };
 
 export function createLessonGuide(body) {
@@ -178,43 +264,9 @@ export function createLessonGuide(body) {
     if(!place) return;
     place.querySelector('.lesson-check')?.remove();
     if(finish) strip.hidden=true;
-    const check=document.createElement('section');
-    check.className='lesson-check';
-    check.setAttribute('aria-label','Bilimingni sinab ko‘r');
-    check.dataset.lesson=String(id);
-    check.innerHTML='<small></small><h4></h4><div class="lesson-options"></div><p role="status"></p>';
-    check.querySelector('small').textContent='O‘zingni sina · '+target.topic;
-    check.querySelector('h4').textContent=question;
-    const result=check.querySelector('p');
-    const options=check.querySelector('.lesson-options');
-    const order=[...choices];
-    for(let i=order.length-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [order[i],order[j]]=[order[j],order[i]];
-    }
-    for(const choice of order) {
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=choice;
-      button.addEventListener('click',()=>{
-        if(check.dataset.state==='solved') return;
-        if(choice!==answer) {
-          check.dataset.state='retry';
-          button.setAttribute('aria-invalid','true');
-          result.textContent='Yana urinib ko‘r. '+example;
-          return;
-        }
-        check.dataset.state='solved';
-        button.classList.add('lesson-right');
-        result.textContent='To‘g‘ri! '+reason;
-        for(const sibling of options.children) {
-          sibling.removeAttribute('aria-invalid');
-          sibling.setAttribute('aria-disabled','true');
-          if(sibling!==button) sibling.disabled=true;
-        }
-      });
-      options.append(button);
-    }
+    const check=createPracticeCard({topic:target.topic,question,answer,choices,reason,example}, {
+      id, onMistake: id === 41 ? undefined : () => rememberReview(id,turn)
+    });
     place.insertBefore(check,place.querySelector('.edu-finish-actions,#edu-continue') || null);
   }
   return {start,retry,success,review,odds};

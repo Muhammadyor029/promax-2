@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { lessons, practiceFor } from '../src/alif/learning.js';
+import { lessons, listReviews, practiceFor } from '../src/alif/learning.js';
 
 export function checkLessons(items) {
   assert.equal(lessons.size,items.length);
@@ -52,4 +52,5 @@ export function answerLesson(id,{find,all,hit,text,getKidsProgress},answer=lesso
   hit(right);
   assert.equal(text('.lesson-check p'),reason);
   assert.deepEqual(getKidsProgress(),before);
+  assert.equal(listReviews().filter(entry=>entry.id===id).length,id===41?0:1);
 }

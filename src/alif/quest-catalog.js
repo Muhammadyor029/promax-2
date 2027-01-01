@@ -1,3 +1,4 @@
+import { mountReviewDesk } from './review-desk.js';
 import { styleGame } from './game-experience.js';
 import { forGrade, selectGrade } from './game-grades.js';
 import { catalogGlass } from './catalog-glass.js';
@@ -63,7 +64,6 @@ export function createQuestCatalog(section, items) {
       <div class="quest-catalog-tools">
         <label class="quest-search">${emblem('search')}<input type="search" autocomplete="off" id="proj-search-input"></label>
         <label class="quest-level"><span></span><select id="quest-level"></select></label>
-        <output class="quest-count" aria-live="polite"></output>
       </div>
       <div class="grade-picker" role="group"></div>
       <button type="button" class="filter-toggle" aria-controls="quest-filter-box" aria-expanded="false">
@@ -71,6 +71,10 @@ export function createQuestCatalog(section, items) {
         <span></span>
       </button>
       <div id="quest-filter-box" hidden><div class="quest-filters" role="group"></div></div>
+      <div class="quest-count-row">
+        <output class="quest-count" aria-live="polite"></output>
+        <button type="button" class="quest-review-button" aria-haspopup="dialog" aria-controls="review-desk">${emblem('letters')}<span></span></button>
+      </div>
       <p class="quest-empty" hidden></p>
       <div class="quest-portals"></div>
     </main>`;
@@ -149,6 +153,7 @@ export function createQuestCatalog(section, items) {
 
   let selectedCard = null;
   const launch = createPortalLaunch();
+  const review = mountReviewDesk(section, section.querySelector('.quest-review-button'), () => launch.cancel());
   const glass = catalogGlass(section);
   const animation = portalAnimator(section);
   const fragment = document.createDocumentFragment();
@@ -227,6 +232,7 @@ export function createQuestCatalog(section, items) {
   }
   function localize() {
     describeFilter();
+    review.sync();
     const copy = labels[window.__alifLang] || labels.uz;
     section.querySelector('h1').textContent = copy[0];
     section.querySelector('.quest-page-title p').textContent = copy[1];
@@ -250,7 +256,7 @@ export function createQuestCatalog(section, items) {
   update();
   return {
     el: section,
-    enter() { glass.enter(); animation.enter(); window.addEventListener('alif:lang', localize); },
-    leave() { launch.cancel(); glass.leave(); animation.leave(); window.removeEventListener('alif:lang', localize); }
+    enter() { review.enter(); glass.enter(); animation.enter(); window.addEventListener('alif:lang', localize); },
+    leave() { review.leave(); launch.cancel(); glass.leave(); animation.leave(); window.removeEventListener('alif:lang', localize); }
   };
 }
