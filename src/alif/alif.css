@@ -263,6 +263,16 @@ button.mascot { appearance:none; padding:0; border:0; background:transparent; bo
 
 html[data-theme] body[data-scene] button.mascot:not(:focus-visible) { outline:0; box-shadow:none; }
 
+.guide-qirov-stage, #about-canvas, #about-scroll-hint { display: none; }
+.has-guide-track #about-canvas { display: block; touch-action: none; cursor: grab; }
+.has-guide-track #about-canvas:active { cursor: grabbing; }
+.has-guide-track .guide-qirov-stage {
+  display: block; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); width: clamp(130px, 20vh, 245px);
+  pointer-events: none;
+}
+.guide-qirov-stage svg { width: 100%; display: block; }
+.has-guide-track #about-scroll-hint:not([hidden]) { display: flex; opacity: 1; }
 .guide-story {
   position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: clamp(146px, 20vh, 210px) max(20px, calc((100% - 36rem) / 2)) 7rem;
@@ -279,7 +289,7 @@ html[data-theme="light"] .guide-story { color: #302e4e; background: linear-gradi
 .guide-story a { display: inline-flex; margin: .5rem .5rem 0 0; }
 .mascot-bubble:not(.is-open) { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .mascot:not(.is-sleep) .m-eye, .guide-qirov .m-eye {
+  .mascot:not(.is-sleep) .m-eye, .guide-qirov .m-eye, .guide-qirov-stage .m-eye {
     transform-box: fill-box; transform-origin: center; animation: qirov-blink 8s linear infinite;
   }
 }

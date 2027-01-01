@@ -20,7 +20,7 @@ window.gsap = gsap;
 
     const page = document.body.dataset.scene;
     const currentRoute = page && Object.hasOwn(scenePaths, page) ? page : 'gallery';
-    const needs3D = currentRoute === 'gallery';
+    const needs3D = currentRoute === 'gallery' || currentRoute === 'about';
     const isSoftwareGl = needs3D && (() => {
       try {
         const c = document.createElement('canvas');
@@ -1227,7 +1227,7 @@ window.gsap = gsap;
 
     viewBuilders.projects = () => createQuestCatalog(document.getElementById("view-projects"), ITEMS);
 
-    viewBuilders.about = () => {
+    function createGuideFallback() {
       const el = document.getElementById('view-about');
       const story = el.querySelector('.guide-story');
       function renderStory() {
@@ -1276,6 +1276,630 @@ window.gsap = gsap;
     };
 
 
+    viewBuilders.about = () => {
+      const section = document.getElementById('view-about');
+      const host = document.getElementById('about-canvas');
+      const scrollHint = document.getElementById('about-scroll-hint');
+      if (!THREE) return createGuideFallback();
+
+      const renderer = tryWebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? 'default' : 'high-performance' });
+      if (!renderer) return createGuideFallback();
+      renderer.setClearColor(isDayMode() ? 0xe4edfa : 0x05070e, 1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.NoToneMapping;
+      const getDpr = () => getCapDpr();
+      renderer.setPixelRatio(getDpr());
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      host.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(isDayMode() ? 0xe4edfa : 0x05070e);
+
+      const fov = 45;
+      const camera = new THREE.PerspectiveCamera(fov, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
+      camera.position.set(0, 0, 13);
+
+      // Photorealistic Living 3D Quartz Crystal Backdrop + Multi-Depth Dust inside About scene
+      const aboutCrystal = THREE.createCrystalField({
+        renderer,
+        scale: 1.5,
+        shardCount: 14,
+        spreadX: 17,
+        spreadY: 9.5,
+        spreadZ: 5,
+        opacity: 0.9,
+        includeFlanks: true,
+        theme: getTheme()
+      });
+      aboutCrystal.group.position.set(0, 0, -14);
+      scene.add(aboutCrystal.group);
+
+      const portrait = section.querySelector('.guide-qirov-stage');
+      portrait.innerHTML = penguinArt(seasonForMonth(new Date().getMonth()));
+      section.classList.add('has-guide-track');
+      section.querySelector('.guide-story').hidden = true;
+
+      // ── Text Layer at z = -8 ─────────────────────────────────────────
+      const textGroup = new THREE.Group();
+      scene.add(textGroup);
+
+      const Z_TEXT = -8;
+      const distText = 13 - Z_TEXT; // 21
+      const visHText = 2 * distText * Math.tan((fov * Math.PI / 180) / 2);
+      const px8 = (v) => (v * visHText) / Math.max(1, window.innerHeight);
+
+      function createTextLineMesh(drawFn, wPx, hPx) {
+        const dpr = getDpr();
+        const c = document.createElement('canvas');
+        c.width = Math.max(2, Math.ceil(wPx * dpr));
+        c.height = Math.max(2, Math.ceil(hPx * dpr));
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.scale(dpr, dpr);
+        drawFn(ctx, wPx, hPx);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 1, depthWrite: false });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+        mesh.scale.set(px8(wPx), px8(hPx), 1);
+        return { mesh, mat, tex, wPx, hPx };
+      }
+
+      const measureCtx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+
+      function wrapLines(text, font, maxWidthPx) {
+        measureCtx.font = font;
+        const words = text.split(' ');
+        const lines = [];
+        let curr = '';
+        for (const w of words) {
+          const test = curr ? curr + ' ' + w : w;
+          if (measureCtx.measureText(test).width <= maxWidthPx || !curr) {
+            curr = test;
+          } else {
+            lines.push(curr);
+            curr = w;
+          }
+        }
+        if (curr) lines.push(curr);
+        return lines;
+      }
+
+      let trackBlocks = [];
+      let interactiveMeshes = [];
+
+      let headlineMeshes = [];
+      let trackLengthPx = 3000;
+      let currentTrackPx = 0;
+      let targetTrackPx = 0;
+      let trackVel = 0;
+      let hasScrolledTrack = false;
+
+      function buildTextWorld() {
+        while (textGroup.children.length) {
+          const ch = textGroup.children[0];
+          textGroup.remove(ch);
+          if (ch.material?.map) ch.material.map.dispose();
+          if (ch.material) ch.material.dispose();
+          if (ch.geometry) ch.geometry.dispose();
+        }
+        trackBlocks = [];
+        interactiveMeshes = [];
+        headlineMeshes = [];
+
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const isPhone = vw <= 640;
+        const isNarrow = vw <= 1024;
+        const day = isDayMode();
+        const inkCol = day ? '#0f172a' : '#ededeb';
+        const muteCol = day ? '#475569' : '#8a8a88';
+
+        // 1. Headline (full-viewport canvas centred on screen at baseX = 0)
+        {
+          let hSize = isPhone ? 62 : 75;
+          if (isNarrow) {
+            measureCtx.font = `300 ${hSize}px "Nunito", ui-serif, serif`;
+            const testWords = ['raqamlar', 'öyinlar', 'birinçi', 'qadam.'];
+            const widest = Math.max(...testWords.map((w) => measureCtx.measureText(w).width));
+            const maxW = vw - 48;
+            if (widest > maxW) hSize = Math.floor(hSize * (maxW / widest));
+          }
+          const tmSize = isNarrow ? 16 : 24;
+          const lineStep = hSize * 1.18;
+          const subSize = isPhone ? 12 : 14;
+          const fontH = `300 ${hSize}px "Nunito", ui-serif, serif`;
+          const fontTm = `400 ${tmSize}px "Nunito", ui-sans-serif, sans-serif`;
+          const fontSub = `500 ${subSize}px "Nunito", ui-sans-serif, sans-serif`;
+
+          const drawTrackedLine = (ctx, text, cx, cy, tracking) => {
+            ctx.font = fontH;
+            let total = 0;
+            for (let i = 0; i < text.length; i++) {
+              total += ctx.measureText(text[i]).width + (i < text.length - 1 ? tracking : 0);
+            }
+            let x = cx - total / 2;
+            ctx.textAlign = 'left';
+            for (let i = 0; i < text.length; i++) {
+              ctx.fillText(text[i], x, cy);
+              x += ctx.measureText(text[i]).width + tracking;
+            }
+          };
+
+          const measureTrackedLine = (text, font, tracking) => {
+            measureCtx.font = font;
+            let total = 0;
+            for (let i = 0; i < text.length; i++) {
+              total += measureCtx.measureText(text[i]).width + (i < text.length - 1 ? tracking : 0);
+            }
+            return total;
+          };
+
+          const tracking = -0.01 * hSize;
+          let linesSpec;
+          const heroA = st('hero1');
+          const heroB = st('hero2');
+          if (!isNarrow) {
+            linesSpec = [
+              { type: 'text', text: heroA },
+              { type: 'text', text: heroB },
+              { type: 'motion' }
+            ];
+          } else {
+            const maxW = vw - 48;
+            const l1 = wrapLines(heroA, fontH, maxW);
+            const l2 = wrapLines(heroB, fontH, maxW);
+            linesSpec = [...l1.map((t) => ({ type: 'text', text: t })), ...l2.map((t) => ({ type: 'text', text: t }))];
+            const wMotionPlus = measureTrackedLine('VESNA', fontH, tracking) + 8 + measureTrackedLine('™', fontTm, 0) + measureTrackedLine(` · ${st('short')}`, fontH, tracking);
+            if (wMotionPlus <= maxW) {
+              linesSpec.push({ type: 'motion' });
+            } else {
+              linesSpec.push({ type: 'motionOnly' });
+              const l3 = wrapLines(st('short'), fontH, maxW);
+              l3.forEach((t) => linesSpec.push({ type: 'text', text: t }));
+            }
+          }
+
+          const totalTextH = linesSpec.length * lineStep;
+          const totalBlockH = totalTextH + 56 + subSize;
+          const topY = -totalBlockH / 2 + lineStep / 2;
+          const subY = topY + (linesSpec.length - 1) * lineStep + lineStep * 0.45 + 56;
+
+          let nfBounds = { x: 0, y: 0, w: 100, h: 20 };
+
+          const hObj = createTextLineMesh((ctx, w, h) => {
+            ctx.fillStyle = inkCol;
+            ctx.textBaseline = 'middle';
+            const cx = w / 2;
+            const cyOff = h / 2;
+
+            linesSpec.forEach((spec, idx) => {
+              const ly = cyOff + topY + idx * lineStep;
+              if (spec.type === 'text') {
+                drawTrackedLine(ctx, spec.text, cx, ly, tracking);
+              } else if (spec.type === 'motion' || spec.type === 'motionOnly') {
+                const mW = measureTrackedLine('VESNA', fontH, tracking);
+                ctx.font = fontTm;
+                const tmW = ctx.measureText('™').width;
+                const rest = spec.type === 'motion' ? ' sari birinçi qadam.' : '';
+                const restW = rest ? measureTrackedLine(rest, fontH, tracking) : 0;
+                const fullW = mW + 8 + tmW + restW;
+                let sx = cx - fullW / 2;
+
+                ctx.font = fontH;
+                ctx.textAlign = 'left';
+                for (let i = 0; i < 'Bilim'.length; i++) {
+                  ctx.fillText('Bilim'[i], sx, ly);
+                  sx += ctx.measureText('Bilim'[i]).width + tracking;
+                }
+                sx += 8;
+                ctx.font = fontTm;
+                ctx.fillText('™', sx, ly - 0.2 * hSize);
+                sx += tmW;
+                if (rest) {
+                  ctx.font = fontH;
+                  for (let i = 0; i < rest.length; i++) {
+                    ctx.fillText(rest[i], sx, ly);
+                    sx += ctx.measureText(rest[i]).width + tracking;
+                  }
+                }
+              }
+            });
+
+            const prefix = `${st('hero1')} · `;
+            const brand = 'Ş · Ç · Ö · Ğ';
+            ctx.font = fontSub;
+            ctx.textAlign = 'left';
+            const pW = ctx.measureText(prefix).width;
+            const bW = ctx.measureText(brand).width;
+            const sx = cx - (pW + bW) / 2;
+            const sy = cyOff + subY;
+            ctx.fillStyle = inkCol;
+            ctx.fillText(prefix + brand, sx, sy);
+
+            nfBounds = {
+              x: sx + pW - w / 2 + bW / 2,
+              y: -(sy - h / 2),
+              w: bW + 6,
+              h: subSize + 10
+            };
+          }, vw, vh);
+
+          hObj.mesh.position.set(0, 0, Z_TEXT);
+          textGroup.add(hObj.mesh);
+          headlineMeshes.push({ mesh: hObj.mesh, baseXPx: 0 });
+
+          // Hit area for the alphabet link.
+          const nfMat = new THREE.MeshBasicMaterial({ color: day ? 0xe4edfa : 0x0c0c0d, transparent: true, opacity: 0, depthWrite: false });
+          const nfMesh = new THREE.Mesh(new THREE.PlaneGeometry(px8(nfBounds.w), px8(nfBounds.h)), nfMat);
+          nfMesh.position.set(px8(nfBounds.x), px8(nfBounds.y), Z_TEXT + 0.02);
+          nfMesh.renderOrder = 2;
+          nfMesh.userData.action = 'alphabet';
+          nfMesh.userData.onHover = (over) => {
+            gsap.to(nfMat, { opacity: over ? 0.5 : 0, duration: 0.55, ease: 'expo.out' });
+          };
+          textGroup.add(nfMesh);
+          headlineMeshes.push({ mesh: nfMesh, baseXPx: nfBounds.x });
+          interactiveMeshes.push(nfMesh);
+        }
+
+        // 2. 10 Track Stops
+        const maxBlockW = isPhone ? Math.min(vw - 56, 300) : 440;
+        const bandGapPx = isPhone ? 64 : 78;
+        let cursorX = vw / 2 + (isPhone ? 70 : 200);
+
+        const stops = [
+          {
+            kind: 'paragraph', side: 'top',
+            heading: st('hero1'),
+            body: st('about'),
+            wrapW: Math.min(320, maxBlockW)
+          },
+          {
+            kind: 'list', side: 'bottom',
+            heading: st('sections'),
+            rows: st('sectionsRows').split('|')
+          },
+          {
+            kind: 'chapter', side: 'top',
+            heading: st('chapter1'),
+            numeral: 'I',
+            body: st('chapter1Body'),
+            wrapW: Math.min(300, maxBlockW)
+          },
+          {
+            kind: 'quote', side: 'bottom',
+            quote: st('quote1'),
+            note: st('quote1Note'),
+            wrapW: Math.min(440, maxBlockW)
+          },
+          {
+            kind: 'stats', side: 'top',
+            heading: st('stats'),
+            rows: st('statsRows').split('|')
+          },
+          {
+            kind: 'paragraph', side: 'bottom',
+            heading: `${ct('math')} · ${ct('logic')}`,
+            body: st('mathBody'),
+            wrapW: Math.min(320, maxBlockW)
+          },
+          {
+            kind: 'chapter', side: 'top',
+            heading: st('chapter2'),
+            numeral: 'II',
+            body: st('chapter2Body'),
+            wrapW: Math.min(300, maxBlockW)
+          },
+          {
+            kind: 'list', side: 'bottom',
+            heading: st('signs'),
+            rows: st('signsRows').split('|')
+          },
+          {
+            kind: 'quote', side: 'top',
+            quote: st('quote2'),
+            note: st('quote2Note'),
+            wrapW: Math.min(440, maxBlockW)
+          },
+          {
+            kind: 'links', side: 'bottom',
+            heading: st('start'),
+            rows: [
+              { text: `${ct('nav_letters')} →`, action: 'alphabet', color: inkCol },
+              { text: `${st('startRows').split('|')[1]} →`, action: 'projects', color: inkCol },
+              { text: st('startRows').split('|')[2], action: null, color: muteCol }
+            ]
+          }
+        ];
+
+        const headFont = '500 12px "Nunito", ui-sans-serif, sans-serif';
+
+        for (const stop of stops) {
+          // Build lines top-to-bottom in local block px
+          const rawLines = [];
+          let blockW = 0;
+
+          if (stop.kind === 'paragraph') {
+            rawLines.push({ text: stop.heading, font: headFont, color: muteCol, h: 16, gapAfter: 16 });
+            const pFont = '300 22px "Nunito", ui-serif, serif';
+            const wrapped = wrapLines(stop.body, pFont, stop.wrapW);
+            wrapped.forEach((ln, idx) => {
+              rawLines.push({ text: ln, font: pFont, color: inkCol, h: 29, gapAfter: idx < wrapped.length - 1 ? 0 : 0 });
+            });
+          } else if (stop.kind === 'list') {
+            rawLines.push({ text: stop.heading, font: headFont, color: muteCol, h: 16, gapAfter: 14 });
+            const lFont = '400 18px "Nunito", ui-serif, serif';
+            stop.rows.forEach((r, idx) => {
+              rawLines.push({ text: r, font: lFont, color: inkCol, h: 22, gapAfter: idx < stop.rows.length - 1 ? 7 : 0 });
+            });
+          } else if (stop.kind === 'chapter') {
+            rawLines.push({ text: stop.heading, font: headFont, color: muteCol, h: 16, gapAfter: 12 });
+            rawLines.push({ text: stop.numeral, font: '300 72px "Nunito", ui-serif, serif', color: inkCol, h: 74, gapAfter: 12 });
+            const cFont = '300 19px "Nunito", ui-serif, serif';
+            const wrapped = wrapLines(stop.body, cFont, stop.wrapW);
+            wrapped.forEach((ln) => {
+              rawLines.push({ text: ln, font: cFont, color: inkCol, h: 26, gapAfter: 0 });
+            });
+          } else if (stop.kind === 'quote') {
+            const qSize = isPhone ? 30 : 40;
+            const qFont = `italic 300 ${qSize}px "Nunito", ui-serif, serif`;
+            const qStep = Math.round(qSize * 1.12);
+            const wrapped = wrapLines(stop.quote, qFont, stop.wrapW);
+            wrapped.forEach((ln, idx) => {
+              rawLines.push({ text: ln, font: qFont, color: inkCol, h: qStep, gapAfter: idx === wrapped.length - 1 ? 14 : 0 });
+            });
+            rawLines.push({ text: stop.note, font: headFont, color: muteCol, h: 16, gapAfter: 0 });
+          } else if (stop.kind === 'stats') {
+            rawLines.push({ text: stop.heading, font: headFont, color: muteCol, h: 16, gapAfter: 14 });
+            const sFont = '400 18px "Nunito", ui-sans-serif, sans-serif';
+            stop.rows.forEach((r, idx) => {
+              rawLines.push({ text: r, font: sFont, color: inkCol, h: 22, gapAfter: idx < stop.rows.length - 1 ? 9 : 0 });
+            });
+          } else if (stop.kind === 'links') {
+            rawLines.push({ text: stop.heading, font: headFont, color: muteCol, h: 16, gapAfter: 14 });
+            const kFont = '300 22px "Nunito", ui-serif, serif';
+            stop.rows.forEach((r, idx) => {
+              rawLines.push({ text: r.text, font: kFont, color: r.color, h: 28, gapAfter: idx < stop.rows.length - 1 ? 8 : 0, action: r.action });
+            });
+          }
+
+          let totalH = 0;
+          rawLines.forEach((l) => {
+            measureCtx.font = l.font;
+            l.w = Math.ceil(measureCtx.measureText(l.text).width + 8);
+            blockW = Math.max(blockW, l.w);
+            totalH += l.h + l.gapAfter;
+          });
+
+          // Position block vertically
+          // top block: bottom at +bandGapPx above centre; bottom block: top at -bandGapPx below centre
+          const blockTopYWorldPx = stop.side === 'top' ? (bandGapPx + totalH) : (-bandGapPx);
+          let yCursor = blockTopYWorldPx;
+
+          const lineObjects = [];
+          for (const l of rawLines) {
+            const obj = createTextLineMesh((ctx, w, h) => {
+              ctx.font = l.font;
+              ctx.fillStyle = l.color;
+              ctx.textBaseline = 'middle';
+              ctx.fillText(l.text, 2, h / 2);
+            }, l.w, l.h);
+
+            const baseCenterXPx = cursorX + l.w / 2;
+            const baseCenterYWorld = px8(yCursor - l.h / 2);
+            obj.mesh.position.set(px8(baseCenterXPx), baseCenterYWorld, Z_TEXT);
+            textGroup.add(obj.mesh);
+
+            if (l.action) {
+              obj.mesh.userData.action = l.action;
+              obj.mesh.userData.onHover = (over) => {
+                gsap.to(obj.mat, { opacity: over ? 0.5 : 1, duration: 0.55, ease: 'expo.out' });
+              };
+              interactiveMeshes.push(obj.mesh);
+            }
+
+            lineObjects.push({
+              mesh: obj.mesh,
+              baseCenterXPx,
+              baseY: baseCenterYWorld,
+              halfWWorld: px8(l.w / 2),
+              halfHWorld: px8(l.h / 2),
+              shift: 0
+            });
+
+            yCursor -= (l.h + l.gapAfter);
+          }
+
+          // Order lines from inside (nearest centre y = 0) outward
+          const orderedLines = stop.side === 'top' ? [...lineObjects].reverse() : [...lineObjects];
+          trackBlocks.push({ side: stop.side, lines: orderedLines });
+
+          const adv = Math.max(0.62 * blockW, isPhone ? 150 : 200) + (isPhone ? 60 : 90);
+          cursorX += adv;
+        }
+
+        const endOfLastBlock = cursorX;
+        trackLengthPx = endOfLastBlock + (isPhone ? 140 : 260) + vw / 2;
+      }
+
+      const syncTheme = (theme) => {
+        const day = theme === 'light';
+        const bgHex = day ? 0xe4edfa : 0x05070e;
+        scene.background.setHex(bgHex);
+        renderer.setClearColor(bgHex, 1);
+        aboutCrystal.setTheme(theme);
+        buildTextWorld();
+      };
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      function linkAt(event) {
+        const face = portrait.getBoundingClientRect();
+        if (event.clientX >= face.left && event.clientX <= face.right && event.clientY >= face.top && event.clientY <= face.bottom) return null;
+        const rect = host.getBoundingClientRect();
+        pointer.set(2 * (event.clientX - rect.left) / rect.width - 1, 1 - 2 * (event.clientY - rect.top) / rect.height);
+        raycaster.setFromCamera(pointer, camera);
+        return raycaster.intersectObjects(interactiveMeshes, false)[0]?.object;
+      }
+
+      let dragging = null;
+      let lastX = 0, lastY = 0, moved = 0;
+      let hoveredLink;
+      function scrollBy(delta) {
+        if (!delta) return;
+        targetTrackPx += delta;
+        if (!hasScrolledTrack) {
+          hasScrolledTrack = true;
+          scrollHint.hidden = true;
+        }
+      }
+      host.addEventListener('wheel', event => {
+        event.preventDefault();
+        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        scrollBy(delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientWidth : 1));
+      }, {passive: false});
+      host.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        scrollBy(host.clientWidth * .65 * (event.key === 'ArrowRight' ? 1 : -1));
+      });
+      host.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        dragging = event.pointerId;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        moved = trackVel = 0;
+        host.setPointerCapture(event.pointerId);
+      });
+      host.addEventListener('pointermove', event => {
+        if (dragging === event.pointerId) {
+          const dx = lastX - event.clientX, dy = lastY - event.clientY;
+          lastX = event.clientX;
+          lastY = event.clientY;
+          moved += Math.hypot(dx, dy);
+          trackVel = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+          if (moved > 5) scrollBy(trackVel);
+        } else if (event.pointerType === 'mouse') {
+          const next = linkAt(event);
+          if (next !== hoveredLink) {
+            hoveredLink?.userData.onHover(false);
+            next?.userData.onHover(true);
+            hoveredLink = next;
+          }
+          host.style.cursor = next ? 'pointer' : 'grab';
+        }
+      });
+      host.addEventListener('lostpointercapture', () => { dragging = null; });
+      host.addEventListener('pointercancel', () => { dragging = null; trackVel = 0; });
+      host.addEventListener('pointerup', event => {
+        if (event.pointerId !== dragging) return;
+        dragging = null;
+        if (moved > 5) return;
+        trackVel = 0;
+        const action = linkAt(event)?.userData.action;
+        if (action === 'alphabet' || action === 'projects') location.assign(scenePaths[action]);
+      });
+
+      const driver = makeLoopDriver(renderer, (dt, elapsed) => {
+        const frameScale = dt * 60;
+        const motion = getMotionParallax();
+        camera.position.x = motion.x * .55;
+        camera.position.y = -motion.y * .36;
+        camera.lookAt(0, 0, -1);
+        aboutCrystal.update(elapsed, motion.x, motion.y);
+        // Track scroll & wrap
+        if (dragging === null && !reducedMotion && Math.abs(trackVel) > 0.05) {
+          trackVel *= Math.pow(0.95, frameScale);
+          targetTrackPx += trackVel * frameScale;
+        }
+        const trackEase = 1 - Math.pow(1 - 0.12, frameScale);
+        currentTrackPx += (targetTrackPx - currentTrackPx) * (reducedMotion ? 1 : trackEase);
+
+        const wrapPx = (rawX) => {
+          const L = trackLengthPx;
+          return (((rawX + L / 2) % L) + L) % L - L / 2;
+        };
+
+        headlineMeshes.forEach((hm) => {
+          hm.mesh.position.x = px8(wrapPx(hm.baseXPx - currentTrackPx));
+        });
+
+        // Magnetic make-space
+        const isPhone = window.innerWidth <= 640;
+        const ovalScale = isPhone ? 0.7875 : 1;
+        const Rx = 3.4 * ovalScale;
+        const Ry = 4.0543 * ovalScale;
+        const pad = 0.35;
+
+        for (const block of trackBlocks) {
+          let prevShift = 0;
+          const lines = block.lines;
+          for (let k = 0; k < lines.length; k++) {
+            const ln = lines[k];
+            const wx = px8(wrapPx(ln.baseCenterXPx - currentTrackPx));
+            ln.mesh.position.x = wx;
+
+            const left = wx - ln.halfWWorld;
+            const right = wx + ln.halfWWorld;
+            const d = (0 >= left && 0 <= right) ? 0 : Math.min(Math.abs(left), Math.abs(right));
+
+            let need = 0;
+            if (d < Rx) {
+              const h = Ry * Math.sqrt(Math.max(0, 1 - (d / Rx) * (d / Rx))) + pad;
+              if (block.side === 'top') {
+                const baseBottom = ln.baseY - ln.halfHWorld;
+                need = Math.max(0, h - baseBottom);
+              } else {
+                const baseTop = ln.baseY + ln.halfHWorld;
+                need = Math.max(0, baseTop + h);
+              }
+            }
+            if (k > 0) {
+              need = Math.max(need, prevShift);
+            }
+            const factor = Math.max(0.1, 0.14 - 0.012 * k);
+            const stepFactor = 1 - Math.pow(1 - factor, frameScale);
+            ln.shift += (need - ln.shift) * stepFactor;
+            prevShift = ln.shift;
+
+            ln.mesh.position.y = ln.baseY + (block.side === 'top' ? ln.shift : -ln.shift);
+          }
+        }
+
+        renderer.render(scene, camera);
+      });
+      function resize() {
+        camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(getDpr());
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        buildTextWorld();
+      }
+      let removeTheme;
+      return { el: section,
+        enter() {
+          removeTheme = onThemeChange(syncTheme);
+          window.addEventListener('resize', resize);
+          window.addEventListener('alif:lang', buildTextWorld);
+          activeViewDriver = driver;
+          if (!document.hidden && !isEduGameOpen()) driver.start();
+        },
+        leave() {
+          driver.stop();
+          if (activeViewDriver === driver) activeViewDriver = null;
+          window.removeEventListener('resize', resize);
+          window.removeEventListener('alif:lang', buildTextWorld);
+          removeTheme?.();
+        }
+      };
+    };
+
     // ── 5b. View 3: 28-Letter + ʼ Alphabet Studio ───────────────────────
     viewBuilders.alphabet = () => createAlphabetView();
 
@@ -1312,7 +1936,7 @@ window.gsap = gsap;
         new Promise((resolve) => setTimeout(resolve, 1500))
       ]);
       await Promise.all([catalogReady, fontsReady, graphics]);
-      const view = needs3D && !THREE
+      const view = currentRoute === 'gallery' && !THREE
         ? createSimpleView(document.getElementById('view-'+currentRoute),currentRoute)
         : viewBuilders[currentRoute]();
       view.el.style.visibility = 'visible';
