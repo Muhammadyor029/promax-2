@@ -539,3 +539,16 @@ html[data-theme] body #dock.dock :is(a,button):focus-visible { outline:2px solid
   html[data-theme] body[data-scene="projects"] .quest-catalog-shell { padding-top:calc(max(12px,env(safe-area-inset-top)) + 69px); }
   html[data-theme] body[data-scene] .alpha-host { padding-top:calc(max(12px,env(safe-area-inset-top)) + 68px); }
 }
+
+html[data-theme] #edu-modal.edu-modal.is-classic .edu-stage {
+  --classic-tone: linear-gradient(150deg,#252346ee,#2a2344eb 55%,#2d2750ee);
+  background: var(--classic-tone) padding-box,url('/assets/vesna-play-valley.webp') center / cover padding-box,
+    var(--play-metal) border-box;
+}
+html[data-theme="light"] #edu-modal.edu-modal.is-classic .edu-stage {
+  --classic-tone: linear-gradient(150deg,#fffcfff5,#ece8f9e8 55%,#e7e1f5ef);
+}
+html[data-theme] #edu-modal.edu-modal.is-classic:is([data-land="orbit"],[data-land="sky"],[data-land="water"]) .edu-stage {
+  background: var(--classic-tone) padding-box,url('/assets/vesna-play-aurora.webp') center / cover padding-box,
+    var(--play-metal) border-box;
+}

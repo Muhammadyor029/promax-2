@@ -106,28 +106,39 @@ export function playSchool(game,{find,all,hit,text,stars,nums}) {
       solve(['left','run','undo']);
       solve([['right','right','down','down'],['down','down','right','right','up','up'],['up','up','right','down','right','down']][r]);
       click('run'); break;
-    case 59:
-      click(cells().find(b=>b.dataset.key!==[['bo','la'],['ça','na'],['ka','pa','lak']][r][0]).dataset.key);
+    case 59: {
+      const syllables=[['bo','la'],['ça','na'],['ka','pa','lak'],['ku','tub','xo','na'],['to','mo','şa','bin']][r];
+      click(cells().find(b=>b.dataset.key!==syllables[0]).dataset.key);
       assert.equal(stars(),before);
-      solve([['bo','la'],['ça','na'],['ka','pa','lak']][r]);
+      solve(syllables);
       break;
+    }
     case 60:
       solve([1,'check']);
       assert.equal(stars(),before);
-      solve([[5,9,13][r],'check']);
+      solve([[5,9,13,19,24][r],'check']);
       break;
     case 61:
       solve(['left','check']);
       assert.equal(stars(),before);
       solve(['top','right','bottom','check']);
+      const length=[12,16,20,22,28][r];
+      click(cells().find(button=>button.dataset.key!=='length-'+length && button.dataset.key.startsWith('length-')).dataset.key);
+      assert.equal(stars(),before);
+      click('length-'+length);
       break;
     case 62: {
       click('check');
       assert.equal(stars(),before);
-      const blue=[2,4,6][r], gold=[2,2,2][r];
+      const blue=[2,4,6,3,6][r], gold=[2,2,2,6,4][r];
       solve([...Array(blue-1).fill('blue+'),...Array(gold+1).fill('gold+'),'check']);
       assert.equal(stars(),before);
       solve(['gold-','blue+','check']);
+      if(r>=2) {
+        click('equal');
+        assert.equal(stars(),before);
+        click(blue>gold?'blue':'gold');
+      }
       break;
     }
     default: throw Error(game.title);

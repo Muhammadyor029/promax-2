@@ -21,9 +21,9 @@ const games = [
   [57,3,"bird-chart","Quşlar kundaligi","Kuzatuvdan diagrammaga","Matematika","▥","Qushlar ro‘yxatini o‘qib, har bir turga mos ustun qur."],
   [58,4,"rover-route","Qutb roboti","Buyruqlar yo‘lini tuz","Mantiq","◆","Robot uchun qadamlarni ter va dasturingni ishga tushir."],
   [59,1,"syllable-train","Böğin poyezdi","Böğinlarni ter","Öqiş","ABC","Sözni ayt va böğinlarini navbat bilan vagonlarga joyla."],
-  [60,2,"rain-calendar","Yomğir taqvimi","Kunlarni sana","Matematika","▦","Bugundan keyingi kunlarni sanab, uchraşuv sanasini top."],
-  [61,3,"garden-fence","Kumuş panjara","Perimetr qur","Matematika","□","Boğning tört tomonini panjara bilan öra va jami uzunlikni top."],
-  [62,4,"odds-bag","Ehtimol xaltasi","Ranglar nisbatini yasa","Matematika","⅔","Xaltadagi kök va oltin donlar sonini özgartirib, kerakli ehtimolni yasa."]
+  [60,2,"rain-calendar","Taqvimda sana top","Kunlarni sana","Matematika","▦","Bugundan keyingi kunlarni sanab, uçraşuv sanasini top."],
+  [61,3,"garden-fence","Boğ perimetri","Perimetr qur","Matematika","□","Boğning tört tomonini panjara bilan öra va jami uzunlikni top."],
+  [62,4,"odds-bag","Rangli donlar","Ranglar nisbatini yasa","Matematika","⅔","Xaltadagi kök va oltin donlar sonini özgartirib, kerakli ehtimolni yasa."]
 ];
 
 export const schoolItems = games.map(([id,grade,gameType,title,subGlyph,category,glyph,desc]) => ({
@@ -330,8 +330,10 @@ export const usesBoard = item => Object.hasOwn(activities,item.gameType);
 
 export function startSchoolGame(item,{root,setGoal,addStar,miss,later,finish}) {
   let r=0,locked=false,action;
-  setGoal(3);
-  root.innerHTML=`<div class="sc-game${Object.hasOwn(studioGames,item.gameType) ? ' is-studio' : ''}">
+  const isStudio = Object.hasOwn(studioGames,item.gameType);
+  const total = isStudio ? 5 : 3;
+  setGoal(total);
+  root.innerHTML=`<div class="sc-game${isStudio ? ' is-studio' : ''}">
     <div class="sc-step"></div><h3 class="sc-title"></h3>
     <div class="sc-board"></div><div class="sc-note" role="status"></div>
     <button type="button" class="sc-reset" data-key="reset">↻ Qayta boshlash</button>
@@ -354,13 +356,13 @@ export function startSchoolGame(item,{root,setGoal,addStar,miss,later,finish}) {
     addStar();
     note('★ '+result,'win');
     later(()=>{
-      if(++r===3) finish('Ajoyib natija!',item.title+' o‘yinining uch bosqichini ham bajarding!');
+      if(++r===total) finish('Ajoyib natija!',item.title+' öyinining '+total+' bosqiçini ham bajarding!');
       else start();
     },950);
   }
   function start() {
     locked=false;
-    game.querySelector('.sc-step').textContent=`${item.grade ? item.grade + "-sinf" : item.category}  ✧  ${r+1} / 3`;
+    game.querySelector('.sc-step').textContent=`${item.grade ? item.grade + "-sinf" : item.category}  ✧  ${r+1} / ${total}`;
     action=activities[item.gameType]({r,view,note,win,fail,board});
   }
   function press(e) {

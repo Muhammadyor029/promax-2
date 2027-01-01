@@ -633,17 +633,17 @@ openEduGame(studio);
 hit(find('#edu-pvp-toggle'));
 const beforeStudio=getKidsProgress();
 for(let p=1;p<=2;p++) {
-  for(let round=0;round<3;round++) playQuestion(studio);
+  for(let round=0;round<5;round++) playQuestion(studio);
   if(p===1) {
     assert.equal(getKidsProgress().games,beforeStudio.games);
     hit(find('#edu-p2-start'));
     assert.equal(modal.dataset.game,'syllable-train');
-    assert.equal(text('.edu-pvp-player.p1 strong'),'★ 3');
+    assert.equal(text('.edu-pvp-player.p1 strong'),'★ 5');
     assert.equal(text('.edu-pvp-player.p2 strong'),'★ 0');
   }
 }
 assert.equal(getKidsProgress().games,beforeStudio.games+1);
-assert.equal(getKidsProgress().stars,beforeStudio.stars+6);
+assert.equal(getKidsProgress().stars,beforeStudio.stars+10);
 assert.equal(text('.edu-finish-title'),'Durang!');
 hit(find('#edu-replay'));
 assert.equal(text('.edu-pvp-turn-tag'),'Navbat: 1-öyinçi');
@@ -748,7 +748,7 @@ for (const query of ['Qushlar kundaligi','Quşlar kundaligi','Kumush tasma','Kum
   searchFor(query);
   assert.equal(portals.filter(card => !card.hidden).length,1,query);
 }
-searchFor('Gildirak Tanlovi');
+searchFor('Ismlar ğildiragi');
 assert.deepEqual(portals.filter(card => !card.hidden), [portals.at(-1)]);
 assert.equal(text('.quest-count'), '1 / 62');
 const beforeWheel = getKidsProgress();

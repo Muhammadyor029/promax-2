@@ -36,6 +36,7 @@ export function styleGame(element,item) {
 export function showGameIdentity(modal,item) {
   styleGame(modal,item);
   modal.dataset.activity=String(item.id || 'duel');
+  modal.classList.toggle('is-classic',item.id >= 1 && item.id <= 42);
   const meta=modal.querySelector('.edu-top-meta');
   let art=meta.querySelector('.game-seal');
   if(!art) {

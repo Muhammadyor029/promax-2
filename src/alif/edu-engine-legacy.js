@@ -51,30 +51,31 @@ function saveProgress(state) {
 
 export const celebrateKids = starReward;
 
-const BG_PATHS = {
-  aurora: '/assets/images/glass_aurora_bg_1794753550731.jpg',
-  valley: '/assets/images/storybook_valley_bg_1794753551314.jpg',
-  space: '/assets/images/cosmic_nebula_bg_1794753551824.jpg',
-  prism: '/assets/images/studio_prism_bg_1794753553266.jpg'
-};
+const winterValley = '/assets/vesna-play-valley.webp';
+const polarSky = '/assets/vesna-play-aurora.webp';
+const BG_PATHS = {aurora: polarSky, valley: winterValley, space: polarSky, prism: winterValley};
+const BG_TINTS = {aurora: '19,27,63', valley: '24,19,53', space: '11,16,47', prism: '38,21,55'};
 
 const BG_CACHE = {};
 const bgListeners = new Set();
 let bgLoadedCount = 0;
 
-const requestedBgs = new Set();
+const backgroundRequests = new Map();
 const scaledBgs = new WeakMap();
 function loadBackground(key) {
-  if (requestedBgs.has(key) || !BG_PATHS[key]) return;
-  requestedBgs.add(key);
+  const src = BG_PATHS[key];
+  if (!src || backgroundRequests.has(src)) return;
   const img = new Image();
   img.decoding = 'async';
   img.onload = () => {
-    BG_CACHE[key] = img;
+    for (const [name,url] of Object.entries(BG_PATHS)) {
+      if (url === src) BG_CACHE[name] = img;
+    }
     bgLoadedCount++;
     bgListeners.forEach(cb => { try { cb(key); } catch {} });
   };
-  img.src = BG_PATHS[key];
+  backgroundRequests.set(src,img);
+  img.src = src;
 }
 
 export function onBgReady(cb) {
@@ -99,8 +100,8 @@ function drawCoverBg(ctx, w, h, key, dimAlpha = 0.35) {
   if (img?.naturalWidth) {
     const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
     const dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;
-    layer.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
-    layer.fillStyle='rgba(12,14,43,'+dimAlpha+')';
+    layer.drawImage(img,(w-dw)/2,(h-dh)*.62,dw,dh);
+    layer.fillStyle='rgba('+(BG_TINTS[key] || BG_TINTS.valley)+','+dimAlpha*.64+')';
     layer.fillRect(0,0,w,h);
   } else {
     const gradient=layer.createLinearGradient(0,0,w,h);
@@ -295,49 +296,49 @@ function buildLetterDuelQuestions(letter, words, count) {
 }
 
 export const EDU_ITEMS = [
-  { id: 1, glyph: 'Ş ş', subGlyph: 'Rasm ovi · Ş harfi', title: 'Şer va Şar', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş', old: 'sh' } },
-  { id: 2, glyph: 'A – ʼ', subGlyph: '28 harf + ʼ yoziş', title: 'Harf Yozib Kör', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Barça 28 harfni va ʼ tutuq belgisini suyuq şişa taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
+  { id: 1, glyph: 'Ş ş', subGlyph: 'Rasmlardan izla', title: 'Ş harfini top', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Vodiy boğida tarkibida Ş harfi bor rasmlarni (Şer, Şar, Quyoş) toping!', accent: '#f97316', art: 'sir', bg: 'valley', gameType: 'picture-hunt', config: { letter: 'Ş', old: 'sh' } },
+  { id: 2, glyph: 'A – ʼ', subGlyph: 'Barmoq bilan yoz', title: 'Harf yozib kör', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Barça 28 harfni va ʼ tutuq belgisini suyuq şişa taxtasida barmoq bilan çizing.', accent: '#22c55e', art: 'coy', bg: 'prism', gameType: 'letter-trace', config: {} },
   { id: 42, glyph: '❄', subGlyph: 'Quyonga yordam ber', title: 'Qor izlari', category: 'Mantiq', year: 'Ilk qadam', desc: 'Quyonni qorli örmondan olib öt. Arçalarni aylanib, qor parçalarini yiğ va sabzini top!', accent: '#a9b6ff', art: 'snow-bunny', bg: 'valley', gameType: 'snow-trail', config: {} },
-  { id: 3, glyph: 'Ö ö', subGlyph: 'Köl öyini · Ö harfi', title: 'Ördak va Öt', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
-  { id: 4, glyph: 'Ğ ğ', subGlyph: 'Fonar · Ğ harfi', title: 'Ğoz va Toğ', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tungi vodiyda fonarni yurgizib Ğ harfli rasmlarni yoritib toping!', accent: '#ec4899', art: 'tog', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ğ' } },
-  { id: 5, glyph: '28+1', subGlyph: 'Alifbo · A – ʼ', title: 'Alifbo', category: 'Alifbo', year: 'Tayyorlov', desc: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi bilan tez topiş PvP maşqi!', accent: '#8b5cf6', art: 'kitob', bg: 'prism', gameType: 'alphabet-board', config: {} },
-  { id: 6, glyph: 'A E Ö', subGlyph: 'Musiqiy tovuş', title: 'Unli Ksilofon', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Rasm va sözdagi tuşib qolgan unli harfni şişa klavişda bosing!', accent: '#06b6d4', art: 'sar', bg: 'aurora', gameType: 'xylophone-notes', config: { mode: 'vowels' } },
-  { id: 7, glyph: '_AR', subGlyph: 'Şar yoriş · Ş Ç Ö Ğ', title: 'Harf Ovçisi', category: 'Alifbo', year: 'Tayyorlov', desc: 'Kosmik osmonga kötarilayotgan Ş, Ç, Ö, Ğ şarlaridan töğrisini yoring.', accent: '#22c55e', art: 'sar', bg: 'space', gameType: 'balloon-pop', config: { mode: 'reformed' } },
-  { id: 8, glyph: 'ŞA+R', subGlyph: 'Qisqa sözlar', title: 'Rasmli Sözlar', category: 'Öqiş', year: 'Ilk qadam', desc: 'Rasmga qarab harflarni ketma-ket tering va ilk qisqa sözlarni yiğing.', accent: '#eab308', art: 'quyos', bg: 'prism', gameType: 'word-builder', config: { level: 1 } },
-  { id: 9, glyph: 'QUYOŞ', subGlyph: 'Ikki harfni almaştir', title: 'Söz Ustasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Topişmoqni öqi. Joyi almaşgan ikkita harfni top va ketma-ket bos.', accent: '#ec4899', art: 'qozi', bg: 'aurora', gameType: 'letter-repair', config: { level: 2 } },
-  { id: 10, glyph: '1 — 10', subGlyph: 'Olma savati', title: 'Olma Sanaş', category: 'Raqamlar', year: 'Ilk qadam', desc: 'Boğdan kerakli miqdordagi olmalarni savatga sanab soling!', accent: '#f97316', art: 'olma', bg: 'valley', gameType: 'apple-basket', config: { max: 10 } },
-  { id: 11, glyph: '11 — 20', subGlyph: 'Önlik va birlik', title: 'Yulduzlar 11–20', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Önlik va birliklardan son yasa. +10 va +1 tugmalari bilan yulduzlar sonini özgartir.', accent: '#22c55e', art: 'yulduz', bg: 'space', gameType: 'ten-stars', config: { max: 20 } },
-  { id: 12, glyph: '1 → 10', subGlyph: 'Qurbaqa sakraşi', title: 'Qurbaqa Yöli', category: 'Raqamlar', year: 'Ilk qadam', desc: 'Qurbaqa nilufar yaproqlaridan tartib bilan (1 → 2 → 3...) sakrab ötsin!', accent: '#eab308', art: 'qurbaqa', bg: 'valley', gameType: 'frog-hops', config: { step: 1 } },
-  { id: 13, glyph: '2 · 4 · 6', subGlyph: 'Poyezd vagoni', title: 'Sakraş Poyezdi', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Poyezd vagonlarida yetişmayotgan sonli yuklarni yuklab yölga çiqaring!', accent: '#ec4899', art: 'poyezd', bg: 'valley', gameType: 'train-builder', config: {} },
-  { id: 14, glyph: '6 < 9', subGlyph: 'Şişa tarozi', title: 'Katta va Kiçik', category: 'Raqamlar', year: 'Boşlanğiç', desc: 'Tarozi pallalaridagi olmalarni soliştirib (<, =, >) belgisini bosing.', accent: '#f97316', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'compare' } },
-  { id: 15, glyph: '3 + 4', subGlyph: 'Şerga olma ber', title: 'Şer Ziyofati', category: 'Qöşiş', year: 'Ilk qadam', desc: 'Quvnoq şerga olmalarni sanab bering va jami sonini hisoblang!', accent: '#22c55e', art: 'sir', bg: 'valley', gameType: 'lion-feeder', config: {} },
-  { id: 16, glyph: '7 + 6', subGlyph: 'Pufak qöşiş', title: 'Önlikdan Ötiş', category: 'Qöşiş', year: 'Tayyorlov', desc: 'Suyuq şişa pufaklarini sanab qöşiş javobini toping!', accent: '#eab308', art: 'yulduz', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'add', maxSum: 20 } },
-  { id: 17, glyph: '14 + 12', subGlyph: 'Kosmik raketa', title: 'Raketa Qöşiş', category: 'Qöşiş', year: 'Boşlanğiç', desc: 'Töğri javobli meteoritni lazer bilan urib raketani yulduzlarga uçiring!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'add' } },
-  { id: 18, glyph: '? + ? = 10', subGlyph: 'Tarozi 10', title: 'Önlik Tarozisi', category: 'Qöşiş', year: 'Ilk qadam', desc: 'Tarozini 10 ga tenglaş uçun yetmayotgan olma toşini pallasiga qöying!', accent: '#8b5cf6', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'maketen' } },
-  { id: 19, glyph: '9 − 4', subGlyph: 'Şar yorib ayir', title: 'Yorib Ayiriş', category: 'Ayiriş', year: 'Ilk qadam', desc: 'Avval şarçalarni yoring, söng neçtasi qolganini sanab javobni toping!', accent: '#22c55e', art: 'sar', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 10 } },
-  { id: 20, glyph: '15 − 7', subGlyph: 'Önlik köprigi', title: 'Katta Ayiriş', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Sonni ikki qadamda ayir. Avval 10 ga yet, keyin qolganini ayir.', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'ten-bridge', config: { mode: 'sub', maxVal: 20 } },
-  { id: 21, glyph: '+ / −', subGlyph: 'Ikki amal bilan uç', title: 'Hisob Raketasi', category: 'Matematika', year: 'Boşlanğiç', desc: 'Raketani kerakli songa yetkaz. Har bekatda yoqilğini qöşiş yoki ayirişni tanla.', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'fuel-pilot', config: { mode: 'mixed' } },
-  { id: 22, glyph: 'Ç Ğ Ö Ş', subGlyph: 'Rangli konveyer', title: 'Tört harf', category: 'Alifbo', year: 'Tayyorlov', desc: 'Sözga mos harfni tanlang: Ö, Ğ, Ş yoki Ç.', accent: '#f97316', art: 'kitob', bg: 'prism', gameType: 'magic-zap', config: {} },
-  { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini Top', category: 'Mantiq', year: 'Ilk qadam', desc: 'Suyuq şişa kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
-  { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Katta Bellaşuv', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
-  { id: 25, glyph: '▲ ● ★', subGlyph: 'Geometriya', title: 'Şakllar Dunyosi', category: 'Mantiq', year: 'Ilk qadam', desc: 'Doira, kvadrat, uçburçak, yulduz va yurak şakllarini soyasidan tanib oling!', accent: '#f97316', art: 'yulduz', bg: 'prism', gameType: 'shadow-match', config: {} },
-  { id: 26, glyph: '🔴 🔵 ?', subGlyph: 'Ketma-ketlik', title: 'Mantiqiy Zanjir', category: 'Mantiq', year: 'Tayyorlov', desc: 'Rang, şakl va sonlar ketma-ketligini davom ettiring!', accent: '#8b5cf6', art: 'gul', bg: 'aurora', gameType: 'pattern-next', config: {} },
-  { id: 27, glyph: '🎨', subGlyph: 'Rang aralaşuvi', title: 'Ranglar Sehrgarligi', category: 'Ijod', year: 'Ilk qadam', desc: 'Ikki rangni aralaştirib qaysi yangi rang hosil bölişini toping!', accent: '#ec4899', art: 'sar', bg: 'valley', gameType: 'color-mixer', config: {} },
-  { id: 28, glyph: '👏 1·2·3', subGlyph: 'Böğin sanaş', title: 'Böğin Çapagi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Rasm va sözdagi böğinlar sonini qarsak bilan sanab toping!', accent: '#22c55e', art: 'ordak', bg: 'valley', gameType: 'syllable-clap', config: {} },
-  { id: 29, glyph: 'Unli/Und', subGlyph: '28 ta harf', title: 'Tovuş Ajratiş', category: 'Alifbo', year: 'Tayyorlov', desc: 'Harflarni Unli (A E I O U Ö) va Undoş savatlariga ajrating!', accent: '#eab308', art: 'kitob', bg: 'prism', gameType: 'vowel-sort', config: {} },
-  { id: 30, glyph: '↔ Zid', subGlyph: 'Maʼno juftlari', title: 'Zid Sözlar', category: 'Öqiş', year: 'Tayyorlov', desc: 'Katta↔Kiçik, Issiq↔Sovuq kabi qarama-qarşi maʼnoli sözlarni toping!', accent: '#06b6d4', art: 'tarozi', bg: 'aurora', gameType: 'opposite-words', config: {} },
-  { id: 31, glyph: '🕒 Soat', subGlyph: 'Vaqt örganiş', title: 'Soat Vaqti', category: 'Mantiq', year: 'Tayyorlov', desc: 'Şişa soat strelkalariga qarab aniq soat va yarim soatni toping!', accent: '#f97316', art: 'quyos', bg: 'prism', gameType: 'clock-time', config: {} },
-  { id: 32, glyph: 'Ç ç', subGlyph: 'Çana poygasi', title: 'Çoynak va Çana', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Ç harfi bor sözni topib, çanani töğri yöldan olib öt.', accent: '#22c55e', art: 'coy', bg: 'valley', gameType: 'snow-sled', config: { letter: 'Ç', old: 'ch' } },
-  { id: 33, glyph: 'Ö ö', subGlyph: 'Fonar bilan izla', title: 'Örmon Fonari', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Fonarni çapga va öngga sur. Ustida ikki nuqtasi bor Ö harfini izla.', accent: '#eab308', art: 'qozi', bg: 'valley', gameType: 'forest-lamp', config: { letter: 'Ö' } },
-  { id: 34, glyph: '5 · 10 · 15', subGlyph: 'Beş qadamdan sakra', title: 'Beşlik Sakraş', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Har sakraş 5 ga teng. Bir, ikki yoki uç sakraşni tanlab, marraga aniq yet.', accent: '#22c55e', art: 'qurbaqa', bg: 'valley', gameType: 'five-jumps', config: { step: 5 } },
-  { id: 35, glyph: 'Maʼno', subGlyph: 'Belgi qayerda?', title: 'Tutuq ʼ Ustasi', category: 'Alifbo', year: 'Tayyorlov', desc: 'Tutuq belgisi qaysi ikki harf orasida turişini top. Masalan, MAʼNO sözida A va N orasida.', accent: '#8b5cf6', art: 'kitob', bg: 'space', gameType: 'punctuation', config: { mode: 'tutuq' } },
-  { id: 36, glyph: 'QALAM', subGlyph: 'Sumkangni tayyorla', title: 'Maktab Sumkasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Buyumning nima uçun kerakligini öqi va mos rasmni tanla.', accent: '#ec4899', art: 'kitob', bg: 'prism', gameType: 'pack-bag', config: { level: 3 } },
-  { id: 37, glyph: '4 + 3', subGlyph: 'Xatoni top', title: 'Tez Hisob 10', category: 'Matematika', year: 'Ilk qadam', desc: '10 içidagi misolni tekşir. Xato topilsa, töğri hisobni körasan.', accent: '#f97316', art: 'raketa', bg: 'space', gameType: 'quick-check', config: { mode: 'easy10' } },
-  { id: 38, glyph: 'A ↔ Ş', subGlyph: 'Harf va sözni ula', title: 'Alifbo Xotira', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Avval çapdagi harfni, keyin unga mos sözni belgila.', accent: '#eab308', art: 'sir', bg: 'aurora', gameType: 'alpha-links', config: { mode: 'alpha' } },
-  { id: 39, glyph: '_ITOB', subGlyph: 'Boş harf ovi', title: 'Boş Harfni Top', category: 'Öqiş', year: 'Ilk qadam', desc: 'Rasmga qarab sözning birinçi tuşib qolgan harfini 28 harf içidan tanlang!', accent: '#22c55e', art: 'gul', bg: 'valley', gameType: 'first-letter', config: {} },
-  { id: 40, glyph: '🏆', subGlyph: 'Super sayohat', title: 'Katta Sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
+  { id: 3, glyph: 'Ö ö', subGlyph: 'Ö harfini top', title: 'Ördaklar köli', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Köldagi Ö harfli ördakçalarni tutib uyasiga kuzating!', accent: '#eab308', art: 'ordak', bg: 'valley', gameType: 'duck-pond', config: { letter: 'Ö' } },
+  { id: 4, glyph: 'Ğ ğ', subGlyph: 'Ğ harfini top', title: 'Fonar bilan izla', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Tungi vodiyda fonarni yurgizib Ğ harfli rasmlarni yoritib toping!', accent: '#ec4899', art: 'tog', bg: 'valley', gameType: 'flashlight-hunt', config: { letter: 'Ğ' } },
+  { id: 5, glyph: '28+1', subGlyph: 'Alifbo · A – ʼ', title: 'Alifbo jadvali', category: 'Alifbo', year: 'Tayyorlov', desc: '28 harf (Ç, Ğ, Ö, Ş) va ʼ tutuq belgisi bilan tez topiş PvP maşqi!', accent: '#8b5cf6', art: 'kitob', bg: 'prism', gameType: 'alphabet-board', config: {} },
+  { id: 6, glyph: 'A E Ö', subGlyph: 'Musiqiy tovuş', title: 'Unlilarni top', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Rasm va sözdagi tuşib qolgan unli harfni şişa klavişda bosing!', accent: '#06b6d4', art: 'sar', bg: 'aurora', gameType: 'xylophone-notes', config: { mode: 'vowels' } },
+  { id: 7, glyph: '_AR', subGlyph: 'Kerakli şarni yor', title: 'Harfli şarlar', category: 'Alifbo', year: 'Tayyorlov', desc: 'Kosmik osmonga kötarilayotgan Ş, Ç, Ö, Ğ şarlaridan töğrisini yoring.', accent: '#22c55e', art: 'sar', bg: 'space', gameType: 'balloon-pop', config: { mode: 'reformed' } },
+  { id: 8, glyph: 'ŞA+R', subGlyph: 'Qisqa sözlar', title: 'Rasmdan söz tuz', category: 'Öqiş', year: 'Ilk qadam', desc: 'Rasmga qarab harflarni ketma-ket tering va ilk qisqa sözlarni yiğing.', accent: '#eab308', art: 'quyos', bg: 'prism', gameType: 'word-builder', config: { level: 1 } },
+  { id: 9, glyph: 'QUYOŞ', subGlyph: 'Ikki harfni almaştir', title: 'Sözni töğrila', category: 'Öqiş', year: 'Tayyorlov', desc: 'Topişmoqni öqi. Joyi almaşgan ikkita harfni top va ketma-ket bos.', accent: '#ec4899', art: 'qozi', bg: 'aurora', gameType: 'letter-repair', config: { level: 2 } },
+  { id: 10, glyph: '1 — 10', subGlyph: 'Olma savati', title: 'Olmalarni sana', category: 'Raqamlar', year: 'Ilk qadam', desc: 'Boğdan kerakli miqdordagi olmalarni savatga sanab soling!', accent: '#f97316', art: 'olma', bg: 'valley', gameType: 'apple-basket', config: { max: 10 } },
+  { id: 11, glyph: '11 — 20', subGlyph: 'Önlik va birlik', title: '11–20 oralığidagi sonlar', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Önlik va birliklardan son yasa. +10 va +1 tugmalari bilan yulduzlar sonini özgartir.', accent: '#22c55e', art: 'yulduz', bg: 'space', gameType: 'ten-stars', config: { max: 20 } },
+  { id: 12, glyph: '1 → 10', subGlyph: 'Qurbaqa sakraşi', title: 'Qurbaqaning yöli', category: 'Raqamlar', year: 'Ilk qadam', desc: 'Qurbaqa nilufar yaproqlaridan tartib bilan (1 → 2 → 3...) sakrab ötsin!', accent: '#eab308', art: 'qurbaqa', bg: 'valley', gameType: 'frog-hops', config: { step: 1 } },
+  { id: 13, glyph: '2 · 4 · 6', subGlyph: 'Poyezd vagoni', title: 'Raqamlar poyezdi', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Poyezd vagonlarida yetişmayotgan sonli yuklarni yuklab yölga çiqaring!', accent: '#ec4899', art: 'poyezd', bg: 'valley', gameType: 'train-builder', config: {} },
+  { id: 14, glyph: '6 < 9', subGlyph: 'Şişa tarozi', title: 'Sonlarni soliştir', category: 'Raqamlar', year: 'Boşlanğiç', desc: 'Tarozi pallalaridagi olmalarni soliştirib (<, =, >) belgisini bosing.', accent: '#f97316', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'compare' } },
+  { id: 15, glyph: '3 + 4', subGlyph: 'Şerga olma ber', title: 'Şerga olma ber', category: 'Qöşiş', year: 'Ilk qadam', desc: 'Quvnoq şerga olmalarni sanab bering va jami sonini hisoblang!', accent: '#22c55e', art: 'sir', bg: 'valley', gameType: 'lion-feeder', config: {} },
+  { id: 16, glyph: '7 + 6', subGlyph: 'Pufak qöşiş', title: 'Önlikdan ötib qöş', category: 'Qöşiş', year: 'Tayyorlov', desc: 'Suyuq şişa pufaklarini sanab qöşiş javobini toping!', accent: '#eab308', art: 'yulduz', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'add', maxSum: 20 } },
+  { id: 17, glyph: '14 + 12', subGlyph: 'Kosmik raketa', title: 'Raketa bilan qöşiş', category: 'Qöşiş', year: 'Boşlanğiç', desc: 'Töğri javobli meteoritni lazer bilan urib raketani yulduzlarga uçiring!', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'rocket-shooter', config: { mode: 'add' } },
+  { id: 18, glyph: '? + ? = 10', subGlyph: 'Tarozi 10', title: '10 ga töldir', category: 'Qöşiş', year: 'Ilk qadam', desc: 'Tarozini 10 ga tenglaş uçun yetmayotgan olma toşini pallasiga qöying!', accent: '#8b5cf6', art: 'tarozi', bg: 'prism', gameType: 'balance-scale', config: { mode: 'maketen' } },
+  { id: 19, glyph: '9 − 4', subGlyph: 'Şar yorib ayir', title: 'Şarçalarni yorib ayir', category: 'Ayiriş', year: 'Ilk qadam', desc: 'Avval şarçalarni yoring, söng neçtasi qolganini sanab javobni toping!', accent: '#22c55e', art: 'sar', bg: 'aurora', gameType: 'bubble-math', config: { mode: 'sub', maxVal: 10 } },
+  { id: 20, glyph: '15 − 7', subGlyph: 'Önlik köprigi', title: 'Önlikdan ötib ayir', category: 'Ayiriş', year: 'Tayyorlov', desc: 'Sonni ikki qadamda ayir. Avval 10 ga yet, keyin qolganini ayir.', accent: '#eab308', art: 'olma', bg: 'space', gameType: 'ten-bridge', config: { mode: 'sub', maxVal: 20 } },
+  { id: 21, glyph: '+ / −', subGlyph: 'Ikki amal bilan uç', title: 'Raketaga yoqilği quy', category: 'Matematika', year: 'Boşlanğiç', desc: 'Raketani kerakli songa yetkaz. Har bekatda yoqilğini qöşiş yoki ayirişni tanla.', accent: '#ec4899', art: 'raketa', bg: 'space', gameType: 'fuel-pilot', config: { mode: 'mixed' } },
+  { id: 22, glyph: 'Ç Ğ Ö Ş', subGlyph: 'Rangli konveyer', title: 'Tört harfni top', category: 'Alifbo', year: 'Tayyorlov', desc: 'Sözga mos harfni tanlang: Ö, Ğ, Ş yoki Ç.', accent: '#f97316', art: 'kitob', bg: 'prism', gameType: 'magic-zap', config: {} },
+  { id: 23, glyph: '★ ↔ ★', subGlyph: 'Rasmli xotira', title: 'Juftini top', category: 'Mantiq', year: 'Ilk qadam', desc: 'Suyuq şişa kartalarni oçib rasm va söz juftliklarini toping.', accent: '#22c55e', art: 'gul', bg: 'aurora', gameType: 'memory-art', config: { mode: 'art' } },
+  { id: 24, glyph: '100 ★', subGlyph: 'Olimpiada', title: 'Aralaş sinov', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy tanlanadigan katta bellaşuv!', accent: '#eab308', art: 'raketa', bg: 'space', gameType: 'final-mix', config: {} },
+  { id: 25, glyph: '▲ ● ★', subGlyph: 'Geometriya', title: 'Şakl va soya', category: 'Mantiq', year: 'Ilk qadam', desc: 'Doira, kvadrat, uçburçak, yulduz va yurak şakllarini soyasidan tanib oling!', accent: '#f97316', art: 'yulduz', bg: 'prism', gameType: 'shadow-match', config: {} },
+  { id: 26, glyph: '🔴 🔵 ?', subGlyph: 'Ketma-ketlik', title: 'Naqşni davom ettir', category: 'Mantiq', year: 'Tayyorlov', desc: 'Rang, şakl va sonlar ketma-ketligini davom ettiring!', accent: '#8b5cf6', art: 'gul', bg: 'aurora', gameType: 'pattern-next', config: {} },
+  { id: 27, glyph: '🎨', subGlyph: 'Rang aralaşuvi', title: 'Ranglarni aralaştir', category: 'Ijod', year: 'Ilk qadam', desc: 'Ikki rangni aralaştirib qaysi yangi rang hosil bölişini toping!', accent: '#ec4899', art: 'sar', bg: 'valley', gameType: 'color-mixer', config: {} },
+  { id: 28, glyph: '👏 1·2·3', subGlyph: 'Böğin sanaş', title: 'Böğinlarni sana', category: 'Öqiş', year: 'Tayyorlov', desc: 'Rasm va sözdagi böğinlar sonini qarsak bilan sanab toping!', accent: '#22c55e', art: 'ordak', bg: 'valley', gameType: 'syllable-clap', config: {} },
+  { id: 29, glyph: 'Unli/Und', subGlyph: '28 ta harf', title: 'Unli yoki undoş?', category: 'Alifbo', year: 'Tayyorlov', desc: 'Harflarni Unli (A E I O U Ö) va Undoş savatlariga ajrating!', accent: '#eab308', art: 'kitob', bg: 'prism', gameType: 'vowel-sort', config: {} },
+  { id: 30, glyph: '↔ Zid', subGlyph: 'Maʼno juftlari', title: 'Zid sözlarni top', category: 'Öqiş', year: 'Tayyorlov', desc: 'Katta↔Kiçik, Issiq↔Sovuq kabi qarama-qarşi maʼnoli sözlarni toping!', accent: '#06b6d4', art: 'tarozi', bg: 'aurora', gameType: 'opposite-words', config: {} },
+  { id: 31, glyph: '🕒 Soat', subGlyph: 'Vaqt örganiş', title: 'Soatni öqi', category: 'Mantiq', year: 'Tayyorlov', desc: 'Şişa soat strelkalariga qarab aniq soat va yarim soatni toping!', accent: '#f97316', art: 'quyos', bg: 'prism', gameType: 'clock-time', config: {} },
+  { id: 32, glyph: 'Ç ç', subGlyph: 'Çana poygasi', title: 'Çana poygasi', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Ç harfi bor sözni topib, çanani töğri yöldan olib öt.', accent: '#22c55e', art: 'coy', bg: 'valley', gameType: 'snow-sled', config: { letter: 'Ç', old: 'ch' } },
+  { id: 33, glyph: 'Ö ö', subGlyph: 'Fonar bilan izla', title: 'Örmondagi harflar', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Fonarni çapga va öngga sur. Ustida ikki nuqtasi bor Ö harfini izla.', accent: '#eab308', art: 'qozi', bg: 'valley', gameType: 'forest-lamp', config: { letter: 'Ö' } },
+  { id: 34, glyph: '5 · 10 · 15', subGlyph: 'Beş qadamdan sakra', title: 'Beştalab sana', category: 'Raqamlar', year: 'Tayyorlov', desc: 'Har sakraş 5 ga teng. Bir, ikki yoki uç sakraşni tanlab, marraga aniq yet.', accent: '#22c55e', art: 'qurbaqa', bg: 'valley', gameType: 'five-jumps', config: { step: 5 } },
+  { id: 35, glyph: 'Maʼno', subGlyph: 'Belgi qayerda?', title: 'Tutuq belgisini top', category: 'Alifbo', year: 'Tayyorlov', desc: 'Tutuq belgisi qaysi ikki harf orasida turişini top. Masalan, MAʼNO sözida A va N orasida.', accent: '#8b5cf6', art: 'kitob', bg: 'space', gameType: 'punctuation', config: { mode: 'tutuq' } },
+  { id: 36, glyph: 'QALAM', subGlyph: 'Sumkangni tayyorla', title: 'Maktab sumkasi', category: 'Öqiş', year: 'Tayyorlov', desc: 'Buyumning nima uçun kerakligini öqi va mos rasmni tanla.', accent: '#ec4899', art: 'kitob', bg: 'prism', gameType: 'pack-bag', config: { level: 3 } },
+  { id: 37, glyph: '4 + 3', subGlyph: 'Xatoni top', title: 'Hisobdagi xatoni top', category: 'Matematika', year: 'Ilk qadam', desc: '10 içidagi misolni tekşir. Xato topilsa, töğri hisobni körasan.', accent: '#f97316', art: 'raketa', bg: 'space', gameType: 'quick-check', config: { mode: 'easy10' } },
+  { id: 38, glyph: 'A ↔ Ş', subGlyph: 'Harf va sözni ula', title: 'Harf va rasm jufti', category: 'Alifbo', year: 'Boşlanğiç', desc: 'Avval çapdagi harfni, keyin unga mos sözni belgila.', accent: '#eab308', art: 'sir', bg: 'aurora', gameType: 'alpha-links', config: { mode: 'alpha' } },
+  { id: 39, glyph: '_ITOB', subGlyph: 'Boş harf ovi', title: 'Yetişmagan harfni top', category: 'Öqiş', year: 'Ilk qadam', desc: 'Rasmga qarab sözning birinçi tuşib qolgan harfini 28 harf içidan tanlang!', accent: '#22c55e', art: 'gul', bg: 'valley', gameType: 'first-letter', config: {} },
+  { id: 40, glyph: '🏆', subGlyph: 'Super sayohat', title: 'Uç bekatli sayohat', category: 'Sinov', year: 'Tayyorlov', desc: 'Barça öyinlardan tasodifiy marafon — PvP musobaqa uçun eng zör sinov!', accent: '#eab308', art: 'yulduz', bg: 'space', gameType: 'final-mix', config: {} },
   ...schoolItems,
-  { id: 41, glyph: '🎡', subGlyph: 'Isim Gildiragi', title: 'Gildirak Tanlovi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli gildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} }
+  { id: 41, glyph: '🎡', subGlyph: 'Bir ismni tanla', title: 'Ismlar ğildiragi', category: 'Tanlov', year: 'Tayyorlov', desc: 'Ismlaringizni yozing, çiroyli ğildirakni aylantiring va kim tanlanişini köring!', accent: '#eab308', art: 'yulduz', bg: 'prism', gameType: 'name-wheel', config: {} }
 ];
 
 // ── Silent SFX No-Op (audio disabled) ───────────────────────────────────────

@@ -286,3 +286,24 @@ html[data-theme] #edu-modal .sc-game.is-studio button:disabled { opacity: .56; c
   background: radial-gradient(circle,#75699e 0 2px,#d3cce8 3px 4px,transparent 5px) left 20% center / 10px 10px no-repeat,
     radial-gradient(circle,#75699e 0 2px,#d3cce8 3px 4px,transparent 5px) right 20% center / 10px 10px no-repeat;
 }
+
+@media (min-width: 900px) {
+  html[data-theme] #edu-modal.school-game .edu-stage {
+    width: min(1110px,100%);
+    max-width: 1110px;
+    padding-inline: clamp(22px,3vw,42px);
+  }
+  #edu-modal #edu-body .sc-game { width: min(100%,880px); }
+  #edu-modal .sc-game.is-studio .sc-board { gap: 14px; }
+  #edu-modal .is-studio .lab-train { min-height: 7.5rem; padding-bottom: 22px; }
+  #edu-modal .is-studio .lab-train::before { flex-basis: 4rem; height: 3.3rem; }
+  #edu-modal .is-studio .lab-wagon { flex-basis: 6.5rem; min-height: 4.75rem; font-size: 1.35rem; }
+  #edu-modal .is-studio .lab-calendar { width: min(100%,38rem); gap: 5px; }
+  html[data-theme] #edu-modal .sc-game .lab-calendar button { min-height: 48px; }
+  #edu-modal .is-studio .lab-fence {
+    grid-template-columns: 5.8rem minmax(11rem,19rem) 5.8rem;
+    grid-template-rows: auto 6.5rem auto;
+  }
+  #edu-modal .is-studio .lab-bag { max-width: 27rem; padding: .8rem; }
+  #edu-modal .is-studio .lab-bag span { flex-basis: 2.65rem; min-height: 2.3rem; }
+}

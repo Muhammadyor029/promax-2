@@ -1,10 +1,10 @@
-const CACHE = 'vesna-kids-v50';
+const CACHE = 'vesna-kids-v51';
 const PAGES = ['/', '/harflar/', '/matematika/', '/oyinlar/', '/sfera/', '/yoriqnoma/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll([...PAGES, '/manifest.webmanifest', '/assets/vesna-atmosphere.svg', '/assets/vesna-card.svg', '/assets/vesna-forest.webp', '/assets/vesna-frost-crest.svg', '/assets/vesna-moon.webp', '/assets/vesna-pendant.svg', '/assets/vesna-snow.svg', '/assets/vesna-winter-valley.svg']);
+    await cache.addAll([...PAGES, '/manifest.webmanifest', '/assets/vesna-atmosphere.svg', '/assets/vesna-card.svg', '/assets/vesna-forest.webp', '/assets/vesna-frost-crest.svg', '/assets/vesna-moon.webp', '/assets/vesna-pendant.svg', '/assets/vesna-snow.svg', '/assets/vesna-winter-valley.svg', '/assets/vesna-play-valley.webp', '/assets/vesna-play-aurora.webp']);
     const files = new Set();
     for (const path of PAGES) {
       const response = await cache.match(path);
