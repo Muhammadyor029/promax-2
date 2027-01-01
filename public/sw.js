@@ -1,4 +1,4 @@
-const CACHE = 'vesna-kids-v53';
+const CACHE = 'vesna-kids-v54';
 const PAGES = ['/', '/harflar/', '/matematika/', '/oyinlar/', '/sfera/', '/yoriqnoma/'];
 
 self.addEventListener('install', (event) => {

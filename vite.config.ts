@@ -3,9 +3,11 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 
-import {defineConfig} from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { qirovApi } from './server/qirov.mjs';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const { QIROV_MODEL } = loadEnv(mode, process.cwd(), 'QIROV_');
   return {
     appType: 'mpa',
     plugins: [
@@ -13,6 +15,12 @@ export default defineConfig(() => {
       tailwindcss(),
       {
         name: 'vesna-interactive-shell',
+        configureServer(server) {
+          server.middlewares.use('/api/qirov', qirovApi(QIROV_MODEL));
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use('/api/qirov', qirovApi(QIROV_MODEL));
+        },
         generateBundle(_, bundle) {
           const files = Object.keys(bundle).filter(name => !name.startsWith('assets/index-') && /^assets\/.*\.(js|css)$/.test(name));
           this.emitFile({ type: 'asset', fileName: 'offline-assets.json', source: JSON.stringify(files.map(name => '/' + name)) });
