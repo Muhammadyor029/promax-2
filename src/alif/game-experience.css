@@ -170,32 +170,11 @@ body[data-scene="projects"].is-game-open .winter-sky { display: none; }
   background: radial-gradient(ellipse at 40% 28%,var(--mist),#282253);
   box-shadow: inset 0 0 0 2px #c5d6ff8f,0 4px 9px #16174040;
 }
-html[data-theme] #edu-modal .edu-stage {
-  border: 2px solid #d9e6ffbd;
-  box-shadow: inset 0 0 0 3px #786eab78,0 16px 54px #0f092e77;
-  background: radial-gradient(ellipse at 6% 0%,color-mix(in srgb,var(--mist) 66%,transparent),transparent 53%),
-    linear-gradient(150deg,#242553ec,#1c1b42f2),url('/assets/vesna-forest.webp') center/cover;
-}
-html[data-theme="light"] #edu-modal .edu-stage {
-  background: radial-gradient(ellipse at 8% 0%,var(--aura),transparent 51%),
-    linear-gradient(140deg,#eff5fff2,#ebebfff0),url('/assets/vesna-forest.webp') center/cover;
-}
-#edu-modal .edu-progress-track i { background: linear-gradient(90deg,#9283ed,var(--aura) 78%,#fff); }
-#edu-modal .edu-canvas-wrap { border-radius: 22px; border: 2px solid var(--aura); overflow: hidden; }
-#edu-modal :is(.edu-opt,.edu-tile-btn,.edu-btn-primary):not(.is-correct,.is-wrong,.is-used) {
-  color: #25264b; background: linear-gradient(157deg,#fffef7,var(--aura) 115%);
-  border: 2px solid #f1f7ff; border-radius: 16px;
-  box-shadow: inset 0 -4px 0 #4f47791c,0 3px 0 #4c4676,0 5px 10px #19183136;
-}
-#edu-modal .sc-game {
-  background: radial-gradient(ellipse at 50% 10%,var(--mist),#25234e 90%);
-  border-color: var(--aura);
-}
 #edu-modal[data-land="orbit"] .edu-canvas-wrap { border-radius: 36px 36px 16px 16px; }
 #edu-modal[data-land="water"] .edu-canvas-wrap { border-radius: 22px 22px 42px 42px; }
 #edu-modal[data-land="sound"] .edu-word-card-text { letter-spacing: .1em; }
-#edu-modal[data-activity="8"] .edu-letter-tray .edu-tile-btn { border-radius: 50%; }
-#edu-modal[data-activity="18"] .edu-options .edu-opt { border-radius: 32px; }
+#edu-modal[data-activity="8"] .edu-letter-tray .edu-tile-btn { --play-key-radius: 50%; }
+#edu-modal[data-activity="18"] .edu-options .edu-opt { --play-key-radius: 32px; }
 #edu-modal[data-activity="23"] .edu-mem-card:not(.is-open) {
   border: 3px double #dadfff; border-radius: 24% 10%; color: #eef4ff;
   background: radial-gradient(ellipse,#6964b6,#322763);
@@ -234,6 +213,158 @@ html[data-theme] body[data-scene="projects"] #edu-modal .edu-stage {
 }
 html[data-theme] body[data-scene="projects"] #edu-modal {
   background: radial-gradient(ellipse at 50% 10%,#35316978,#151637cc);
+}
+
+html[data-theme] #edu-modal.edu-modal {
+  --play-metal: linear-gradient(145deg,#f2f4ff,#9fa2c8 23%,#dfe7ff 43%,#7d74a5 67%,#d2d5ef 86%,#f3edff);
+  --play-face: linear-gradient(150deg,#302e59,#211f45 46%,#29234d);
+  --play-ink: #faf6ff;
+  --play-muted: #d3d2ea;
+  --play-panel: #17163185;
+  --play-line: #c6bced6e;
+  --play-key: linear-gradient(160deg,#fffaff,#e2ddf8 60%,#c4c8ef);
+  color: var(--play-ink);
+  background: radial-gradient(ellipse at 50% 10%,#47406b81,#101024e8);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-theme="light"] #edu-modal.edu-modal {
+  --play-face: linear-gradient(155deg,#f8f6ff,#e9ecfb 52%,#e0d9f0);
+  --play-ink: #2d2447;
+  --play-muted: #504968;
+  --play-panel: #fffaffbc;
+  --play-line: #8d7eaa87;
+  --play-key: linear-gradient(160deg,#fff,#f0e9fc 70%,#d4d2ed);
+  background: radial-gradient(ellipse at 50% 10%,#7e78a477,#2e284cba);
+}
+html[data-theme] #edu-modal.edu-modal .edu-stage {
+  border: 3px solid transparent;
+  border-radius: clamp(19px,3vw,29px);
+  background: radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--mist) 38%,transparent),transparent 46%) padding-box,
+    var(--play-face) padding-box,var(--play-metal) border-box;
+  box-shadow: inset 0 0 0 1px #f2eaff54,0 14px 33px #100d3066;
+  scrollbar-color: #a39bc6 transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#edu-modal .edu-top {
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 11px;
+  border-bottom-color: var(--play-line);
+}
+#edu-modal .edu-top-meta { display: grid; gap: 3px; }
+#edu-modal #edu-title {
+  color: var(--play-ink);
+  font: 900 clamp(19px,2.4vw,28px)/1.13 var(--sans);
+  letter-spacing: -.024em;
+  text-wrap: balance;
+}
+#edu-modal #edu-sub { color: var(--play-muted); font: 750 13px/1.25 var(--sans); }
+#edu-modal .game-seal {
+  border: 2px solid transparent;
+  background: radial-gradient(circle at 35% 30%,var(--mist),#282355 77%) padding-box,var(--play-metal) border-box;
+  box-shadow: 0 3px 8px #17113355,inset 0 0 0 1px #ffffff45;
+}
+html[data-theme] #edu-modal .edu-top-right .pill-btn:not(#edu-close) {
+  min-height: 44px;
+  border: 1px solid var(--play-line);
+  border-radius: 12px;
+  background: var(--play-panel);
+  color: var(--play-ink);
+  box-shadow: inset 0 1px 0 #ffffff22;
+}
+html[data-theme] #edu-modal .edu-top-right .pill-btn[aria-expanded="true"],
+html[data-theme] #edu-modal .edu-top-right .pill-btn[aria-pressed="true"] {
+  background: var(--play-key);
+  color: #302649;
+}
+#edu-modal .edu-kids-progress {
+  padding: 5px 8px 5px 10px;
+  gap: 7px 11px;
+  background: var(--play-panel);
+  border: 1px solid var(--play-line);
+  border-radius: 13px;
+}
+#edu-modal .edu-kids-progress > span { color: var(--play-ink); font-weight: 900; }
+#edu-modal .edu-progress-track { height: 7px; background: #8180ac50; }
+#edu-modal .edu-progress-track i { background: linear-gradient(90deg,#aaa1f0,var(--aura) 74%,#fff6dd); }
+#edu-modal .edu-progress-track[hidden] { display: none; }
+#edu-modal .edu-swap-btn {
+  background: var(--play-panel);
+  color: var(--play-ink);
+  border: 1px solid var(--play-line);
+  min-height: 44px;
+}
+html[data-theme] #edu-modal .edu-hint-bubble {
+  color: var(--play-ink);
+  background: var(--play-panel);
+  border: 1px solid var(--play-line);
+  border-inline-start: 3px solid #b0a2ee;
+  border-radius: 11px;
+}
+#edu-modal #edu-body .edu-banner {
+  color: var(--play-ink);
+  background: var(--play-panel);
+  border: 1px solid var(--play-line);
+  border-radius: 13px;
+  max-width: 40rem;
+  margin: 8px auto 12px;
+  padding: 8px 11px;
+  font-size: clamp(16px,2vw,22px);
+}
+#edu-modal #edu-body .edu-banner strong { color: inherit !important; }
+#edu-modal #edu-body .edu-hud { color: var(--play-muted); }
+#edu-modal #edu-body .edu-canvas-wrap {
+  margin-bottom: 12px;
+  border: 2px solid #c2b9ed;
+  box-shadow: 0 0 0 1px #3a305c,0 6px 11px #17123338;
+}
+html[data-theme] #edu-modal #edu-body :is(.edu-opt,.edu-tile-btn):not(.is-correct,.is-wrong,.is-used,.is-selected,.is-active) {
+  background: var(--play-key);
+  color: #292241;
+  border: 1px solid #f3edff;
+  border-radius: var(--play-key-radius,12px);
+  box-shadow: inset 0 2px 0 #fff9,0 2px 0 #8275ab,0 4px 6px #17113a35;
+}
+html[data-theme] #edu-modal #edu-body :is(button,.edu-slot):is(.is-correct,.is-good) {
+  background: linear-gradient(145deg,#fffbec,#d8f4e9);
+  color: #203b35;
+  border-color: #ecfff4;
+  box-shadow: inset 0 0 0 1px #b0d8ca,0 0 12px #e9ffe774;
+}
+html[data-theme] #edu-modal #edu-body :is(button,.edu-slot):is(.is-wrong,.is-bad) {
+  background: linear-gradient(145deg,#fff4f1,#fbcfcb);
+  color: #5c2834;
+  border-color: #f7a8a6;
+  box-shadow: inset 0 0 0 1px #f6b7b3;
+}
+#edu-modal #edu-body .edu-finish {
+  margin: 8px auto;
+  padding: 16px clamp(10px,2.8vw,24px);
+  max-width: 37rem;
+  border: 1px solid var(--play-line);
+  border-radius: 17px;
+  background: radial-gradient(ellipse at 50% 0%,#b194df3b,transparent 67%),var(--play-panel);
+}
+#edu-modal #edu-body .edu-finish-title { color: var(--play-ink); }
+#edu-modal #edu-body .edu-finish-desc { color: var(--play-muted); }
+#edu-modal .edu-finish-actions { flex-wrap: wrap; }
+@media (max-width:680px) {
+  #edu-modal .edu-top { padding-inline-end: 0; padding-bottom: 8px; }
+  #edu-modal .edu-top-meta { max-width: calc(100% - 53px); padding-left: 48px; }
+  #edu-modal .game-seal { width: 41px; height: 41px; }
+  #edu-modal .edu-top-right { width: 100%; gap: 5px; justify-content: flex-start; }
+  #edu-modal #edu-sub { font-size: 12px; }
+  #edu-modal .edu-kids-progress { padding-block: 1px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #edu-modal .edu-opt.is-correct,#edu-modal .edu-tile-btn.is-correct {
+    animation: game-key-light .46s ease-out both;
+  }
+}
+@keyframes game-key-light {
+  38% { box-shadow: inset 0 0 0 1px #eefaf1,0 0 15px #fff6dbaf; }
 }
 
 /* Navigation uses a single symbol per destination at every breakpoint. */

@@ -15,10 +15,18 @@ html[data-theme="light"] :is(.lesson-strip,.lesson-check) {
   --accent: #47408c;
   border-color: #6961ae78;
 }
-.lesson-strip { padding: 8px 13px; margin: 0 0 12px; }
+.lesson-strip {
+  padding: 8px 12px;
+  margin: 0 0 10px;
+  background: var(--play-panel,var(--paper));
+  border-color: var(--play-line,#b3c7ff6b);
+  border-inline-start: 3px solid #a999e2;
+  border-radius: 11px;
+}
+.lesson-strip span { font-weight: 700; }
 .lesson-strip[hidden] { display: none; }
 .lesson-strip strong,.lesson-check small { font-weight: 900; color: var(--accent); }
-.lesson-strip strong::after { content: "  ✧  "; white-space: pre; }
+.lesson-strip strong::after { content: "  ·  "; white-space: pre; }
 .lesson-strip[data-mode="retry"] { border-color: #ffce98; }
 .lesson-strip[data-mode="retry"] strong { color: #ffdfb1; }
 html[data-theme="light"] .lesson-strip[data-mode="retry"] strong { color: #804100; }

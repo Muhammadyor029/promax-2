@@ -187,13 +187,34 @@ html[data-theme] #edu-modal .lab-bars button { grid-template-rows:1.3rem 4rem 1.
 .lab-route [data-cell="Tosh"] { background:#17192d; color:#a8a5c7; }
 .lab-program { text-align:center; letter-spacing:.15em; font-weight:800; min-height:1.6rem; }
 
-#edu-body .sc-game.is-studio {
-  border: 3px solid transparent;
-  border-radius: 24px;
-  background: radial-gradient(ellipse at 50% 0%,#605e9e,#2a2756 64%,#222147) padding-box,
-    linear-gradient(135deg,#f4f7ff,#9e9cc3 30%,#e3e8fa 57%,#8e88b5 78%,#e2eaff) border-box;
-  box-shadow: inset 0 0 0 1px #c9c4ee69,0 12px 20px #17133150;
+#edu-modal #edu-body .sc-game {
+  border: 2px solid transparent;
+  border-radius: 19px;
+  background: radial-gradient(ellipse at 50% 2%,color-mix(in srgb,var(--mist) 56%,#3d3567),#282348 83%) padding-box,
+    var(--play-metal) border-box;
+  box-shadow: inset 0 0 0 1px #dbd4ed53,0 7px 13px #1b143e42;
 }
+#edu-modal .sc-step {
+  color: #e9e7f8;
+  font-size: 13px;
+  letter-spacing: .035em;
+  font-variant-numeric: tabular-nums;
+}
+#edu-modal #edu-body .sc-title {
+  margin: 6px 0 13px;
+  text-wrap: balance;
+  font-size: clamp(17px,3.8vw,25px);
+}
+#edu-modal .sc-note {
+  padding: 6px 8px;
+  border-top: 1px solid #e0d3ff42;
+}
+#edu-modal .sc-note[data-state="win"] { color: #fff7de; }
+#edu-modal .sc-note[data-state="retry"] { color: #ffdcd3; }
+#edu-modal .lab-wagon { box-shadow: inset 0 2px 0 #ffffff25,0 3px 0 #201b3e; }
+#edu-modal .lab-calendar { gap: 3px; }
+#edu-modal .lab-fence span { background: radial-gradient(ellipse,#668596,#3d526d); }
+#edu-modal .lab-bag { box-shadow: inset 0 0 14px #11102d90; }
 .is-studio .sc-note[data-state="win"] {
   color: #fff5df;
   text-shadow: 0 0 12px #e8c59f;
@@ -239,3 +260,29 @@ html[data-theme] #edu-modal .sc-game.is-studio button:disabled { opacity: .56; c
 .lab-bag .gold { color: #ffe3ae; background: #63516a; }
 .is-studio output { font-weight: 800; color: #f1e9ff; }
 .lab-calendar button[aria-label$="bugun"] { outline: 1px solid #ffe2a8; outline-offset: -3px; }
+
+#edu-modal .lab-train {
+  flex-wrap: nowrap;
+  align-items: start;
+  justify-content: center;
+  padding-block: 1px 12px;
+  background: linear-gradient(90deg,transparent,#c9c5e5,transparent) center bottom 3px / 95% 2px no-repeat;
+}
+#edu-modal .lab-train::before {
+  content: "";
+  flex: 0 1 2.5rem;
+  align-self: end;
+  height: 2rem;
+  background: linear-gradient(140deg,#f4ecff,#9a8ec7 75%);
+  clip-path: polygon(0 44%,19% 44%,19% 21%,32% 21%,32% 44%,51% 44%,51% 5%,95% 5%,95% 84%,7% 84%,0 72%);
+}
+#edu-modal .lab-wagon { position: relative; }
+#edu-modal .lab-wagon::after {
+  content: "";
+  position: absolute;
+  inset: auto 2px -8px;
+  height: 10px;
+  pointer-events: none;
+  background: radial-gradient(circle,#75699e 0 2px,#d3cce8 3px 4px,transparent 5px) left 20% center / 10px 10px no-repeat,
+    radial-gradient(circle,#75699e 0 2px,#d3cce8 3px 4px,transparent 5px) right 20% center / 10px 10px no-repeat;
+}
