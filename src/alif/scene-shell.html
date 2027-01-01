@@ -59,25 +59,14 @@
 
     <!-- View 5: Qirov va yo‘riqnoma -->
     <section id="view-about" class="view" aria-label="Yo‘riqnoma">
-      <div class="guide-hub">
-        <div class="guide-track" tabindex="0" role="region"></div>
-        <div class="guide-display" aria-hidden="true">
-          <div class="guide-medallion">
-            <div class="guide-pedestal"></div>
-            <div class="guide-qirov-stage"></div>
-            <span>Qirov</span>
-          </div>
-        </div>
-        <nav class="guide-chapter-controls">
-          <button type="button" class="guide-step-button" data-step="-1"><span aria-hidden="true">‹</span></button>
-          <div class="guide-chapter-labels"></div>
-          <button type="button" class="guide-step-button" data-step="1"><span aria-hidden="true">›</span></button>
-        </nav>
-      </div>
+      <div id="about-canvas" class="canvas-host" tabindex="0" aria-label="Yo‘riqnoma"></div>
+      <div class="guide-qirov-stage" role="img" aria-label="Qirov"></div>
+      <div class="about-scroll-hint" id="about-scroll-hint"><span data-i18n="scroll">SURIŞ</span><span class="about-scroll-arrow" aria-hidden="true">→</span></div>
+      <article class="guide-story" tabindex="0" aria-label="VESNA KIDS"></article>
       <div class="about-guide-dock" id="about-guide-dock">
         <button type="button" class="pill-btn about-guide-toggle" id="about-guide-toggle" data-quest-emblem="guide" aria-expanded="false" aria-controls="about-guide-panel">
           
-          <span class="guide-open-label">Qanday öynayman?</span>
+          <span data-i18n="guide_btn">Sayt yöriqnomasi</span>
         </button>
         <aside class="about-guide-panel" id="about-guide-panel" aria-hidden="true" aria-labelledby="guide-title" inert>
           <div class="about-guide-head">
