@@ -1942,11 +1942,6 @@ window.gsap = gsap;
       view.el.style.visibility = 'visible';
       view.el.style.opacity = '1';
       view.enter(true);
-      if (currentRoute === 'about') {
-        import('./qirov-chat.js').then(({ initQirovChat }) => {
-          initQirovChat(view.el, EDU_ITEMS, openEduGame);
-        }).catch(error => console.error(error));
-      }
       document.querySelector('.quest-loading')?.remove();
       window.dispatchEvent(new Event('alif:ready'));
     }

@@ -15,6 +15,7 @@ import './alif/school-games.css';
 import './alif/game-experience.css';
 import './alif/expeditions.css';
 import './alif/learning.css';
+import './alif/rest.css';
 import { mountQuestEmblems } from './alif/quest-emblems.js';
 
 import { initTouchFeedback } from './alif/game-experience.js';

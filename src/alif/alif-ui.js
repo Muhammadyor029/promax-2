@@ -34,6 +34,7 @@ const I18N = {
     gallery_left: 'VESNA · 28 HARF + ʼ', gallery_right: 'ÖYIN · RANG · 3D',
     tag1: 'Bolalar uçun', tag2: 'Alifbo', tag3: KIDS_ITEMS.length + ' ta öyin',
     set_every: 'Köz uçun dam oliş eslatmasi', set_rest: 'Dam oliş davomiyligi', min: 'daq', sec: 's',
+    menu_account: 'Mening hisobim',
     rest_now: 'Hozir dam olamiz', eye_now: 'Köz maşqi',
     theme_mode: 'Kungi / Tungi rejim', theme_day: 'Kun', theme_night: 'Tun',
     guide_btn: 'Yöriqnoma', guide_title: 'VESNA KIDS — Yöriqnoma', guide_sub: 'Boğça va 1–4-sinf bolalari uçun',
@@ -67,6 +68,7 @@ const I18N = {
     gallery_left: 'VESNA · 28 HÁRIP + ʼ', gallery_right: 'OYIN · REŃ · 3D',
     tag1: 'Balalar ushın', tag2: 'Álippe', tag3: KIDS_ITEMS.length + ' oyın',
     set_every: 'Kóz dem alıw eskertiwi', set_rest: 'Dem alıw dawamlılığı', min: 'min', sec: 's',
+    menu_account: 'Meniń akkauntım',
     rest_now: 'Házir dem alamız', eye_now: 'Kóz shınıǵıwı',
     theme_mode: 'Kún / Tún rejimi', theme_day: 'Kún', theme_night: 'Tún',
     guide_btn: 'Bağanısh', guide_title: 'VESNA KIDS — Bağanısh', guide_sub: 'Bala baqsha hám 1–4-klass oqıwshıları ushın',
@@ -100,6 +102,7 @@ const I18N = {
     gallery_left: 'АЛФАВИТ · 28 + ʼ', gallery_right: 'ИГРА · ЦВЕТ · 3D',
     tag1: 'Для детей', tag2: 'Алфавит', tag3: KIDS_ITEMS.length + ' игр',
     set_every: 'Напоминание об отдыхе для глаз', set_rest: 'Длительность отдыха', min: 'мин', sec: 'с',
+    menu_account: 'Мой аккаунт',
     rest_now: 'Отдохнём сейчас', eye_now: 'Зарядка для глаз',
     theme_mode: 'Дневной / Ночной режим', theme_day: 'День', theme_night: 'Ночь',
     guide_btn: 'Инструкция', guide_title: 'VESNA KIDS — Инструкция', guide_sub: 'Для дошкольников и учеников 1–4 классов',
@@ -133,6 +136,7 @@ const I18N = {
     gallery_left: 'ALPHABET · 28 + ʼ', gallery_right: 'PLAY · COLOR · 3D',
     tag1: 'For kids', tag2: 'Alphabet', tag3: KIDS_ITEMS.length + ' games',
     set_every: 'Eye-rest reminder', set_rest: 'Rest length', min: 'min', sec: 's',
+    menu_account: 'My account',
     rest_now: 'Rest now', eye_now: 'Eye exercise',
     theme_mode: 'Day / Night mode', theme_day: 'Day', theme_night: 'Night',
     guide_btn: 'Guide', guide_title: 'VESNA KIDS — User Guide', guide_sub: 'For kindergarten and grades 1–4',
@@ -476,18 +480,25 @@ function promptBreak() {
 // ───────────────────────── TO'LQIN EFFEKTI ─────────────────────────
 const veil = document.createElement('div');
 veil.className = 'rest-veil';
+veil.setAttribute('role', 'dialog');
+veil.setAttribute('aria-modal', 'true');
+veil.setAttribute('aria-labelledby', 'rest-title');
 veil.innerHTML = `
-  <div class="veil-orb o1"></div><div class="veil-orb o2"></div><div class="veil-orb o3"></div>
   <div class="eye-stage" id="eye-stage"></div>
-  <div class="rest-panel" id="rest-panel">
-    <h2 class="rest-title" id="rest-title"></h2>
-    <p class="rest-sub" id="rest-sub"></p>
-    <div class="eye-picker" id="eye-picker"></div>
-    <div class="rest-timer" id="rest-timer"></div>
-    <div class="rest-bar"><i id="rest-bar"></i></div>
-    <div class="rest-actions">
-      <button type="button" class="big-btn alt" id="rest-eye"></button>
-      <button type="button" class="big-btn" id="rest-back"></button>
+  <div class="rest-layout">
+    <div class="rest-panel" id="rest-panel">
+      <div class="rest-art" aria-hidden="true"></div>
+      <div>
+        <h2 class="rest-title" id="rest-title"></h2>
+        <p class="rest-sub" id="rest-sub"></p>
+        <div class="rest-timer" id="rest-timer" role="timer"></div>
+        <div class="rest-bar" aria-hidden="true"><i id="rest-bar"></i></div>
+        <div class="rest-actions">
+          <button type="button" class="big-btn alt" id="rest-eye" aria-controls="eye-picker" aria-expanded="false"></button>
+          <button type="button" class="big-btn" id="rest-back"></button>
+        </div>
+        <div class="eye-picker" id="eye-picker"></div>
+      </div>
     </div>
   </div>`;
 document.body.appendChild(veil);
@@ -539,12 +550,12 @@ function runWave(mode, origin, dur) {
 let restTimerId = 0;
 let restLeft = 0;
 let exerciseRunning = null; // { cancel }
-let restOrigin = { x: 0, y: 0 };
+let restFocus;
 
 function setRestTexts(titleKey, subText) {
   el.title.textContent = t(titleKey);
   el.sub.textContent = subText;
-  el.eyeBtn.textContent = '👀 ' + t('eye_start');
+  el.eyeBtn.textContent = t('eye_start');
   el.backBtn.textContent = t('back_btn');
 }
 
@@ -553,7 +564,10 @@ async function startRest(origin, opts = {}) {
   hideBubble();
   closeLangPop();
   state = 'dissolving';
-  restOrigin = origin;
+  restFocus = document.activeElement;
+  veil.querySelector('.rest-art').innerHTML = penguinArt(seasonForMonth(new Date().getMonth()));
+  veil.setAttribute('aria-labelledby', 'rest-title');
+  el.eyeBtn.setAttribute('aria-expanded', String(Boolean(opts.exercise)));
   veil.classList.remove('is-rest', 'is-picking', 'is-exercise');
   setRestTexts('rest_title', pickBreakMsg());
   el.timer.textContent = '';
@@ -567,6 +581,7 @@ async function startRest(origin, opts = {}) {
   mascot.classList.remove('is-sleep');
   veil.classList.add('is-rest');
   if (opts.exercise) veil.classList.add('is-picking');
+  el.backBtn.focus({ preventScroll: true });
   restLeft = effRest();
   const total = restLeft;
   clearInterval(restTimerId);
@@ -597,6 +612,12 @@ async function endRest() {
   setTimeout(() => { mascot.classList.remove('is-center'); }, 500);
   await wavePromise;
   veil.classList.remove('is-on', 'mode-in', 'mode-out');
+  if (restFocus instanceof HTMLElement && !restFocus.closest('[inert]') &&
+      restFocus.getClientRects().length && getComputedStyle(restFocus).visibility === 'visible') {
+    restFocus.focus({ preventScroll: true });
+  } else {
+    $('#dock-menu-btn').focus({ preventScroll: true });
+  }
   state = 'awake';
   activeSec = 0;
   store.sset('active', 0);
@@ -605,7 +626,27 @@ async function endRest() {
 }
 
 el.backBtn.addEventListener('click', () => endRest());
-el.eyeBtn.addEventListener('click', () => { veil.classList.toggle('is-picking'); });
+el.eyeBtn.addEventListener('click', () => {
+  const expanded = veil.classList.toggle('is-picking');
+  el.eyeBtn.setAttribute('aria-expanded', String(expanded));
+  if (expanded) el.picker.querySelector('button')?.focus({ preventScroll: true });
+});
+veil.addEventListener('keydown', event => {
+  if (state !== 'resting') return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    if (exerciseRunning) exerciseRunning.cancel();
+    else void endRest();
+  }
+  if (event.key !== 'Tab') return;
+  const buttons = [...veil.querySelectorAll('button')].filter(button => button.getClientRects().length && getComputedStyle(button).visibility === 'visible');
+  const first = buttons[0], last = buttons.at(-1);
+  if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first)?.focus();
+  }
+});
 
 // ───────────────────────── KO'Z MASHQLARI ─────────────────────────
 const EXERCISES = {
@@ -635,6 +676,8 @@ function startExercise(id) {
   if (state !== 'resting' || exerciseRunning) return;
   veil.classList.remove('is-picking');
   veil.classList.add('is-exercise');
+  el.eyeBtn.setAttribute('aria-expanded', 'false');
+  veil.setAttribute('aria-labelledby', 'rest-exercise-title');
   mascot.classList.add('is-hidden');
   const cfg = EXERCISES[id];
   const stage = el.stage;
@@ -642,6 +685,7 @@ function startExercise(id) {
   const hud = document.createElement('div');
   hud.className = 'eye-hud';
   const h = document.createElement('h3');
+  h.id = 'rest-exercise-title';
   h.textContent = t('ex_' + id + '_t');
   const p = document.createElement('p');
   p.textContent = t('ex_' + id + '_d');
@@ -656,6 +700,7 @@ function startExercise(id) {
   stop.textContent = t('ex_stop');
   foot.appendChild(stop);
   stage.append(hud, prog, foot);
+  stop.focus({ preventScroll: true });
 
   const W = () => stage.clientWidth;
   const H = () => stage.clientHeight;
@@ -698,6 +743,8 @@ function startExercise(id) {
     veil.classList.remove('is-exercise');
     mascot.classList.remove('is-hidden');
     stage.innerHTML = '';
+    veil.setAttribute('aria-labelledby', 'rest-title');
+    if (state === 'resting') el.eyeBtn.focus({ preventScroll: true });
     if (completed) {
       el.title.textContent = t('ex_done');
       el.sub.textContent = t('back_msg');

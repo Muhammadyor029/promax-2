@@ -2,13 +2,25 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-
 import { defineConfig, loadEnv } from 'vite';
-import { qirovApi } from './server/qirov.mjs';
-import { qirovAdviceApi } from './server/qirov-advice.mjs';
+
+function accountMenu(value: string) {
+  if (!value) return '';
+  try {
+    const address = new URL(value);
+    if (address.pathname !== '/hisob/' || address.username || address.password ||
+        (address.protocol !== 'https:' && address.origin !== 'http://127.0.0.1:4312')) return '';
+    return '<a class="menu-row menu-btn account-menu-link" href="' + address.origin + '/hisob/">' +
+      '<span data-i18n="menu_account">Mening hisobim</span>' +
+      '<span aria-hidden="true" class="menu-row-num">◉</span></a>';
+  } catch {
+    return '';
+  }
+}
 
 export default defineConfig(({ mode }) => {
-  const { QIROV_MODEL, QIROV_ZAI_KEY } = loadEnv(mode, process.cwd(), 'QIROV_');
+  const env = loadEnv(mode, process.cwd(), 'VITE_VESNA_ACCOUNTS_URL');
+  const account = accountMenu(env.VITE_VESNA_ACCOUNTS_URL || (mode === 'development' ? 'http://127.0.0.1:4312/hisob/' : ''));
   return {
     appType: 'mpa',
     plugins: [
@@ -16,14 +28,6 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       {
         name: 'vesna-interactive-shell',
-        configureServer(server) {
-          server.middlewares.use('/api/qirov/advice', qirovAdviceApi({ apiKey: QIROV_ZAI_KEY }));
-          server.middlewares.use('/api/qirov', qirovApi(QIROV_MODEL));
-        },
-        configurePreviewServer(server) {
-          server.middlewares.use('/api/qirov/advice', qirovAdviceApi({ apiKey: QIROV_ZAI_KEY }));
-          server.middlewares.use('/api/qirov', qirovApi(QIROV_MODEL));
-        },
         generateBundle(_, bundle) {
           const files = Object.keys(bundle).filter(name => !name.startsWith('assets/index-') && /^assets\/.*\.(js|css)$/.test(name));
           this.emitFile({ type: 'asset', fileName: 'offline-assets.json', source: JSON.stringify(files.map(name => '/' + name)) });
@@ -34,7 +38,7 @@ export default defineConfig(({ mode }) => {
             const marker = '<!--VESNA_INTERACTIVE_SHELL-->';
             if (!html.includes(marker)) return html;
             const shell = readFileSync(resolve(import.meta.dirname, 'src/alif/scene-shell.html'), 'utf8');
-            return html.replace(marker, () => shell);
+            return html.replace(marker, () => shell.replace('<!-- VESNA_ACCOUNT_MENU -->', () => account));
           },
         },
       },
