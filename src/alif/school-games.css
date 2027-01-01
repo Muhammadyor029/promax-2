@@ -186,3 +186,56 @@ html[data-theme] #edu-modal .lab-bars button { grid-template-rows:1.3rem 4rem 1.
 .lab-route [data-cell="Robot"] { color:#a9ffff; }
 .lab-route [data-cell="Tosh"] { background:#17192d; color:#a8a5c7; }
 .lab-program { text-align:center; letter-spacing:.15em; font-weight:800; min-height:1.6rem; }
+
+#edu-body .sc-game.is-studio {
+  border: 3px solid transparent;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 0%,#605e9e,#2a2756 64%,#222147) padding-box,
+    linear-gradient(135deg,#f4f7ff,#9e9cc3 30%,#e3e8fa 57%,#8e88b5 78%,#e2eaff) border-box;
+  box-shadow: inset 0 0 0 1px #c9c4ee69,0 12px 20px #17133150;
+}
+.is-studio .sc-note[data-state="win"] {
+  color: #fff5df;
+  text-shadow: 0 0 12px #e8c59f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-studio .sc-note[data-state="win"] { animation: studio-glow .9s ease-out; }
+}
+@keyframes studio-glow {
+  from { opacity: .75; text-shadow: 0 0 3px #fae6cf; }
+  42% { opacity: 1; text-shadow: 0 0 17px #fae6cf; }
+}
+.lab-train,.lab-bag { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; width: 100%; }
+.lab-wagon {
+  flex: 0 1 4rem; display: grid; place-items:center; min-height: 3.2rem; border: 2px solid #cac7ef;
+  border-radius: .55rem .55rem .85rem .85rem; background: #332e63; font-weight: 900;
+}
+.lab-wagon.is-filled { background: linear-gradient(145deg,#f4f4ff,#bab4e8); color: #2d254e; }
+.lab-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); width: min(100%,26rem); gap: 3px; }
+.lab-calendar span { color: #dce5ff; font-weight: 800; }
+html[data-theme] #edu-modal .sc-game :is(.lab-calendar,.lab-fence) button { padding-inline: 0; border-radius: 9px; }
+html[data-theme] #edu-modal .sc-game.is-studio button[aria-pressed="true"] {
+  color: #29214b; background: linear-gradient(135deg,#fff9f1,#b9c7f5); border-color: #fff;
+}
+html[data-theme] #edu-modal .sc-game.is-studio button:disabled { opacity: .56; cursor: default; }
+.lab-fence {
+  display: grid; grid-template: "x top y" auto "left field right" 4rem "a bottom b" auto / 3.2rem minmax(5.5rem,10rem) 3.2rem;
+  gap: 4px;
+}
+.lab-fence [data-key="top"] { grid-area: top; }
+.lab-fence [data-key="right"] { grid-area: right; }
+.lab-fence [data-key="bottom"] { grid-area: bottom; }
+.lab-fence [data-key="left"] { grid-area: left; }
+.lab-fence span {
+  grid-area: field; display: grid; place-items: center; color: #e0f7ff; border-radius: .55rem;
+  background: linear-gradient(135deg,#435b75,#43427b); border: 1px dashed #a2b9e6;
+}
+.lab-bag { max-width: 19rem; padding: .55rem; border: 1px solid #b3b9df; border-radius: .9rem; background: #27234e; }
+.lab-bag span {
+  flex: 0 0 2rem; display: grid; place-items: center; min-height: 1.85rem; border-radius: 50%;
+  background: #393669; color: #c9c5e4; font-weight: 900;
+}
+.lab-bag .blue { color: #c5ecff; background: #395980; }
+.lab-bag .gold { color: #ffe3ae; background: #63516a; }
+.is-studio output { font-weight: 800; color: #f1e9ff; }
+.lab-calendar button[aria-label$="bugun"] { outline: 1px solid #ffe2a8; outline-offset: -3px; }

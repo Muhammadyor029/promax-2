@@ -266,6 +266,10 @@ html[data-theme] .quest-search .quest-case { fill: #282954; }
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px #eff3ffc2,inset 0 0 0 3px #2825554d,inset 0 0 13px #25295088;
 }
+.quest-portal-window::after {
+  background: linear-gradient(117deg,#eff4ff22,transparent 20%,transparent 83%,#e7dbff20);
+}
+.quest-portal:focus-visible .quest-portal-pane,.quest-portal.is-launching .quest-portal-pane { opacity: .7; }
 .quest-portal-window small {
   position: absolute;
   top: 10%;

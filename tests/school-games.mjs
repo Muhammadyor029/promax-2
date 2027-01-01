@@ -106,6 +106,30 @@ export function playSchool(game,{find,all,hit,text,stars,nums}) {
       solve(['left','run','undo']);
       solve([['right','right','down','down'],['down','down','right','right','up','up'],['up','up','right','down','right','down']][r]);
       click('run'); break;
+    case 59:
+      click(cells().find(b=>b.dataset.key!==[['bo','la'],['ça','na'],['ka','pa','lak']][r][0]).dataset.key);
+      assert.equal(stars(),before);
+      solve([['bo','la'],['ça','na'],['ka','pa','lak']][r]);
+      break;
+    case 60:
+      solve([1,'check']);
+      assert.equal(stars(),before);
+      solve([[5,9,13][r],'check']);
+      break;
+    case 61:
+      solve(['left','check']);
+      assert.equal(stars(),before);
+      solve(['top','right','bottom','check']);
+      break;
+    case 62: {
+      click('check');
+      assert.equal(stars(),before);
+      const blue=[2,4,6][r], gold=[2,2,2][r];
+      solve([...Array(blue-1).fill('blue+'),...Array(gold+1).fill('gold+'),'check']);
+      assert.equal(stars(),before);
+      solve(['gold-','blue+','check']);
+      break;
+    }
     default: throw Error(game.title);
   }
   click('reset');

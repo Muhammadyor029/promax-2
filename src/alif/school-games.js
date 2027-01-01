@@ -1,5 +1,6 @@
 import { expeditions } from './expeditions.js';
 
+import { studioGames } from './studio-games.js';
 import { workshopGames } from './workshop-games.js';
 
 const games = [
@@ -18,12 +19,16 @@ const games = [
   [55,1,"letter-press","Harf bosmaxonasi","Eski va yangi yozuv","Alifbo","Ş","Böş katakka mos harf muhrini bos."],
   [56,2,"ribbon-ruler","Kumuş tasma","Chizg‘ich bilan o‘lcha","Matematika","↔","Tasmaning ikki uchini top va oraliqlarni sana."],
   [57,3,"bird-chart","Quşlar kundaligi","Kuzatuvdan diagrammaga","Matematika","▥","Qushlar ro‘yxatini o‘qib, har bir turga mos ustun qur."],
-  [58,4,"rover-route","Qutb roboti","Buyruqlar yo‘lini tuz","Mantiq","◆","Robot uchun qadamlarni ter va dasturingni ishga tushir."]
+  [58,4,"rover-route","Qutb roboti","Buyruqlar yo‘lini tuz","Mantiq","◆","Robot uchun qadamlarni ter va dasturingni ishga tushir."],
+  [59,1,"syllable-train","Böğin poyezdi","Böğinlarni ter","Öqiş","ABC","Sözni ayt va böğinlarini navbat bilan vagonlarga joyla."],
+  [60,2,"rain-calendar","Yomğir taqvimi","Kunlarni sana","Matematika","▦","Bugundan keyingi kunlarni sanab, uchraşuv sanasini top."],
+  [61,3,"garden-fence","Kumuş panjara","Perimetr qur","Matematika","□","Boğning tört tomonini panjara bilan öra va jami uzunlikni top."],
+  [62,4,"odds-bag","Ehtimol xaltasi","Ranglar nisbatini yasa","Matematika","⅔","Xaltadagi kök va oltin donlar sonini özgartirib, kerakli ehtimolni yasa."]
 ];
 
 export const schoolItems = games.map(([id,grade,gameType,title,subGlyph,category,glyph,desc]) => ({
   id, grade, gameType, title, subGlyph, category, glyph, desc,
-  year: ['','İlk qadam','Boşlanğiç','Izlanuvchi','Bilimdon'][grade], art: gameType, accent: '#b9caff', bg: 'valley', config: {}
+  year: ['','Ilk qadam','Boşlanğiç','Izlanuvchi','Bilimdon'][grade], art: gameType, accent: '#b9caff', bg: 'valley', config: {}
 }));
 
 const list = n => Array.from({length:n}, (_,i) => i);
@@ -314,6 +319,7 @@ function ladder({r,view,note,win,fail}) {
 const activities={
   ...expeditions,
   ...workshopGames,
+  ...studioGames,
   'ice-mirror':mirror,'star-hide':memory,'pine-order':forest,
   'snow-market':market,'word-hunt':hunt,'ice-pipes':pipes,
   'winter-garden':garden,'one-stroke':stroke,'polar-lights':lights,
@@ -325,7 +331,7 @@ export const usesBoard = item => Object.hasOwn(activities,item.gameType);
 export function startSchoolGame(item,{root,setGoal,addStar,miss,later,finish}) {
   let r=0,locked=false,action;
   setGoal(3);
-  root.innerHTML=`<div class="sc-game">
+  root.innerHTML=`<div class="sc-game${Object.hasOwn(studioGames,item.gameType) ? ' is-studio' : ''}">
     <div class="sc-step"></div><h3 class="sc-title"></h3>
     <div class="sc-board"></div><div class="sc-note" role="status"></div>
     <button type="button" class="sc-reset" data-key="reset">↻ Qayta boshlash</button>

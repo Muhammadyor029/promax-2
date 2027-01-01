@@ -491,9 +491,9 @@ function checkWheel() {
   assert(spin.disabled && !input.value);
 }
 
-assert.equal(EDU_ITEMS.length,58);
+assert.equal(EDU_ITEMS.length,62);
 checkLessons(EDU_ITEMS);
-assert.equal(new Set(EDU_ITEMS.map(g=>g.gameType)).size,55);
+assert.equal(new Set(EDU_ITEMS.map(g=>g.gameType)).size,59);
 assert.equal(new Set(EDU_ITEMS.map(item => item.id)).size,EDU_ITEMS.length);
 const failures = [];
 for (const item of EDU_ITEMS) {
@@ -688,7 +688,7 @@ portals.forEach((card,i) => {
   assert.equal(card.querySelector('.quest-portal-caption > span').textContent, EDU_ITEMS[i].subGlyph);
   assert.equal(card.querySelector('.quest-portal-caption svg'), null);
 });
-assert.equal(text('.quest-count'), '58 / 58');
+assert.equal(text('.quest-count'), '62 / 62');
 assert(portals.every(card => !card.hasAttribute('data-background') && card.querySelector('.quest-portal-window small') && card.querySelector('.quest-portal-caption strong')));
 assert.equal(new Set(all('.quest-insignia').map(icon => icon.innerHTML)).size, new Set(EDU_ITEMS.map(item => item.category)).size + 1);
 const search = find('#proj-search-input');
@@ -702,7 +702,7 @@ for (const query of ['Qushlar kundaligi','Quşlar kundaligi','Kumush tasma','Kum
 }
 searchFor('Gildirak Tanlovi');
 assert.deepEqual(portals.filter(card => !card.hidden), [portals.at(-1)]);
-assert.equal(text('.quest-count'), '1 / 58');
+assert.equal(text('.quest-count'), '1 / 62');
 const beforeWheel = getKidsProgress();
 hit(portals.at(-1));
 assert.equal(portals.at(-1).getAttribute('aria-busy'),'true');
@@ -721,7 +721,7 @@ checkWheel();
 assert.deepEqual(getKidsProgress(), beforeWheel);
 stopGame();
 searchFor('___mavjud_emas___');
-assert.equal(text('.quest-count'), '0 / 58');
+assert.equal(text('.quest-count'), '0 / 62');
 assert(!find('.quest-empty').hidden);
 searchFor('');
 hit(portals[13]);
@@ -819,4 +819,4 @@ for(const requested of ['1','2','3','4','5','matn']) {
   linked.leave();
 }
 console.log('OK 1–4-sinf havolalari va noto‘g‘ri sinf uchun umumiy katalog');
-console.log('OK 58 portal, 9 oila, qidiruv, toifa, daraja, tillar va o‘yin ochilishi');
+console.log('OK 62 portal, 9 oila, qidiruv, toifa, daraja, tillar va o‘yin ochilishi');

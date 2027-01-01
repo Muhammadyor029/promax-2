@@ -5,7 +5,7 @@ export const LANGS = [
   { code: 'en', name: 'English', short: 'EN' }
 ];
 
-const KIDS_COUNT = 58;
+const KIDS_COUNT = 62;
 
 const S = {
   uz: {

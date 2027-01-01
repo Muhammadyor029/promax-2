@@ -380,6 +380,45 @@ export function paintPortalFigure(ctx,item,time,x,y,size) {
         gem(-57,33,15,wave);
         star(45,-32,.48,0);
         break;
+      case 'syllable-train':
+        line(-78,46,78,46,metal,6);
+        for(const [i,word] of ['BO','LA'].entries()) {
+          const x=i*75-37;
+          local(x,8,0,()=>{
+            path('M-34-24H34V21H-34Z',i?deep:violet,metal,4);
+            oval(-20,27,7,7,ink,pearl);oval(20,27,7,7,ink,pearl);
+            mark(word,0,6,29);
+          });
+        }
+        gem(1,-37,13+wave*2);
+        break;
+      case 'rain-calendar':
+        path('M-60-48H60V62H-60Z',deep,metal,5);
+        path('M-60-48H60V-24H-60Z',ice);
+        for (const x of [-37,37]) line(x,-57,x,-37,metal,5);
+        for (let i=0;i<6;i++) {
+          const x=38*(i%3-1),y=35*Math.floor(i/3);
+          if (i===4) oval(x,y-5,16+wave*2,15,ice);
+          if(i!==4) mark(String(i+3),x,y+3,21);
+          else gem(x,y-5,8);
+        }
+        break;
+      case 'garden-fence':
+        path('M-70 6 0-48 70 6 0 62Z',deep,metal,4);
+        path('M-60 2 0-41 60 2 0 52Z',violet,ice,6);
+        for(const [x,y] of [[-60,2],[0,-41],[60,2],[0,52]]) {
+          line(x,y,x,y-15,metal,5);
+          gem(x,y-15,8,wave*.2);
+        }
+        pine(0,9,.42);
+        break;
+      case 'odds-bag':
+        path('M-25-50Q0-58 25-50L14-27Q57-11 61 24C61 59 34 68 0 66S-61 56-59 26Q-57-8-15-27Z',violet,metal,4);
+        line(-18,-28,18,-28,pearl,4);
+        oval(-25,18,13,13,ice,pearl,2);
+        oval(23,18,13,13,'#f2d49a',pearl,2);
+        gem(0,40,11+wave*2);
+        break;
       case 'word-ladder':
         ['A','B','D'].forEach((c,i)=>local(-48+48*i,41-41*i,0,()=>{
           path('M-24-25H24V25H-24Z',deep,metal,4);

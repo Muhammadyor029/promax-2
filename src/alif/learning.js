@@ -56,7 +56,11 @@ const rows = [
   [55,"Tört harfning yozilişi","Sharf → Şarf, cho‘l → çöl, g‘isht → ğişt.","Qaysi yozuv QO‘SHIQ so‘ziga mos?","QÖŞIQ","QÖÇIQ","QOŞIQ","O‘ o‘rnida Ö, Sh o‘rnida Ş yoziladi. Qolgan harflar joyida turadi."],
   [56,"Uzunlikni ölçaş","Boşlaniş belgisi 2, oxiri 8 bölsa, uzunlik 8 − 2 = 6 sm.","Ip 3 sm belgisidan 8 sm gaça yotibdi. Uzunligi qança?","5 sm","8 sm","11 sm","Boşlaniş belgisini oxirgi belgidan ayiramiz. 8 − 3 = 5 sm."],
   [57,"Kuzatuv va diagramma","Uçta kabutar qayd etilsa, kabutar ustuni 3 birlik böladi.","Kabutar ustuni 4, qarğa ustuni 2. Jami neçta quş?","6","2","8","Ikki tur sonini qöşamiz. 4 + 2 = 6 ta quş."],
-  [58,"Buyruqlar ketma-ketligi","Robot har buyruqda bitta katak yuradi. Ikki marta → ikki katak öngga olib boradi.","Robot markazdan ↑, →, ↓ yurdi. U markazning qayerida?","Öngida","Çapida","Tepasida","Yuqoriga va pastga qadamlar bir-birini qoplaydi. Bitta öngga qadam qoladi."]
+  [58,"Buyruqlar ketma-ketligi","Robot har buyruqda bitta katak yuradi. Ikki marta → ikki katak öngga olib boradi.","Robot markazdan ↑, →, ↓ yurdi. U markazning qayerida?","Öngida","Çapida","Tepasida","Yuqoriga va pastga qadamlar bir-birini qoplaydi. Bitta öngga qadam qoladi."],
+  [59,'Böğin','Har böğinda bitta unli tovuş bor. Bo-la — ikki böğin.','Kapalak sözi neçta böğindan iborat?','3','2','4','Ka-pa-lak. Har böğinda bittadan a bor.'],
+  [60,'Taqvim','Bugunni sanamaymiz. Masalan, 4-kundan ikki kun keyin 6-kun keladi.','Bugun oyning 5-kuni. 4 kundan keyin qaysi sana?','9-kun','8-kun','10-kun','6, 7, 8, 9 deb sanaymiz. 5 + 4 = 9.'],
+  [61,'Perimetr','Perimetr — şaklning butun atrofi uzunligi. Tört tomon uzunligini qöşamiz.','Boğning ikki tomoni 4 m dan, ikkitasi 2 m dan. Perimetr qancha?','12 m','8 m','6 m','4 + 2 + 4 + 2 = 12 m. Panjara tört tomonni ham öraydi.'],
+  [62,'Teng ehtimollar','6 donning 4 tasi kök bölsa, ehtimol 4/6. Surat va maxrajni 2 ga bölsak, 2/3 chiqadi.','8 donning 6 tasi kök. Ehtimolning qisqargan shakli qaysi?','3/4','2/3','1/4','6 va 8 ni 2 ga bölamiz: 6 ÷ 2 = 3, 8 ÷ 2 = 4. Ehtimol 3/4.']
 ];
 
 export const lessons = new Map(rows.map(([id,topic,example,question,answer,b,c,reason])=>
