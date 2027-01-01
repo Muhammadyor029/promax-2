@@ -597,7 +597,9 @@ for (const missedBy of [1, 2, 0]) {
   const initial = stars();
   const initialGames = getKidsProgress().games;
   openEduGame(comparison);
-  hit(find('#edu-more')); hit(find('#edu-pvp-toggle'));
+  assert.equal(text('#edu-pvp-toggle'),'2 kişilik');
+  hit(find('#edu-pvp-toggle'));
+  assert.equal(find('#edu-pvp-toggle').getAttribute('aria-pressed'),'true');
   for (let player=1;player<=2;player++) {
     for (let i=0;i<4;i++) {
       frame();
@@ -609,13 +611,59 @@ for (const missedBy of [1, 2, 0]) {
       advance(1700);
     }
     assert.equal(getKidsProgress().games, initialGames + (player===2 ? 1 : 0));
-    if (player===1) hit(find('#edu-p2-start'));
+    if (player===1) {
+      assert(!find('.lesson-check'));
+      assert.equal(text('.edu-pvp-turn-tag'),'Navbatni topshiring');
+      assert.equal(text('.edu-pvp-player.p2 strong'),'★ 0');
+      hit(find('#edu-p2-start'));
+      assert.equal(text('.edu-pvp-turn-tag'),'Navbat: 2-öyinçi');
+      assert.equal(meter(),'0 / 4 ★');
+    }
   }
   const winner = missedBy ? (3-missedBy)+'-o‘yinchi' : 'Durang';
   assert.ok(text('.edu-finish-title').includes(winner), text('.edu-finish-title'));
   assert.equal(stars(),initial+8);
+  assert.equal(text('.edu-pvp-turn-tag'),'Yakuniy hisob');
+  assert(!find('.edu-pvp-player.is-turn'));
   stopGame();
 }
+
+const studio=EDU_ITEMS.find(item=>item.id===59);
+openEduGame(studio);
+hit(find('#edu-pvp-toggle'));
+const beforeStudio=getKidsProgress();
+for(let p=1;p<=2;p++) {
+  for(let round=0;round<3;round++) playQuestion(studio);
+  if(p===1) {
+    assert.equal(getKidsProgress().games,beforeStudio.games);
+    hit(find('#edu-p2-start'));
+    assert.equal(modal.dataset.game,'syllable-train');
+    assert.equal(text('.edu-pvp-player.p1 strong'),'★ 3');
+    assert.equal(text('.edu-pvp-player.p2 strong'),'★ 0');
+  }
+}
+assert.equal(getKidsProgress().games,beforeStudio.games+1);
+assert.equal(getKidsProgress().stars,beforeStudio.stars+6);
+assert.equal(text('.edu-finish-title'),'Durang!');
+hit(find('#edu-replay'));
+assert.equal(text('.edu-pvp-turn-tag'),'Navbat: 1-öyinçi');
+assert.equal(text('.edu-pvp-player.p1 strong'),'★ 0');
+stopGame();
+
+openEduGame(comparison);
+hit(find('#edu-pvp-toggle'));
+hit(find('.edu-fast-duel-btn'));
+assert.equal(modal.dataset.game,'pvp-duel');
+assert.equal(text('#edu-title'),'Tez Hisob Dueli');
+hit(find('#edu-more'));
+hit(find('#edu-head-replay'));
+assert.equal(modal.dataset.game,'pvp-duel');
+assert.equal(meter(),'0 / 7 ★');
+hit(find('#edu-pvp-toggle'));
+assert.equal(text('#edu-title'),comparison.title);
+assert.equal(modal.dataset.game,comparison.gameType);
+assert.equal(find('#edu-pvp-bar').style.display,'none');
+stopGame();
 
 engine.openPvpDuel('math');
 for (let i=0;i<7;i++) {

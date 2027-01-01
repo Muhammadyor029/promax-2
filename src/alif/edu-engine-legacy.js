@@ -733,9 +733,9 @@ export function openEduGame(item, onClose) {
     more.className = 'pill-btn';
     more.id = 'edu-more';
     more.textContent = '•••';
-    more.title = 'Qayta boshlash va ikki kishilik o‘yin';
+    more.title = 'O‘yinni qayta boshlash';
     more.setAttribute('aria-label', more.title);
-    more.setAttribute('aria-controls','edu-head-replay edu-pvp-toggle');
+    more.setAttribute('aria-controls','edu-head-replay');
     topRight.prepend(more);
     more.onclick = () => {
       more.setAttribute('aria-expanded',String(topRight.classList.toggle('tools-open')));
@@ -753,7 +753,9 @@ export function openEduGame(item, onClose) {
   let roundStars = 0;
   let mix = [];
   let mixIndex = 0;
-  let liveDuel = false;
+  let liveDuelConfig = null;
+  let pvpPhase = 'playing';
+  let stageFinished = false;
   const wheel = item.gameType === 'name-wheel';
 
   function updateMeter() {
@@ -788,7 +790,7 @@ export function openEduGame(item, onClose) {
 
   function miss(message) {
     guide.retry(message);
-    if (!pvpMode || liveDuel) return;
+    if (!pvpMode || liveDuelConfig || pvpPhase !== 'playing') return;
     misses[pvpTurn - 1]++;
     syncTopControls();
   }
@@ -806,20 +808,21 @@ export function openEduGame(item, onClose) {
     pvpBtn.classList.toggle('is-active', pvpMode);
     pvpBtn.hidden = wheel || item.gameType === 'pvp-duel' || item.config?.mode === 'pvp';
     pvpBtn.setAttribute('aria-pressed', String(pvpMode));
-    pvpBtn.textContent = pvpMode ? '⚔ PvP ✓' : '⚔ PvP';
+    pvpBtn.textContent = '2 kişilik';
+    pvpBtn.title = 'Bir qurilmada navbat bilan öynaş';
     if (pvpMode) {
       modalScore.style.display = 'none';
       pvpBar.style.display = 'flex';
       pvpBar.innerHTML = `
-        <div class="edu-pvp-player p1 ${pvpTurn === 1 ? 'is-turn' : ''}">
-          <span>1-o‘yinchi${liveDuel ? '' : ` · ${misses[0]} xato`}</span><strong>★ ${p1Stars}</strong>
+        <div class="edu-pvp-player p1 ${!liveDuelConfig && pvpPhase === 'playing' && pvpTurn === 1 ? 'is-turn' : ''}">
+          <span>1-o‘yinchi${liveDuelConfig ? '' : ` · ${misses[0]} xato`}</span><strong>★ ${p1Stars}</strong>
         </div>
         <div class="edu-pvp-mid">
-          <span class="edu-pvp-turn-tag">${liveDuel ? 'Jonli Duel' : `Navbat: ${pvpTurn}-Öyinçi`}</span>
-          ${!liveDuel ? '<button type="button" class="pill-btn edu-fast-duel-btn">⚡ Tez Duel</button>' : ''}
+          <span class="edu-pvp-turn-tag" role="status">${pvpPhase === 'complete' ? 'Yakuniy hisob' : liveDuelConfig ? 'Kim tez topadi?' : pvpPhase === 'handoff' ? 'Navbatni topshiring' : `Navbat: ${pvpTurn}-öyinçi`}</span>
+          ${!liveDuelConfig && pvpPhase === 'playing' && pvpTurn === 1 && p1Stars === 0 && misses[0] === 0 ? '<button type="button" class="pill-btn edu-fast-duel-btn">Tez duel</button>' : ''}
         </div>
-        <div class="edu-pvp-player p2 ${pvpTurn === 2 ? 'is-turn' : ''}">
-          <span>2-o‘yinchi${liveDuel ? '' : ` · ${misses[1]} xato`}</span><strong>★ ${p2Stars}</strong>
+        <div class="edu-pvp-player p2 ${!liveDuelConfig && pvpPhase === 'playing' && pvpTurn === 2 ? 'is-turn' : ''}">
+          <span>2-o‘yinchi${liveDuelConfig ? '' : ` · ${misses[1]} xato`}</span><strong>★ ${p2Stars}</strong>
         </div>
       `;
       const duelBtn = pvpBar.querySelector('.edu-fast-duel-btn');
@@ -827,6 +830,7 @@ export function openEduGame(item, onClose) {
         duelBtn.onclick = () => {
           const isLang = /Alifbo|Öqiş|Harf|Ijod/i.test(item.category || '');
           gamePvpDuel({ track: isLang ? 'lang' : 'math' });
+          modalBody.querySelector('.edu-duel-btn')?.focus({ preventScroll: true });
         };
       }
     } else {
@@ -856,17 +860,23 @@ export function openEduGame(item, onClose) {
     mix = [];
     mixIndex = 0;
     misses.fill(0);
-    liveDuel = false;
+    stageFinished = false;
+    pvpPhase = 'playing';
     stars = 0;
     pvpTurn = 1;
     p1Stars = 0;
     p2Stars = 0;
     syncTopControls();
-    launchGame(item);
+    if (liveDuelConfig) gamePvpDuel(liveDuelConfig);
+    else {
+      modalTitle.textContent = item.title;
+      launchGame(item);
+    }
   };
 
   pvpBtn.onclick = () => {
     pvpMode = !pvpMode;
+    liveDuelConfig = null;
     resetAndLaunch();
   };
   headReplayBtn.onclick = () => {
@@ -891,6 +901,8 @@ export function openEduGame(item, onClose) {
   }
 
   function showVictory(headline, subtitle) {
+    if (stageFinished) return;
+    stageFinished = true;
     clearActiveGame();
     stageEl.scrollTop = 0;
     if (mixIndex + 1 < mix.length) {
@@ -915,29 +927,36 @@ export function openEduGame(item, onClose) {
 
     if (pvpMode && item.gameType !== 'pvp-duel') {
       if (pvpTurn === 1) {
+        pvpPhase = 'handoff';
+        syncTopControls();
         modalBody.innerHTML = `
           <div class="edu-finish">
             <div class="edu-finish-stars">⚔️</div>
             <h3 class="edu-finish-title">1-Öyinçi yakunladi: ★ ${p1Stars}</h3>
-            <p class="edu-finish-desc">Endi 2-Öyinçi uçun yangi tasodifiy topşiriqlar tayyor!</p>
+            <p class="edu-finish-desc">Qurilmani 2-öyinçiga bering. U ham şu öyinni bajaradi.</p>
             <div class="edu-finish-actions">
-              <button type="button" class="edu-btn-primary" id="edu-p2-start">2-Öyinçi Boşlasin →</button>
+              <button type="button" class="edu-btn-primary" id="edu-p2-start">2-öyinçi boşlasin →</button>
               <button type="button" class="pill-btn" id="edu-done">Çiqiş</button>
             </div>
           </div>
         `;
-        guide.review(mix.length ? item.id : undefined,0,replayNumber);
-        modalBody.querySelector('#edu-p2-start').addEventListener('click', () => {
+        const nextPlayer = modalBody.querySelector('#edu-p2-start');
+        nextPlayer.focus({ preventScroll: true });
+        nextPlayer.addEventListener('click', () => {
+          pvpPhase = 'playing';
           pvpTurn = 2;
           mixIndex = 0;
           stars = 0;
           syncTopControls();
           launchGame(item);
-        });
+          document.getElementById('edu-close').focus({ preventScroll: true });
+        }, { once: true });
         modalBody.querySelector('#edu-done').addEventListener('click', closeEduGame);
         return;
       }
 
+      pvpPhase = 'complete';
+      syncTopControls();
       const lead = p1Stars - p2Stars || misses[1] - misses[0];
       const winnerTitle = lead === 0 ? 'Durang!' : `🏆 ${lead > 0 ? 1 : 2}-o‘yinchi g‘olib!`;
       modalBody.innerHTML = `
@@ -948,7 +967,7 @@ export function openEduGame(item, onClose) {
             <br>2-o‘yinchi <strong>★ ${p2Stars}</strong> · ${misses[1]} xato</p>
           ${p1Stars === p2Stars && lead ? '<p class="edu-finish-desc">Yulduzlar teng bo‘lganda kamroq xato qilgan o‘yinchi yutadi.</p>' : ''}
           <div class="edu-finish-actions">
-            <button type="button" class="edu-btn-primary" id="edu-replay">Yana PvP öynaş</button>
+            <button type="button" class="edu-btn-primary" id="edu-replay">Yana ikki kişilik öynaş</button>
             <button type="button" class="pill-btn" id="edu-done">Çiqiş</button>
           </div>
         </div>
@@ -978,8 +997,14 @@ export function openEduGame(item, onClose) {
   // ── 0. SIMULTANEOUS 2-PLAYER SPLIT-SCREEN FAST PVP DUEL ──────────────────
   function gamePvpDuel(cfg = {}) {
     clearActiveGame();
-    liveDuel = true;
+    liveDuelConfig = cfg;
     pvpMode = true;
+    pvpPhase = 'playing';
+    stageFinished = false;
+    if (item.gameType !== 'pvp-duel' && item.config?.mode !== 'pvp') {
+      modalTitle.textContent = cfg.track === 'math' ? 'Tez Hisob Dueli' : 'Tez Alifbo Dueli';
+    }
+    modalSub.textContent = 'Ikki öyinçi · Bir ekran';
     setGuide({ gameType: 'pvp-duel', id: cfg.track === 'math' ? 24 : 5 });
     pvpTurn = 1;
     stars = 0;
@@ -1000,6 +1025,8 @@ export function openEduGame(item, onClose) {
     const playDuelRound = () => {
       clearActiveGame();
       if (rIdx >= questions.length) {
+        pvpPhase = 'complete';
+        syncTopControls();
         completeGame(Math.max(p1Stars, p2Stars));
         const winText =
           p1Stars > p2Stars ? '🏆 1-Öyinçi Tez Duel Ğolibi!' : p2Stars > p1Stars ? '🏆 2-Öyinçi Tez Duel Ğolibi!' : '🤝 Durang! Ikkalasi ham teng!';
@@ -4427,6 +4454,7 @@ Bahodir</textarea>
   }
 
   function launchGame(cur) {
+    stageFinished = false;
     setGuide(cur);
     modalSub.textContent = mix.length && cur !== item
       ? `${mixIndex + 1}/${mix.length} · ${cur.title}`
