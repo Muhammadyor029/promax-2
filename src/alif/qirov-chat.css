@@ -92,8 +92,9 @@ html[data-theme="light"] #qirov-chat {
   padding: 15px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: var(--qc-tint) var(--qc-surface);
 }
-.qirov-message { flex: 0 0 auto; max-width: 96%; min-width: 0; overflow-wrap: anywhere; }
+.qirov-message { flex: 0 0 auto; align-self: flex-start; width: fit-content; max-width: 96%; min-width: 0; overflow-wrap: anywhere; }
 .qirov-message--user { align-self: flex-end; max-width: 84%; }
 .qirov-message p { margin: 0; padding: 10px 13px; border: 1px solid var(--qc-line); border-radius: 15px 15px 15px 5px; background: var(--qc-raised); white-space: pre-line; }
 .qirov-message--user p { background: var(--qc-tint); border-radius: 15px 15px 5px 15px; }
