@@ -1,5 +1,6 @@
 import express from 'express';
 import { hasPrivateDetails, topics } from '../src/alif/qirov-search.js';
+import { conversationTopics } from '../src/alif/qirov-talk.js';
 
 const provider = 'https://api.z.ai/api/paas/v4/chat/completions';
 const model = 'glm-4.7-flash';
@@ -32,7 +33,9 @@ export function qirovAdviceApi({ apiKey = '', origin = '', fetcher = fetch } = {
   app.get('/', (_req, res) => res.json({ available: Boolean(apiKey) }));
   app.post('/', express.json({ limit: '256b' }), async (req, res) => {
     const { topic, grade } = req.body ?? {};
-    if (typeof topic !== 'string' || !Object.hasOwn(topics, topic) || !Number.isInteger(grade) || grade < 0 || grade > 4) {
+    const casual = typeof topic === 'string' && Object.hasOwn(conversationTopics, topic);
+    const school = typeof topic === 'string' && Object.hasOwn(topics, topic);
+    if ((!school && !casual) || !Number.isInteger(grade) || grade < 0 || grade > 4 || (casual && grade !== 0)) {
       return res.sendStatus(400);
     }
     if (!apiKey) return res.sendStatus(503);
@@ -67,6 +70,13 @@ export function qirovAdviceApi({ apiKey = '', origin = '', fetcher = fetch } = {
   });
 
   async function suggest(topic, grade) {
+    const casual = Object.hasOwn(conversationTopics, topic);
+    const instructions = casual
+      ? 'You are Qirov, a friendly fictional penguin talking to a primary-school child. Answer only the provided question in simple natural Latin-script Uzbek in two or three short sentences. Output a JSON object with one string property tip. Give accurate facts except when clearly telling a fictional story. Do not ask for contact details, describe unsafe activities, add links, or use Markdown.'
+      : 'You are Qirov, a grade 1–4 study helper. Teach exactly the given subject. Output a JSON object with one string property tip. Write two brief, accurate sentences of advice in natural Latin-script Uzbek, with one concrete example or a short exercise. Address the pupil directly. Avoid personal questions, unsafe activities, other topics, links, game names, invented claims and Markdown.';
+    const question = casual
+      ? conversationTopics[topic].prompt
+      : 'Mavzu: ' + topics[topic].label + '. Daraja: ' + (grade ? grade + '-sinf' : 'boshlang‘ich sinf') + '.';
     const response = await fetcher(provider, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -79,8 +89,8 @@ export function qirovAdviceApi({ apiKey = '', origin = '', fetcher = fetch } = {
         max_tokens: 230,
         temperature: 0.25,
         messages: [
-          { role: 'system', content: 'You are Qirov, a grade 1–4 study helper. Teach exactly the given subject. Output a JSON object with one string property tip. Write two brief, accurate sentences of advice in natural Latin-script Uzbek, with one concrete example or a short exercise. Address the pupil directly. Avoid personal questions, unsafe activities, other topics, links, game names, invented claims and Markdown.' },
-          { role: 'user', content: `Mavzu: ${topics[topic].label}. Daraja: ${grade ? `${grade}-sinf` : 'boshlang‘ich sinf'}.` }
+          { role: 'system', content: instructions },
+          { role: 'user', content: question }
         ]
       })
     });

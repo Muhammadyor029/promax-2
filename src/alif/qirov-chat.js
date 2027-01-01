@@ -1,5 +1,6 @@
 import './qirov-chat.css';
 import { hasPrivateDetails, readRequest, replyFor } from './qirov-search.js';
+import { chatReply } from './qirov-talk.js';
 import { penguinArt, seasonForMonth } from './penguin.js';
 
 const api = '/api/qirov';
@@ -8,9 +9,10 @@ const adviceApi = remoteAdvice
   ? 'https://vesna-qirov-api.onrender.com/api/qirov/advice'
   : api + '/advice';
 const introductoryPrompts = [
-  '1-sinf uchun harf o‘yini',
-  '3-sinf uchun ko‘paytirish o‘yini',
-  'Kasrni qanday tushunsam bo‘ladi?'
+  'Qalesan, Qirov?',
+  'Topishmoq ayt',
+  'Osmon nega ko‘k?',
+  '1-sinf uchun harf o‘yini'
 ];
 
 export function initQirovChat(section, items, playGame) {
@@ -25,6 +27,8 @@ export function initQirovChat(section, items, playGame) {
   const messages = dialog.querySelector('.qirov-messages');
   const suggestions = dialog.querySelector('.qirov-suggestions');
   let context = {};
+  let conversation = {};
+  const viewport = window.visualViewport;
   let active = null;
   let study = null;
   let warmed = false;
@@ -37,6 +41,9 @@ export function initQirovChat(section, items, playGame) {
     if (dialog.open) return;
     dialog.showModal();
     launch.setAttribute('aria-expanded', 'true');
+    viewport?.addEventListener('resize', fitViewport);
+    viewport?.addEventListener('scroll', fitViewport);
+    fitViewport();
     if (remoteAdvice && !warmed) {
       warmed = true;
       void fetch(adviceApi, { credentials: 'omit', signal: AbortSignal.timeout(45000) })
@@ -49,6 +56,8 @@ export function initQirovChat(section, items, playGame) {
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     launch.setAttribute('aria-expanded', 'false');
+    viewport?.removeEventListener('resize', fitViewport);
+    viewport?.removeEventListener('scroll', fitViewport);
     active?.abort();
     study?.abort();
     if (!document.querySelector('#edu-modal[aria-hidden="false"]')) launch.focus();
@@ -57,6 +66,13 @@ export function initQirovChat(section, items, playGame) {
     event.preventDefault();
     void ask(input.value);
   });
+
+  function fitViewport() {
+    if (!viewport || viewport.scale !== 1) return;
+    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    dialog.style.setProperty('--qc-height', `${viewport.height}px`);
+    dialog.style.setProperty('--qc-keyboard-inset', `${inset}px`);
+  }
 
   async function checkModel() {
     probed = true;
@@ -80,6 +96,8 @@ export function initQirovChat(section, items, playGame) {
       if (active) return;
       if (text === 'Boshqa mavzular') {
         context = {};
+        conversation = {};
+        study?.abort();
         showSuggestions(introductoryPrompts);
         return;
       }
@@ -142,8 +160,7 @@ export function initQirovChat(section, items, playGame) {
     return (await response.json()).topic;
   }
 
-  async function attachAdvice(message, request) {
-    if (!request.hint || !request.topic) return;
+  async function attachAdvice(message, topic, grade, casual = false) {
     study?.abort();
     const controller = new AbortController();
     study = controller;
@@ -152,7 +169,7 @@ export function initQirovChat(section, items, playGame) {
         method: 'POST',
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic: request.topic, grade: request.grade }),
+        body: JSON.stringify({ topic, grade }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(17000)])
       });
       if (!response.ok) return;
@@ -162,9 +179,10 @@ export function initQirovChat(section, items, playGame) {
       const addition = document.createElement('p');
       addition.className = 'qirov-ai-message';
       const label = document.createElement('strong');
-      label.textContent = 'Qirov · Z.ai maslahati';
+      label.textContent = casual ? 'Qirov · Z.ai' : 'Qirov · Z.ai maslahati';
       addition.append(label, document.createTextNode(answer.tip));
-      message.append(addition);
+      if (casual) message.replaceChildren(addition);
+      else message.append(addition);
       messages.scrollTop = messages.scrollHeight;
     } catch {
       // The locally prepared learning tip is already visible.
@@ -181,7 +199,16 @@ export function initQirovChat(section, items, playGame) {
       showMessage('Telefon raqami yoki elektron pochtani yozmasdan, faqat mavzuni ayt. Masalan, «2-sinf uchun o‘qish».', 'qirov');
       return;
     }
+    study?.abort();
     showMessage(question, 'user');
+    const casual = chatReply(question, conversation);
+    if (casual) {
+      const message = showMessage(casual.text, 'qirov');
+      showSuggestions(casual.next);
+      if (casual.aiTopic) void attachAdvice(message, casual.aiTopic, 0, true);
+      return;
+    }
+
     let request = readRequest(question, context);
     let result = replyFor(request, items);
     if (modelReady && !request.direct && !result.games.length && request.tokens.length) {
@@ -198,7 +225,7 @@ export function initQirovChat(section, items, playGame) {
       } catch {
         modelReady = false;
         probed = false;
-        status.textContent = 'Katalog yordamchisi';
+        status.textContent = 'Suhbat va o‘yinlar';
       } finally {
         active = null;
         delete dialog.dataset.thinking;
@@ -206,10 +233,16 @@ export function initQirovChat(section, items, playGame) {
       }
       if (controller.signal.aborted) return;
     }
+    if (!request.asksGame && !request.explicitGrade && !request.topic && !result.games.length) {
+      showMessage('Bu savolga hozir aniq javob bera olmadim. Boshqacha yozib ko‘r. Tabiat, hayvonlar, kosmos yoki o‘yinlar haqida gaplashsak bo‘ladi.', 'qirov');
+      showSuggestions(introductoryPrompts);
+      return;
+    }
     context = { grade: request.grade, topic: request.topic };
-    study?.abort();
+    conversation.topic = null;
+    conversation.riddle = undefined;
     const message = showMessage(result.text, 'qirov', result.games);
-    void attachAdvice(message, request);
+    if (request.hint && request.topic) void attachAdvice(message, request.topic, request.grade);
     const next = [];
     if (request.grade && request.grade < 4) next.push(`${request.grade + 1}-sinf o‘yinlari`);
     if (request.topic && !request.hint) next.push('Qanday mashq qilsam bo‘ladi?');
@@ -217,6 +250,6 @@ export function initQirovChat(section, items, playGame) {
     showSuggestions(next.length ? next : introductoryPrompts);
   }
 
-  showMessage('Salom, men Qirov! Nima o‘rganmoqchisan? Sinfingni yoki mavzuni yoz, birga mos o‘yin topamiz.', 'qirov');
+  showMessage('Salom, men Qirov! Savoling bormi, biror narsa haqida gaplashamizmi yoki o‘yin topamizmi?', 'qirov');
   showSuggestions(introductoryPrompts);
 }

@@ -30,9 +30,9 @@
   --qc-line: #c8b8f550;
   --qc-accent: #e3d6ff;
   position: fixed;
-  inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
-  width: min(420px, calc(100% - 32px));
-  height: min(645px, calc(100dvh - 32px));
+  inset: auto max(16px, env(safe-area-inset-right)) calc(var(--qc-keyboard-inset, 0px) + max(16px, env(safe-area-inset-bottom))) auto;
+  width: min(560px, calc(100% - 32px));
+  height: min(720px, calc(var(--qc-height, 100dvh) - 32px));
   max-width: none;
   max-height: none;
   box-sizing: border-box;
@@ -146,12 +146,15 @@ html[data-theme="light"] #qirov-chat {
 
 @media (max-width: 540px) {
   #qirov-chat {
-    position: absolute;
-    inset: auto 6px max(6px, env(safe-area-inset-bottom)) 6px;
+    inset: auto 6px calc(var(--qc-keyboard-inset, 0px) + max(6px, env(safe-area-inset-bottom))) 6px;
     width: auto;
-    height: min(575px, calc(100dvh - 12px - env(safe-area-inset-bottom)));
+    height: min(655px, calc(var(--qc-height, 100dvh) - 12px - env(safe-area-inset-bottom)));
     border-radius: 21px;
   }
+}
+@media (max-height: 480px) {
+  .qirov-chat-head { padding-block: 6px; }
+  .qirov-form { padding-block: 6px; }
 }
 @media (max-width: 335px) {
   #view-about .qirov-launch { padding-inline: 9px; }
